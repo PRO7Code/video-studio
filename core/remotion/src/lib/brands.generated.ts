@@ -28,7 +28,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "hanem-cafe": {
     "id": "hanem-cafe",
@@ -52,7 +53,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "hoyo-burger": {
     "id": "hoyo-burger",
@@ -76,7 +78,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "lef-step": {
     "id": "lef-step",
@@ -84,16 +87,19 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
     "nameAr": "أكاديمية LEF — STEP DECODE",
     "status": "draft",
     "colors": {
-      "background": "#F8FAFC",
+      "background": "#F4F7FB",
       "surface": null,
-      "primary": "#0066CC",
-      "secondary": "#FF6600",
-      "accent": "#FF6600",
-      "text": null,
+      "primary": "#0E74FF",
+      "secondary": "#FF8A00",
+      "accent": "#FF8A00",
+      "text": "#0B2D6B",
       "onMedia": null,
       "muted": null
     },
-    "gradient": null,
+    "gradient": [
+      "#0E74FF",
+      "#0B2D6B"
+    ],
     "fonts": {
       "arabic": "Readex Pro",
       "latin": "Space Grotesk",
@@ -103,6 +109,32 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
     "links": {
       "web": "lef.one",
       "tiktok": "@lef.one"
+    },
+    "assets": {
+      "status": "draft-from-reference",
+      "_note": "Cut by tools/brand_kit/extract_reference.py from the LEF.one board (reference only). Replace with the final separated files, then set status to final.",
+      "character": {
+        "src": "projects/lef/brand-draft/character.png",
+        "circle": [
+          209,
+          282,
+          306
+        ],
+        "size": [
+          510,
+          585
+        ]
+      },
+      "logo": "projects/lef/brand-draft/logo.png",
+      "mark": "projects/lef/brand-draft/app-mark.png",
+      "icons": {
+        "question": "projects/lef/brand-draft/icons/question.png",
+        "correct": "projects/lef/brand-draft/icons/correct.png",
+        "wrong": "projects/lef/brand-draft/icons/wrong.png",
+        "tip": "projects/lef/brand-draft/icons/tip.png",
+        "info": "projects/lef/brand-draft/icons/info.png",
+        "explain": "projects/lef/brand-draft/icons/explain.png"
+      }
     }
   },
   "rimadi-lounge": {
@@ -127,7 +159,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "sand": {
     "id": "sand",
@@ -151,7 +184,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "studio": {
     "id": "studio",
@@ -179,7 +213,8 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   },
   "tech-channel": {
     "id": "tech-channel",
@@ -203,6 +238,7 @@ export const RAW_BRANDS: Record<string, RawBrand> = {
       "mono": "JetBrains Mono"
     },
     "logo": null,
-    "links": null
+    "links": null,
+    "assets": null
   }
 };

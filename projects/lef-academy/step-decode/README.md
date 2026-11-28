@@ -52,3 +52,9 @@ Timeline sheet for any episode (scenes, beats, SFX, Arabic narration slots):
 | listen badge | "استمع للجملة" + live bars + accent label while the English question is read |
 Speech always sits on top: music −12 dB and SFX −10 dB, fully ducked before the first word.
 Sound kit v4: think-riser (3 s tension, hard stop), strike1-3 (each a step higher), pre-reveal roll → silence → success + shimmer.
+
+## Brand layer (v5, branch studio/lef-brand-character — not merged)
+Character, logo and content icons come from `brands/lef-step/brand.json → assets` (drafts cut from the LEF.one board
+until final files arrive). Placement: character in the hook, small bottom-left during the analysis only, back with the
+logo in the outro; never over the question/options. Icons: question · wrong · correct · tip/explain/info.
+Episode switch: `"character": false`. Details: `docs/brand/lef-one-brand-layer.md`.

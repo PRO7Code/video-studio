@@ -7,6 +7,17 @@ export type RawBrand = {
   fonts?: Partial<Record<"arabic" | "latin" | "mono", string>>;
   logo?: string | null;
   links?: Record<string, string> | null; // e.g. { web: "lef.one", tiktok: "@lef.one" } — only real, owner-provided
+  assets?: BrandAssets | null;
+};
+export type IconKind = "question" | "correct" | "wrong" | "tip" | "info" | "explain";
+/** brand media (paths relative to core/remotion/public, git-ignored). `draft-from-reference` = cut from a design board, not final. */
+export type BrandAssets = {
+  status: "draft-from-reference" | "final";
+  character?: { src: string; size?: number[]; circle?: number[] } | null; // circle = [cx, cy, r] of the medallion the cut-out was taken from
+  logo?: string | null;
+  mark?: string | null;
+  icons?: Partial<Record<IconKind, string>> | null;
+  _note?: string;
 };
 export type BrandColors = Record<ColorKey, string> & { scrim: string; line: string };
 export type Brand = {
@@ -16,6 +27,7 @@ export type Brand = {
   fonts: { arabic: string; latin: string; mono: string };
   logo: string | null;
   links: Record<string, string>;
+  assets: BrandAssets | null;
   isLight: boolean; // background is light → graphic scenes use dark text
   warnings: string[];
 };
@@ -89,6 +101,6 @@ export const resolveBrandFrom = (all: Record<string, RawBrand>, id: string): Bra
     colors: { background, surface, primary, secondary, accent, text, onMedia, muted, scrim, line },
     gradient: grad,
     fonts: { arabic: "Readex Pro", latin: "Space Grotesk", mono: "JetBrains Mono", ...(base.fonts ?? {}), ...(raw.fonts ?? {}) },
-    logo: raw.logo ?? null, links: raw.links ?? {}, isLight, warnings,
+    logo: raw.logo ?? null, links: raw.links ?? {}, assets: raw.assets ?? null, isLight, warnings,
   };
 };

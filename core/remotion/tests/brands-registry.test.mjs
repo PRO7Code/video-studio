@@ -26,3 +26,12 @@ test('"ready" requires the core colours', () => {
 test("generated registry is up to date with brands/*/brand.json", () => {
   assert.doesNotThrow(() => execFileSync("node", [SCRIPT, "--check"], { stdio: "pipe" }));
 });
+test("brand assets are validated (status, paths inside public, icon kinds, medallion circle)", () => {
+  const a = { status: "draft-from-reference", icons: { question: "projects/x/q.png" } };
+  assert.equal(validateBrand("x", { ...ok, assets: a }).errors.length, 0);
+  assert.ok(validateBrand("x", { ...ok, assets: { ...a, status: "approved" } }).errors.some((e) => e.includes("assets.status")));
+  assert.ok(validateBrand("x", { ...ok, assets: { ...a, icons: { smile: "a.png" } } }).errors.some((e) => e.includes("unknown icon")));
+  assert.ok(validateBrand("x", { ...ok, assets: { ...a, logo: "../secret.png" } }).errors.some((e) => e.includes("relative path")));
+  assert.ok(validateBrand("x", { ...ok, assets: { ...a, character: { src: "c.png", circle: [1, 2] } } }).errors.some((e) => e.includes("circle")));
+  assert.ok(validateBrand("x", { ...ok, assets: a }).warnings.some((w) => w.includes("drafts")));
+});

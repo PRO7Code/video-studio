@@ -7,3 +7,4 @@
 - Secrets: never in files. Cloud: network secret per host (e.g. api.higgsfield.ai, header Authorization, prefix Key).
 - Freesound CDN blocks automated downloads (403); don't spoof user agents.
 - The cloud environment has no setup script yet; proposed: `if [ -d video-studio ]; then bash video-studio/scripts/bootstrap.sh; fi`
+- `opencv-python-headless` (pip) — tools/brand_kit cut-outs (GrabCut); no model download.

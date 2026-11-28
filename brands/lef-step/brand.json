@@ -4,16 +4,19 @@
   "nameAr": "أكاديمية LEF — STEP DECODE",
   "status": "draft",
   "colors": {
-    "background": "#F8FAFC",
+    "background": "#F4F7FB",
     "surface": null,
-    "primary": "#0066CC",
-    "secondary": "#FF6600",
-    "accent": "#FF6600",
-    "text": null,
+    "primary": "#0E74FF",
+    "secondary": "#FF8A00",
+    "accent": "#FF8A00",
+    "text": "#0B2D6B",
     "onMedia": null,
     "muted": null
   },
-  "gradient": null,
+  "gradient": [
+    "#0E74FF",
+    "#0B2D6B"
+  ],
   "fonts": {
     "arabic": "Readex Pro",
     "latin": "Space Grotesk",
@@ -23,9 +26,35 @@
   "tone": null,
   "do": [],
   "dont": [],
-  "_note": "Initial colours from the owner (2026-11-14), may change. No approved logo yet. text/surface/muted are derived for contrast, not brand colours.",
+  "_note": "Colours from the official LEF.one reference board (2026-11-28): #0B2D6B main navy → `text` (the board sets all type in navy), #0E74FF blue → `primary` (UI/emphasis), #FF8A00 orange highlight → `secondary`/`accent`, #F4F7FB → `background`. surface/muted are derived. Logo/character/icons below are DRAFTS cut from the board until the brand supplies final separated files.",
   "links": {
     "web": "lef.one",
     "tiktok": "@lef.one"
+  },
+  "assets": {
+    "status": "draft-from-reference",
+    "_note": "Cut by tools/brand_kit/extract_reference.py from the LEF.one board (reference only). Replace with the final separated files, then set status to final.",
+    "character": {
+      "src": "projects/lef/brand-draft/character.png",
+      "circle": [
+        209,
+        282,
+        306
+      ],
+      "size": [
+        510,
+        585
+      ]
+    },
+    "logo": "projects/lef/brand-draft/logo.png",
+    "mark": "projects/lef/brand-draft/app-mark.png",
+    "icons": {
+      "question": "projects/lef/brand-draft/icons/question.png",
+      "correct": "projects/lef/brand-draft/icons/correct.png",
+      "wrong": "projects/lef/brand-draft/icons/wrong.png",
+      "tip": "projects/lef/brand-draft/icons/tip.png",
+      "info": "projects/lef/brand-draft/icons/info.png",
+      "explain": "projects/lef/brand-draft/icons/explain.png"
+    }
   }
 }

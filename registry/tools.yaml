@@ -8,6 +8,7 @@ earshot:       {status: bootstrap, rev: 4ac3d2a, license: MIT, cost: free, size:
 real-sound:    {status: bootstrap, rev: 4ac3d2a, cost: free, note: needs real licensed recordings}
 real-sfx:      {status: bootstrap, rev: edbefcb, cost: free, note: needs a sound library; ships 936 uisfx UI sounds}
 product-lock:  {status: installed, where: tools/product_lock, cost: free}
+brand-kit:     {status: installed, where: tools/brand_kit, cost: free, note: "extract_reference.py cuts DRAFT character/logo/icons from a brand board (OpenCV GrabCut + light-key); finals replace them"}
 higgsfield-api:{status: paid, auth: "network secret api.higgsfield.ai, prefix Key", min_topup_usd: 5, where: tools/higgsfield/hf.py}
 hyperframes:   {status: evaluate, license: Apache-2.0, cost: free, note: alternative renderer if Remotion licence is an issue}
 mediapipe:     {status: optional, license: Apache-2.0, size: "~10 MB", use: teacher background removal}

@@ -38,14 +38,24 @@ test("unknown status is treated as needs-input", () => {
 test("light background (LEF) → dark text, white surface, dark scrim for footage", () => {
   const lef = resolveBrandFrom(RAW_BRANDS, "lef-step");
   assert.equal(lef.isLight, true);
-  assert.equal(lef.colors.background, "#F8FAFC");
-  assert.equal(lef.colors.primary, "#0066CC");
-  assert.equal(lef.colors.secondary, "#FF6600");
+  // official LEF.one board: navy type, blue UI, orange highlight, light background
+  assert.equal(lef.colors.background, "#F4F7FB");
+  assert.equal(lef.colors.primary, "#0E74FF");
+  assert.equal(lef.colors.secondary, "#FF8A00");
+  assert.equal(lef.colors.text, "#0B2D6B");
   assert.ok(luminance(lef.colors.text) < 0.1, "text must be dark on a light background");
   assert.equal(lef.colors.surface, "#FFFFFF");
   assert.ok(luminance(lef.colors.scrim) < 0.1);
   assert.equal(lef.status, "draft");
   assert.equal(lef.logo, null);
+});
+test("brand assets: LEF media are drafts from the reference board; brands without assets get null", () => {
+  const lef = resolveBrandFrom(RAW_BRANDS, "lef-step");
+  assert.equal(lef.assets?.status, "draft-from-reference");
+  assert.deepEqual(Object.keys(lef.assets?.icons ?? {}).sort(), ["correct", "explain", "info", "question", "tip", "wrong"]);
+  assert.equal(lef.assets?.character?.circle?.length, 3);
+  for (const p of [lef.assets?.character?.src, lef.assets?.logo, ...Object.values(lef.assets?.icons ?? {})]) assert.ok(p && !p.startsWith("/") && p.startsWith("projects/"), `asset path ${p} must be a git-ignored public path`);
+  assert.equal(resolveBrandFrom(RAW_BRANDS, "anan").assets, null);
 });
 test("anan keeps the delivered look (gradient and colours from brand.json)", () => {
   const a = resolveBrandFrom(RAW_BRANDS, "anan");

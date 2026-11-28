@@ -1,11 +1,12 @@
 import React from "react";
-import { AbsoluteFill, Html5Audio, Sequence, staticFile, useVideoConfig, random, CalculateMetadataFunction } from "remotion";
+import { AbsoluteFill, Html5Audio, Img, Sequence, staticFile, useVideoConfig, random, CalculateMetadataFunction } from "remotion";
 import { BrandProvider, Surface, useBrand, withAlpha, brandGradient } from "../lib/brand";
 import { arabic, latin, mono, SAFE } from "../lib/theme";
 import { Chip } from "../lib/Type";
 import { Clip } from "../lib/Clip";
 import type { Cue } from "../lib/SfxTrack";
 import { musicDuck } from "../lib/audio";
+import { BrandIcon, Medallion, useBrandMedia } from "../lib/BrandAssets";
 import { KineticText, useT, springT, ease, motionBlur, BASE_FPS } from "../lib/Kinetic";
 import { stepPhases, stepTotal, phaseAt, strikeFrame, ELIMINATE_PER_OPTION, type Phase, type PhaseName } from "./stepDecodeTiming";
 import { stepEvents, stepCues, ruleLoadOf, STEM_WORD_GAP, FORMULA_GAP, type StepEvents } from "./stepDecodeEvents";
@@ -16,6 +17,9 @@ import { stepEvents, stepCues, ruleLoadOf, STEM_WORD_GAP, FORMULA_GAP, type Step
  * edit with twice the motion samples. Scenes: kinetic hook → question built word-by-word → staggered options →
  * 3 s countdown → eliminations (shake · strike · reason) → reveal (shockwave · sparks · check draw) → staged analysis
  * (clue → formula chips → meaning) → CTA + links. Sounds are cued from the same events (stepDecodeEvents).
+ * Brand layer (brand.json assets): the character opens the episode, sits small in the bottom-left corner during the
+ * analysis only, and returns with the logo at the end — never over the question or options. Content icons mark the
+ * question, wrong options, the correct answer and the analysis steps (tip · explain · info).
  */
 export type StepOption = { text: string; whyAr?: string };
 export type VoSegment = { src: string; phase: PhaseName; option?: number; offset?: number; frames: number; words?: number[] };
@@ -43,6 +47,7 @@ export type StepDecodeProps = {
   sfxVolume?: number; // master level of the SFX track (default 1) — independent from music.volume
   fps?: 30 | 60; // render rate; the timeline stays the same
   episodeId?: string | null; // e.g. "GR-001" — fixed badge next to the wordmark
+  character?: boolean; // brand character (brand.json assets.character): opening · small corner during the analysis · outro with logo. Default true; never over the question/options
 };
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -111,13 +116,19 @@ const Wordmark: React.FC<{ t: number; episodeId?: string | null }> = ({ t, episo
   );
 };
 
-const Hook: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents }> = ({ p, t, ev }) => {
+const HOOK_MEDAL = 700;
+const Hook: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; withCharacter: boolean }> = ({ p, t, ev, withCharacter }) => {
   const b = useBrand();
   const exit = ease(t, ev.hookExit, ev.hookExit + 9);
   const flash = 1 - ease(t, 0, 7);
+  const rise = springT(t, 0, { damping: 15, stiffness: 120, mass: 0.9 });
   return (
-    <AbsoluteFill style={{ justifyContent: "center", padding: `0 ${SAFE.right}px 0 ${SAFE.left}px`, opacity: 1 - exit, transform: `scale(${1 + exit * 0.18})`, filter: exit > 0.02 ? `blur(${exit * 10}px)` : undefined }}>
+    <AbsoluteFill style={{ justifyContent: withCharacter ? "flex-start" : "center", paddingTop: withCharacter ? 330 : 0, paddingLeft: SAFE.left, paddingRight: SAFE.right, opacity: 1 - exit, transform: `scale(${1 + exit * 0.18})`, filter: exit > 0.02 ? `blur(${exit * 10}px)` : undefined }}>
       <AbsoluteFill style={{ background: brandGradient(b, 135), opacity: flash * 0.22 }} />
+      {withCharacter ? (
+        <Medallion diameter={HOOK_MEDAL} float={Math.sin(t / 14) * 4}
+          style={{ left: (1080 - HOOK_MEDAL) / 2, top: 1920 - HOOK_MEDAL - 250 + (1 - rise) * 520, opacity: Math.min(1, rise * 1.6), transform: `scale(${0.86 + 0.14 * rise})`, transformOrigin: "50% 100%" }} />
+      ) : null}
       <div style={{ direction: "rtl", display: "flex", gap: 12, marginBottom: 30, opacity: ease(t, 4, 12) }}>
         <Chip delay={3} size={32}>{p.skill}</Chip>
         <Chip delay={6} size={32} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
@@ -191,9 +202,11 @@ const QuestionCard: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; th
     <div style={{ position: "absolute", top: CARD_TOP, left: SIDE.left, right: SIDE.right, perspective: 1200, transform: `translateY(${-compact * 24}px) scale(${1 - (1 - COMPACT) * compact})`, transformOrigin: "50% 0%" }}>
       <div style={{ opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 170}px) rotateX(${(1 - s) * 22}deg)`, transformOrigin: "50% 100%", filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
         background: b.colors.surface, borderRadius: 40, padding: "36px 44px 42px", boxShadow: `${depth(b, 1.1)}, 0 0 ${60 * glow}px ${withAlpha(b.colors.primary, 0.35 * glow)}`, border: `1.5px solid ${withAlpha(b.colors.primary, 0.14)}` }}>
-        <div style={{ direction: "rtl", display: "flex", gap: 12, marginBottom: 18 }}>
+        <div style={{ direction: "rtl", display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
           <Chip delay={-100} size={26}>{p.skill}</Chip>
           <Chip delay={-100} size={26} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
+          <div style={{ flex: 1 }} />
+          <BrandIcon kind="question" size={58} style={{ transform: `scale(${springT(t, ev.questionIn + 6, { damping: 9, stiffness: 240 })}) rotate(${(1 - springT(t, ev.questionIn + 6, { damping: 9, stiffness: 240 })) * -25}deg)` }} />
         </div>
         <Stem p={p} t={t} ev={ev} think={think} spoken={spoken} />
       </div>
@@ -231,15 +244,17 @@ const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: nu
           <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: `${sheen * 100}%`, background: `linear-gradient(90deg, transparent, ${withAlpha(b.colors.primary, 0.12)}, transparent)`, transform: "skewX(-18deg)" }} />
         ) : null}
         <div style={{ width: 88, height: 88, flex: "0 0 88px", borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: latin, fontWeight: 700, fontSize: 44,
-          color: ok ? b.colors.surface : b.colors.primary, background: ok ? b.colors.primary : withAlpha(b.colors.primary, 0.1), transform: `scale(${badge})` }}>
-          {ok ? (
-            <svg width="44" height="44" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={b.colors.surface} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="24" strokeDashoffset={24 * (1 - check)} /></svg>
-          ) : LETTERS[i]}
+          color: b.colors.primary, background: ok ? "transparent" : withAlpha(b.colors.primary, 0.1), transform: `scale(${badge})` }}>
+          {ok ? <BrandIcon kind="correct" size={92} style={{ transform: `scale(${0.4 + 0.6 * springT(t, ev.reveal + 2, { damping: 8, stiffness: 260 })}) rotate(${(1 - check) * -30}deg)` }} /> : LETTERS[i]}
         </div>
         <div style={{ fontFamily: latin, fontWeight: 600, fontSize: 70, color: b.colors.text, position: "relative", whiteSpace: "nowrap" }}>
           {p.options[i].text}
           {strike > 0 ? <span style={{ position: "absolute", left: -8, top: "54%", height: 7, width: `calc((100% + 16px) * ${strike})`, background: b.colors.secondary, borderRadius: 4 }} /> : null}
         </div>
+        {!isCorrect && t >= at ? (() => {
+          const pop = springT(t, at + 2, { damping: 9, stiffness: 260 });
+          return <BrandIcon kind="wrong" size={72} style={{ position: "absolute", right: 26, top: "50%", marginTop: -36, opacity: Math.min(1, pop * 1.5), transform: `scale(${0.3 + 0.7 * pop}) rotate(${(1 - pop) * 40}deg)` }} />;
+        })() : null}
       </div>
       {p.options[i].whyAr ? (() => {
         const nextAt = ev.strike[k + 1] ?? ev.reveal;
@@ -249,7 +264,7 @@ const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: nu
             transform: `translateY(${(1 - why) * 14}px) scale(${(0.9 + 0.1 * why) * (1 + 0.05 * (1 - settle) * Math.min(1, why))})`, transformOrigin: "right center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 12, fontFamily: arabic, fontWeight: 700, fontSize: 42, color: b.colors.text, whiteSpace: "nowrap",
               background: withAlpha(b.colors.secondary, 0.14), border: `2px solid ${withAlpha(b.colors.secondary, 0.45)}`, borderRadius: 16, padding: "4px 16px 4px 14px" }}>
-              <span style={{ width: 34, height: 34, borderRadius: 999, background: b.colors.secondary, color: b.colors.surface, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: latin, fontSize: 22, fontWeight: 800 }}>✕</span>
+              <BrandIcon kind="wrong" size={38} />
               <span style={{ direction: "rtl", unicodeBidi: "isolate" }}>{p.options[i].whyAr}</span>
             </span>
           </div>
@@ -334,12 +349,14 @@ const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: stri
   );
 };
 
-const StepLabel: React.FC<{ n: number; label: string }> = ({ n, label }) => {
+const STEP_ICON = { 1: "tip", 2: "explain", 3: "info" } as const;
+const StepLabel: React.FC<{ n: 1 | 2 | 3; label: string }> = ({ n, label }) => {
   const b = useBrand();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: arabic, fontWeight: 800, fontSize: 34, color: b.colors.secondary, marginBottom: 8 }}>
-      <span style={{ width: 46, height: 46, borderRadius: 999, background: b.colors.secondary, color: b.colors.surface, display: "inline-flex", alignItems: "center", justifyContent: "center", fontFamily: latin, fontSize: 24 }}>{n}</span>
+      <BrandIcon kind={STEP_ICON[n]} size={50} />
       {label}
+      <span style={{ fontFamily: latin, fontSize: 22, fontWeight: 700, color: withAlpha(b.colors.secondary, 0.7) }}>{n}/3</span>
     </div>
   );
 };
@@ -385,20 +402,30 @@ const Analysis: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; rule: 
 };
 
 const LINK_LABEL: Record<string, string> = { web: "Web", tiktok: "TikTok", instagram: "Instagram", snapchat: "Snapchat", x: "X", youtube: "YouTube" };
-const Outro: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents }> = ({ p, t, ev }) => {
+const OUTRO_MEDAL = 380;
+const Outro: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; withCharacter: boolean; from: number }> = ({ p, t, ev, withCharacter, from }) => {
   const b = useBrand();
+  const { logo } = useBrandMedia();
   const sub = springT(t, ev.outroLines[1], { damping: 15, stiffness: 180 });
   const links = Object.entries(p.links ?? b.links ?? {});
+  const lg = springT(t, from + 2, { damping: 14, stiffness: 160 });
+  const md = springT(t, from + 8, { damping: 14, stiffness: 140 });
+  const lockup = withCharacter || !!logo;
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: `0 ${SAFE.right}px 0 ${SAFE.left}px` }}>
-      <KineticText text={p.ctaAr} t={t} at={ev.outroLines[0]} size={76} align="center" stagger={2.5} fromScale={1.35} lineHeight={1.32} />
+    <AbsoluteFill style={{ justifyContent: lockup ? "flex-start" : "center", alignItems: "center", padding: `${lockup ? 262 : 0}px ${SAFE.right}px 0 ${SAFE.left}px` }}>
+      {logo ? <Img src={logo} style={{ width: 430, marginBottom: 34, opacity: Math.min(1, lg * 1.5), transform: `translateY(${(1 - lg) * -30}px) scale(${0.9 + 0.1 * lg})` }} /> : null}
+      {withCharacter ? (
+        <Medallion diameter={OUTRO_MEDAL} float={Math.sin(t / 14) * 3}
+          style={{ left: (1080 - OUTRO_MEDAL) / 2, top: SAFE.bottom - OUTRO_MEDAL - 40 + (1 - md) * 260, opacity: Math.min(1, md * 1.6), transform: `scale(${0.85 + 0.15 * md})`, transformOrigin: "50% 100%" }} />
+      ) : null}
+      <KineticText text={p.ctaAr} t={t} at={ev.outroLines[0]} size={lockup ? 66 : 76} align="center" stagger={2.5} fromScale={1.35} lineHeight={1.32} />
       {p.ctaSubAr ? (
-        <div style={{ marginTop: 38, opacity: Math.min(1, sub * 1.4), transform: `translateY(${(1 - sub) * 24}px) scale(${0.92 + 0.08 * sub})`, padding: "22px 34px", borderRadius: 40, background: b.colors.primary, maxWidth: 860, boxShadow: `0 20px 44px -14px ${withAlpha(b.colors.primary, 0.6)}` }}>
+        <div style={{ marginTop: lockup ? 28 : 38, opacity: Math.min(1, sub * 1.4), transform: `translateY(${(1 - sub) * 24}px) scale(${0.92 + 0.08 * sub})`, padding: "22px 34px", borderRadius: 40, background: b.colors.primary, maxWidth: 860, boxShadow: `0 20px 44px -14px ${withAlpha(b.colors.primary, 0.6)}` }}>
           <KineticText text={p.ctaSubAr} t={t} at={ev.outroLines[1] + 2} size={42} weight={600} align="center" color={b.colors.surface} stagger={1.5} latinGradient={false} fromScale={1.1} />
         </div>
       ) : null}
       {links.length ? (
-        <div style={{ marginTop: 32, display: "flex", gap: 18, justifyContent: "center", flexWrap: "wrap", direction: "ltr" }}>
+        <div style={{ marginTop: lockup ? 24 : 32, display: "flex", gap: 18, justifyContent: "center", flexWrap: "wrap", direction: "ltr" }}>
           {links.map(([k, v], i) => {
             const l = springT(t, ev.links + i * 5, { damping: 13, stiffness: 220 });
             return (
@@ -451,6 +478,10 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
   const optsOut = 1 - ease(t, rule.from - 10, rule.from + 2);
   const cardOut = 1 - ease(t, outro.from - 10, outro.from + 2);
   const between = (a: number, z: number) => t >= a && t < z;
+  const media = useBrandMedia();
+  const withCharacter = p.character !== false && !!media.character;
+  // corner presenter: analysis only (after the options have left), gone before the outro brings the big medallion back
+  const corner = withCharacter ? springT(t, rule.from + 10, { damping: 14, stiffness: 170 }) * (1 - ease(t, outro.from - 12, outro.from - 2)) : 0;
   const toReal = (x: number) => Math.round((x * fps) / BASE_FPS);
   // English read-aloud word timings → karaoke reveal/highlight in the stem
   const segQ = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "question" && sg.words?.length);
@@ -466,7 +497,7 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
     <AbsoluteFill>
       <Backdrop t={t} focus={focus} />
       <Wordmark t={t} episodeId={p.episodeId} />
-      {between(0, ev.hookExit + 10) ? <Hook p={p} t={t} ev={ev} /> : null}
+      {between(0, ev.hookExit + 10) ? <Hook p={p} t={t} ev={ev} withCharacter={withCharacter} /> : null}
       {between(ev.questionIn - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><QuestionCard p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} /></div> : null}
       {between(P("options").from, rule.from + 2) ? (
         <div style={{ opacity: optsOut }}>{p.options.map((_, i) => <OptionRow key={i} p={p} t={t} ev={ev} i={i} k={wrong.indexOf(i)} think={think} />)}</div>
@@ -477,8 +508,12 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
       ) : null}
       <RevealBurst t={t} at={ev.reveal} y={OPT_TOP + p.correct * OPT_STEP + 56} />
       {between(rule.from - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><Analysis p={p} t={t} ev={ev} rule={rule} /></div> : null}
-      {t >= outro.from - 2 ? <Outro p={p} t={t} ev={ev} /> : null}
-      {p.sampleLabelAr && !(t >= think.from && t < think.from + think.frames) ? (
+      {corner > 0.01 ? (
+        <Medallion diameter={176} float={Math.sin(t / 16) * 2.5}
+          style={{ left: SAFE.left - 16, top: SAFE.bottom - 176 - 22, opacity: Math.min(1, corner * 1.5), transform: `scale(${0.5 + 0.5 * corner}) translateY(${(1 - corner) * 40}px)`, transformOrigin: "0% 100%" }} />
+      ) : null}
+      {t >= outro.from - 2 ? <Outro p={p} t={t} ev={ev} withCharacter={withCharacter} from={outro.from} /> : null}
+      {p.sampleLabelAr && t >= ev.questionIn - 4 && !(t >= think.from && t < think.from + think.frames) ? (
         <div style={{ position: "absolute", top: SAFE.bottom - 4, left: SAFE.left, right: SAFE.right, textAlign: "center", fontFamily: arabic, fontSize: 25, color: b.colors.muted, direction: "rtl" }}>{p.sampleLabelAr}</div>
       ) : null}
       {p.teacher ? (

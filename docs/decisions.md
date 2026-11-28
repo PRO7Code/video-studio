@@ -83,3 +83,11 @@ delivered video · 5 s test before full production · no unverified claims or in
   answer read moved 1 s after the reveal and ducking deepened after a test showed the line masked by the reveal sounds
   (Whisper heard a hallucination). Final file: question/answer read exactly, word confidence mean 0.95 / 0.98.
 - Measured: launch-grade 19/20 (minor: mids slightly high from the voice presence boost); 1080×1920 @ 60 fps, 31.6 s.
+
+## 2026-11-28 — LEF.one brand layer (branch studio/lef-brand-character, not merged)
+- The LEF.one board is the official visual reference; its colours replace the provisional LEF colours
+  (navy #0B2D6B type, blue #0E74FF UI, orange #FF8A00 highlight, #F4F7FB background).
+- Character, logo, app mark and six content icons cut from the board as DRAFTS (git-ignored) with tools/brand_kit;
+  not final until the brand supplies separated files. New `assets` block in brand.json, validated by scripts/brands.mjs.
+- StepDecode: character in the hook, small bottom-left during the analysis only, back with the logo in the outro; never
+  over question/options. Icons by content: question, wrong, correct, tip/explain/info. Missing media → built-in fallbacks.
