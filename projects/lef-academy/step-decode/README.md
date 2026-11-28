@@ -41,3 +41,14 @@ Sounds and animation share `stepDecodeEvents.ts`, so they stay in sync (unit-tes
 
 Timeline sheet for any episode (scenes, beats, SFX, Arabic narration slots):
 `node tools/step_timeline.ts projects/lef-academy/step-decode/out/<slug>.props.json --json out/<slug>.timeline.json > out/<slug>.timeline.md`
+
+
+## v4 additions (GR-001)
+| Field | Effect |
+|---|---|
+| `episodeId` | fixed badge next to the wordmark, e.g. `"GR-001"` |
+| `audio.en` | English read-aloud (Kokoro, TEST ONLY): `accent`, `speaker`, `speed` (default 0.9), `volume`, `read` (stem / options / answer), `timing.stemOffset` / `answerOffset`, `stretch` (phases allowed to grow), `phonemes` |
+| word sync | `make_vo.py` times every spoken word from the audio (faster-whisper) → the stem reveals and highlights each word as it is spoken; the answer read highlights the filled sentence |
+| listen badge | "استمع للجملة" + live bars + accent label while the English question is read |
+Speech always sits on top: music −12 dB and SFX −10 dB, fully ducked before the first word.
+Sound kit v4: think-riser (3 s tension, hard stop), strike1-3 (each a step higher), pre-reveal roll → silence → success + shimmer.

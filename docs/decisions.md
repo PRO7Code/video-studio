@@ -72,3 +72,14 @@ delivered video · 5 s test before full production · no unverified claims or in
 - Analysis: 9 s (was 7 s), steps weighted by reading load (ruleLoadOf), card grows step by step; other scenes unchanged.
 - Identity D adopted; SFX and music independently controllable (sfxVolume, music.volume, stems).
 - Sync: 19/19 point sounds within one 60-fps frame (max 5.8 ms).
+
+## STEP DECODE v4 — GR-001 (2026-11-28)
+- Layout: bigger options (70 px), question card compacts to 86 % during the analysis so the Arabic explanation grows
+  (clue 48 px, title 58 px, meaning 46 px, labels 34 px); listen badge fills the space under the card while English is read.
+- Episode badge (`episodeId`) next to the wordmark.
+- Pace: 1.33 s per elimination (was 1.6 s); countdown-to-reveal 4.4 s (was 5.2 s).
+- Sound: think-riser, rising strikes, pre-reveal roll + silence, reveal shimmer (all original, step_kit.py).
+- English: clearer chain (presence +2.5 dB, gentler denoise, light compression), speed 0.9; words timed from the audio;
+  answer read moved 1 s after the reveal and ducking deepened after a test showed the line masked by the reveal sounds
+  (Whisper heard a hallucination). Final file: question/answer read exactly, word confidence mean 0.95 / 0.98.
+- Measured: launch-grade 19/20 (minor: mids slightly high from the voice presence boost); 1080×1920 @ 60 fps, 31.6 s.

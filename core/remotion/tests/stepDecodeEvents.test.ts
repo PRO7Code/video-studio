@@ -14,7 +14,7 @@ test("every elimination has a sound exactly at the strike, in order, inside the 
   const el = phaseAt(ph, "eliminate");
   assert.equal(ev.strike.length, 3);
   for (let k = 0; k < ev.strike.length; k++) {
-    assert.ok(cues.some((c) => c.file === "step/strike" && c.at === ev.strike[k]));
+    assert.ok(cues.some((c) => c.file === `step/strike${k + 1}` && c.at === ev.strike[k]), "strikes step up in pitch");
     assert.ok(ev.strike[k] >= el.from && ev.strike[k] < el.from + el.frames);
     if (k) assert.ok(ev.strike[k] > ev.strike[k - 1]);
   }
@@ -26,6 +26,9 @@ test("3-second countdown: 3 ticks, one per second", () => {
 });
 test("reveal sound lands on the reveal frame; analysis steps are ordered inside the rule phase", () => {
   assert.ok(cues.some((c) => c.file === "step/success" && c.at === ev.reveal));
+  const pre = cues.find((c) => c.file === "step/pre-reveal")!;
+  assert.ok(pre.at < ev.reveal && ev.reveal - pre.at <= 24, "roll right before the reveal");
+  assert.ok(cues.some((c) => c.file === "step/think-riser" && c.at === ev.thinkTicks[0]));
   assert.ok(ev.formulaFrom > ev.ruleSteps[1] && ev.formulaFrom < ev.ruleSteps[2], "formula builds inside step 2");
   assert.equal(cues.filter((c) => c.file === "step/tap").length, 4, "one tap per formula word chip");
   const r = phaseAt(ph, "rule");

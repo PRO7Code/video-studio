@@ -15,7 +15,7 @@ NOTE: the default Piper voice (ar_JO-kareem) has an unverified dataset licence â
 """
 import argparse, json, math, os, subprocess, sys
 
-DEFAULTS = {"hook": 54, "question": 84, "options": 66, "think": 90, "reveal": 60, "rule": 270, "outro": 96}  # = stepDecodeTiming.ts (v3)
+DEFAULTS = {"hook": 54, "question": 84, "options": 66, "think": 90, "reveal": 54, "rule": 270, "outro": 96}  # = stepDecodeTiming.ts (v3)
 LEAD, TAIL = 6, {"hook": 18, "question": 24, "options": 12, "think": 12, "reveal": 14, "rule": 36, "outro": 30}
 FPS = 30
 
@@ -31,6 +31,43 @@ def duration(path):
     return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).stdout)
 
 
+_WM = None
+def word_times(wav, expected):
+    """per-word start (seconds) of a generated English line via faster-whisper, aligned to the expected words
+    (so the template can reveal/highlight each word exactly when it is spoken). Missing words are interpolated."""
+    global _WM
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        return None
+    import numpy as np, re as _re
+    if _WM is None:
+        _WM = WhisperModel("medium", device="cpu", compute_type="int8")
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", wav, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    a = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    segs, _ = _WM.transcribe(a, language="en", word_timestamps=True, beam_size=5)
+    heard = [(_re.sub(r"[^a-z']", "", w.word.lower()), w.start, w.end) for s_ in segs for w in s_.words]
+    norm = lambda x: _re.sub(r"[^a-z']", "", x.lower())
+    out, j = [], 0
+    for word in expected:
+        k = norm(word); hit = None
+        for jj in range(j, min(len(heard), j + 3)):
+            if heard[jj][0] == k:
+                hit = jj; break
+        if hit is not None:
+            out.append(round(heard[hit][1], 3)); j = hit + 1
+        else:
+            out.append(None)
+    # interpolate gaps
+    known = [(i, t) for i, t in enumerate(out) if t is not None]
+    for i, t in enumerate(out):
+        if t is None and known:
+            prev = max([k for k in known if k[0] < i], default=(None, 0.0), key=lambda k: k[0] or -1)
+            nxt = min([k for k in known if k[0] > i], default=(None, None), key=lambda k: k[0] or 1e9)
+            out[i] = round(prev[1] + 0.25 if nxt[1] is None else (prev[1] + nxt[1]) / 2, 3)
+    return out
+
+
 def english_lines(ep, en):
     """English read-aloud lines from audio.en: stem (blank spoken as "blank"), options, full correct sentence"""
     import math as _m
@@ -38,18 +75,20 @@ def english_lines(ep, en):
     stem = ep["question"]["stem"]
     answer = ep["options"][ep["correct"]]["text"]
     base = {"lang": "en", "accent": en.get("accent", "en-US"), "speaker": en.get("speaker", "af_heart"),
-            "speed": en.get("speed", 0.92), "gain_db": 20 * _m.log10(max(0.05, en.get("volume", 1.0))), "phonemes": en.get("phonemes", {})}
+            "speed": en.get("speed", 0.9), "gain_db": 20 * _m.log10(max(0.05, en.get("volume", 1.0))), "phonemes": en.get("phonemes", {})}
     t = en.get("timing", {})
     out = []
     for what in en.get("read", ["stem", "answer"]):
         if what == "stem":
             out.append({**base, "phase": "question", "offset": t.get("stemOffset", 18), "stretch": "question" in en.get("stretch", ["question", "reveal"]),
+                        "align": [("blank" if blank in w else w) for w in stem.split(" ")],
                         "text": __import__("re").sub(r"\s*" + __import__("re").escape(blank) + r"\s*", ", blank, ", stem)})
         elif what == "options":
             out.append({**base, "phase": "options", "offset": t.get("optionsOffset", 10),
                         "text": ". ".join(f"{'ABCDE'[i]}: {o['text']}" for i, o in enumerate(ep["options"])) + "."})
         elif what == "answer":
             out.append({**base, "phase": "reveal", "offset": t.get("answerOffset", 14), "stretch": "reveal" in en.get("stretch", ["question", "reveal"]),
+                        "align": [(answer if blank in w else w) for w in stem.split(" ")],
                         "text": stem.replace(blank, answer)})
     return out
 
@@ -70,7 +109,7 @@ def main():
     os.makedirs(a.media_dir, exist_ok=True)
     public = os.path.join("core", "remotion", "public")
     rel = os.path.relpath(a.media_dir, public)
-    segs, need, per_opt = [], {}, int(ep.get("perOption") or 48)
+    segs, need, per_opt = [], {}, int(ep.get("perOption") or 40)
     en = (ep.get("audio") or {}).get("en") or {}
     if en.get("enabled"):
         vo = vo + english_lines(ep, en)
@@ -83,6 +122,10 @@ def main():
             for w, ipa in (item.get("phonemes") or {}).items():
                 cmd += ["--phoneme", f"{w}={ipa}"]
             run(cmd)
+            if item.get("align"):
+                wt = word_times(wav, item["align"])
+                if wt:
+                    item["_words"] = wt
         else:
             run([sys.executable, "-m", "piper", "-m", a.voice, "--length-scale", str(a.speed), "--sentence-silence", "0.1", "-f", raw],
                 input=item["text"].encode("utf-8"))
@@ -98,6 +141,10 @@ def main():
             seg["offset"] = int(item.get("offset", LEAD))
             if item.get("lang"):
                 seg["lang"] = item["lang"]
+            if item.get("accent"):
+                seg["accent"] = item["accent"]
+            if item.get("_words"):
+                seg["words"] = [round(x * FPS, 1) for x in item["_words"]]  # frames (30-f base) from segment start, one per stem word
             if item.get("stretch", True):
                 need[item["phase"]] = max(need.get(item["phase"], 0), seg["offset"] + frames + TAIL.get(item["phase"], 18))
         segs.append(seg)

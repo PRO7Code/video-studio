@@ -12,9 +12,10 @@ export type Phase = { name: PhaseName; from: number; frames: number };
 // options, 3 s countdown, 1.6 s per elimination, 2 s reveal, 9 s staged analysis (reading-weighted), 3.2 s CTA.
 // Frames are a 30-fps timebase; a 60-fps render simply samples it twice as often. Override per episode with "timing".
 export const STEP_DEFAULTS: Record<PhaseName, number> = {
-  hook: 54, question: 84, options: 66, think: 90, eliminate: 0 /* computed */, reveal: 60, rule: 270, outro: 96,
+  hook: 54, question: 84, options: 66, think: 90, eliminate: 0 /* computed */, reveal: 54, rule: 270, outro: 96,
 };
-export const ELIMINATE_PER_OPTION = 48;
+// v4: 1.33 s per elimination (was 1.6 s) — reasons stay on screen until the analysis, so reading continues
+export const ELIMINATE_PER_OPTION = 40;
 
 export const stepPhases = ({ wrongCount, thinkSeconds, overrides, perOption }: StepTimingInput): Phase[] => {
   const len: Record<PhaseName, number> = { ...STEP_DEFAULTS };

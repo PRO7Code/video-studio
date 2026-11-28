@@ -41,9 +41,35 @@ def kit(out):
         w(f"pop{i + 1}", st(p, -0.3 + 0.15 * i))
     # ticks
     w("tick", si.woodblock(93)); w("tick-hi", fit(si.woodblock(98), 0.5) + fit(si.bell(98, 0.5, 0.15), 0.5) * 0.4)
-    # strike: muted descending dyad + soft thud
+    # strike: muted descending dyad + soft thud (kept for older episodes)
     s = fit(si.marimba(66, 0.6, 0.8), 0.6) * 0.7 + fit(si.marimba(63, 0.6, 0.6), 0.6) * 0.5 + fit(si.heartbeat(0.2, 70), 0.6) * 0.6
     w("strike", s)
+    # v4 strikes 1-3: same gesture, each a whole tone higher → tension climbs toward the reveal
+    for k in range(3):
+        sk = fit(si.marimba(66 + 2 * k, 0.6, 0.8), 0.6) * 0.7 + fit(si.marimba(63 + 2 * k, 0.6, 0.6), 0.6) * 0.5 + fit(si.heartbeat(0.2, 70 + 4 * k), 0.6) * 0.6
+        w(f"strike{k + 1}", st(sk, (-0.15, 0.15, 0.0)[k]))
+    # think-riser: 3 s warm tension (rising pad cluster + accelerating soft pulse), hard stop at 2.95 s (stop-down)
+    d = 3.0; tr = tt(d)
+    pad = si.pad([57, 64, 69, 71], d, 0.4, 0.05, 2800) * np.linspace(0.25, 1.15, len(tr))
+    pulse = np.zeros(len(tr)); x = 0.0
+    while x < d - 0.25:
+        hb = si.heartbeat(0.16, 62); a = int(x * SR); pulse[a:a + len(hb)] += hb[: len(pulse) - a] * (0.5 + 0.5 * x / d)
+        x += 0.5 - 0.28 * (x / d)
+    rise = si.soft_swell(d, (69, 76, 81)) * 0.35
+    riser = pad + pulse * 0.8 + rise
+    riser[int(2.95 * SR):] = 0
+    w("think-riser", np.stack([riser, np.roll(riser, 180)], 1))
+    # pre-reveal: 0.6 s soft tom roll crescendo, ends 0.1 s before the reveal (silence = the drop)
+    pr = np.zeros(int(0.68 * SR)); hits = np.linspace(0, 0.55, 11)
+    for j, hpos in enumerate(hits):
+        tm = si.sub_thump(0.12, 70 + 3 * j); a = int(hpos * SR); pr[a:a + len(tm)] += tm[: len(pr) - a] * (0.35 + 0.65 * j / len(hits))
+    pr[int(0.58 * SR):] = 0
+    w("pre-reveal", st(pr))
+    # shimmer: rising bell arpeggio on top of the reveal (distinct, not loud)
+    sh = np.zeros(int(1.6 * SR))
+    for j, m in enumerate([86, 90, 93, 98]):
+        bl = si.bell(m, 1.2, 0.5); a = int(j * 0.07 * SR); sh[a:a + len(bl)] += bl[: len(sh) - a]
+    w("shimmer", rv(tail(np.stack([sh, np.roll(sh, 240)], 1), 0.6), 1.4, 0.3))
     # success: B's reveal (filter-opening chord + sparkle + sub) — the sound the owner chose
     ch = np.stack([si.supersaw_chord([50, 62, 66, 69, 74, 76]), si.supersaw_chord([50, 62, 66, 69, 74, 76])], 1) * 0.8
     for i, m in enumerate([74, 78, 81, 86]):

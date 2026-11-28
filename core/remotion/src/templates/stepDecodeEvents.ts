@@ -66,9 +66,12 @@ export const stepCues = (ev: StepEvents, outroFrom: number, formulaChipIdx: numb
   { at: 0, file: "step/hit", volume: 0.5 },
   { at: Math.max(0, ev.hookExit - 4), file: "step/whoosh", volume: 0.42 },
   ...ev.optionIn.map((at, i) => ({ at, file: `step/pop${Math.min(5, i + 1)}`, volume: 0.5 })),
+  { at: ev.thinkTicks[0], file: "step/think-riser", volume: 0.42 }, // tension build under the countdown, cut before the first strike
   ...ev.thinkTicks.map((at, i, arr) => ({ at, file: i === arr.length - 1 ? "step/tick-hi" : "step/tick", volume: 0.55 })),
-  ...ev.strike.map((at) => ({ at, file: "step/strike", volume: 0.5 })),
+  ...ev.strike.map((at, k) => ({ at, file: `step/strike${Math.min(3, k + 1)}`, volume: 0.5 })), // each strike a step higher
+  { at: Math.max(0, ev.reveal - 20), file: "step/pre-reveal", volume: 0.4 }, // short roll → 0.1 s silence → reveal
   { at: ev.reveal, file: "step/success", volume: 0.6 },
+  { at: ev.reveal + 2, file: "step/shimmer", volume: 0.32 },
   ...ev.ruleSteps.map((at, i) => ({ at, file: `step/chime${i + 1}`, volume: 0.42 })),
   ...formulaChipIdx.map((i) => ({ at: ev.formulaFrom + i * FORMULA_GAP, file: "step/tap", volume: 0.3 })),
   { at: Math.max(0, outroFrom - 6), file: "step/whoosh", volume: 0.34 },

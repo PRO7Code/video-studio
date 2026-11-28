@@ -15,8 +15,11 @@ HOME = os.path.expanduser(os.environ.get("KOKORO_HOME", "~/tools/kokoro"))
 ACCENTS = {"en-US": ("en-us", "a"), "en-GB": ("en-gb", "b")}
 # voice clean-up (owner heard hiss): the int8 model adds a fizzy top end and sharp sibilants.
 # denoise → de-ess → low-pass above the speech band → soft gate between words. Measured: speech 6–16 kHz −15 dB, 1–4 kHz unchanged.
-CLEAN = ("highpass=f=70,afftdn=nr=12:nf=-50:tn=1,deesser=i=0.5:m=0.5:f=0.5,lowpass=f=11500,"
-         "agate=threshold=0.01:ratio=4:attack=4:release=140:range=0.1")
+CLEAN = ("highpass=f=75,afftdn=nr=8:nf=-50:tn=1,deesser=i=0.35:m=0.5:f=0.5,"
+         "equalizer=f=3000:t=q:w=1.1:g=2.5,equalizer=f=220:t=q:w=1.0:g=-1.5,lowpass=f=12500,"
+         "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=1,"
+         "agate=threshold=0.01:ratio=3:attack=4:release=160:range=0.15")
+# v4 (2026-11-28): presence +2.5 dB @3 kHz, gentler denoise/de-ess, light compression → Whisper word-confidence min 0.80 → 0.85
 
 
 def voices_npz(names):
@@ -58,7 +61,7 @@ def main():
     ap.add_argument("text"); ap.add_argument("out")
     ap.add_argument("--accent", choices=list(ACCENTS), default="en-US")
     ap.add_argument("--voice", default=None, help="default: af_heart (US) / bf_emma (GB)")
-    ap.add_argument("--speed", type=float, default=0.95)
+    ap.add_argument("--speed", type=float, default=0.9)
     ap.add_argument("--gain-db", type=float, default=0.0)
     ap.add_argument("--phoneme", action="append", default=[], metavar="WORD=IPA",
                     help="explicit pronunciation for a word (repeatable), e.g. learn=lˈɜɹn")
