@@ -1,0 +1,41 @@
+{
+  "episodeId": "GR-003",
+  "hookAr": "*By_the_time*… أي زمن ^تختار^؟",
+  "question": {
+    "stem": "By the time we arrived, the film ___ already started.",
+    "blank": "___",
+    "highlight": [
+      "By",
+      "arrived"
+    ]
+  },
+  "options": [
+    {
+      "text": "has",
+      "whyAr": "زمن حاضر — والقصة كلها في الماضي"
+    },
+    {
+      "text": "had"
+    },
+    {
+      "text": "have",
+      "whyAr": "حاضر، ولا يناسب الفاعل المفرد film"
+    },
+    {
+      "text": "did",
+      "whyAr": "did لا يأتي بعدها التصريف الثالث"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "*By_the_time* مع ماضٍ مثل *arrived* يعني أن الحدث الآخر ^سبقه^",
+    "clueTokens": [
+      "By",
+      "arrived",
+      "started"
+    ],
+    "titleAr": "الماضي التام",
+    "pattern": "By the time + past simple → had + V3",
+    "explainAr": "الفيلم بدأ ^قبل^ وصولنا، فنستخدم الماضي التام: *had_started*"
+  }
+}

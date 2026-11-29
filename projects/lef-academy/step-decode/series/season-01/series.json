@@ -1,0 +1,35 @@
+{
+  "_note": "Season 01 shared settings. Episode files hold only the question content; tools/step_series.py merges them (episode wins).",
+  "season": "season-01",
+  "episodes": ["GR-002", "GR-003", "RD-001", "RD-002", "VC-001", "LS-001"],
+  "defaults": {
+    "brand": "lef-step",
+    "thinkSeconds": 3,
+    "ctaAr": "*STEP_DECODE* — نفك شفرة السؤال، مو نضيّع وقتك بالتأسيس.",
+    "ctaSubAr": "تابع LEF_Academy لتحليل أسئلة STEP خطوة بخطوة.",
+    "handle": null,
+    "sampleLabelAr": "سؤال تدريبي من إعداد الاستوديو — ليس سؤالًا رسميًا من اختبار STEP",
+    "teacher": null,
+    "voiceover": null,
+    "music": null,
+    "fps": 60,
+    "sfx": true,
+    "character": true,
+    "audio": {
+      "sfxKit": "step",
+      "ar": {"mode": "slots-only"},
+      "en": {
+        "enabled": true, "accent": "en-US", "speaker": "af_heart", "speed": 0.9, "volume": 1.0,
+        "read": ["stem", "answer"], "timing": {"stemOffset": 10, "answerOffset": 30},
+        "phonemes": {}, "stretch": ["question", "reveal"],
+        "_note": "Kokoro (local). TEST ONLY until the Kokoro licence review — previews only, no publishing."
+      }
+    }
+  },
+  "skills": {
+    "GR": {"skill": "Grammar", "skillAr": "قواعد"},
+    "RD": {"skill": "Reading", "skillAr": "فهم المقروء"},
+    "VC": {"skill": "Vocabulary", "skillAr": "مفردات"},
+    "LS": {"skill": "Listening", "skillAr": "استماع"}
+  }
+}

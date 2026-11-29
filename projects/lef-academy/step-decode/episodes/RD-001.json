@@ -1,0 +1,45 @@
+{
+  "episodeId": "RD-001",
+  "hookAr": "سؤال *Why*؟ الجواب ^مخبّى^ في جملة وحدة",
+  "thinkSeconds": 4,
+  "timing": {
+    "question": 240
+  },
+  "question": {
+    "passage": "Last year, the city library began opening until midnight during exam weeks. The idea came from a student survey: most students said they could not find a quiet place to study at home. Visits rose by forty percent.",
+    "evidence": "they could not find a quiet place to study at home",
+    "stem": "Why did the library open later?",
+    "highlight": [
+      "Why"
+    ]
+  },
+  "options": [
+    {
+      "text": "to attract tourists",
+      "whyAr": "النص لم يذكر السياح أبدًا"
+    },
+    {
+      "text": "students needed a quiet place"
+    },
+    {
+      "text": "other libraries closed",
+      "whyAr": "لا يوجد ذكر لإغلاق مكتبات"
+    },
+    {
+      "text": "to host night events",
+      "whyAr": "النص عن المذاكرة لا الفعاليات"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "السبب في جملة الاستبيان: الطلاب ما يلقون *مكانًا_هادئًا* للمذاكرة",
+    "titleAr": "سؤال السبب: لماذا؟",
+    "pattern": "Why? → find the reason → match the meaning",
+    "explainAr": "الخيار الصحيح ^يعيد_صياغة^ عبارة النص بكلمات أخرى، ولا ينسخها حرفيًا"
+  },
+  "audio": {
+    "en": {
+      "answerText": "The students could not find a quiet place to study, so the library stayed open later."
+    }
+  }
+}

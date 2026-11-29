@@ -1,0 +1,45 @@
+{
+  "episodeId": "VC-001",
+  "hookAr": "ما تعرف الكلمة؟ ^السياق^ *يعطيك* الجواب",
+  "question": {
+    "stem": "The manager was reluctant to sign the contract until the lawyers had checked every page.",
+    "target": "reluctant",
+    "prompt": "“reluctant” is closest in meaning to:",
+    "highlight": [
+      "until"
+    ]
+  },
+  "options": [
+    {
+      "text": "eager",
+      "whyAr": "عكس المعنى: متحمّس"
+    },
+    {
+      "text": "unwilling"
+    },
+    {
+      "text": "able",
+      "whyAr": "تعني قادر — لا تفسّر التأخير"
+    },
+    {
+      "text": "proud",
+      "whyAr": "تعني فخور — لا تناسب السياق"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "كلمة *until* تدل أن المدير ^تأخّر^ ولم يوقّع فورًا",
+    "clueTokens": [
+      "until",
+      "reluctant"
+    ],
+    "titleAr": "معنى الكلمة من السياق",
+    "pattern": "context clue → meaning → test it in the sentence",
+    "explainAr": "*reluctant* = غير راغب / متردّد. جرّبها مكانها: *was_unwilling_to_sign*"
+  },
+  "audio": {
+    "en": {
+      "answerText": "The word reluctant means unwilling."
+    }
+  }
+}

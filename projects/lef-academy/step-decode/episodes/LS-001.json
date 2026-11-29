@@ -1,0 +1,64 @@
+{
+  "episodeId": "LS-001",
+  "hookAr": "اسمع الحوار… وش ^بتسوي^ *بعدها*؟",
+  "question": {
+    "stem": "What will the woman probably do next?",
+    "highlight": [
+      "next"
+    ]
+  },
+  "options": [
+    {
+      "text": "take this bus",
+      "whyAr": "هذا الباص لا يذهب للمطار"
+    },
+    {
+      "text": "cross the street"
+    },
+    {
+      "text": "call a taxi",
+      "whyAr": "لم يُذكر التاكسي في الحوار"
+    },
+    {
+      "text": "go back home",
+      "whyAr": "لا يوجد ما يدل على ذلك"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "المفتاح في جملة الرجل: الباص ينطلق من ^الجهة_الأخرى^ من الشارع",
+    "titleAr": "سؤال الاستنتاج: ماذا بعد؟",
+    "pattern": "key detail + reaction → next action",
+    "explainAr": "قالت *I'd_better_hurry* بعد ما عرفت المكان، إذن ستعبر الشارع: *cross_the_street*"
+  },
+  "audio": {
+    "en": {
+      "read": [],
+      "dialogue": [
+        {
+          "speaker": "af_heart",
+          "label": "Woman",
+          "text": "Excuse me, does this bus go to the airport?"
+        },
+        {
+          "speaker": "am_michael",
+          "label": "Man",
+          "text": "No, this one goes downtown. You need the number twelve. It leaves from the other side of the street."
+        },
+        {
+          "speaker": "af_heart",
+          "label": "Woman",
+          "text": "Oh, thanks! I'd better hurry, then."
+        }
+      ],
+      "replay": {
+        "speaker": "am_michael",
+        "text": "It leaves from the other side of the street."
+      },
+      "timing": {
+        "dialogueOffset": 30,
+        "replayOffset": 30
+      }
+    }
+  }
+}

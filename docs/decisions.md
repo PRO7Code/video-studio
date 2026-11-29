@@ -91,3 +91,10 @@ delivered video · 5 s test before full production · no unverified claims or in
   not final until the brand supplies separated files. New `assets` block in brand.json, validated by scripts/brands.mjs.
 - StepDecode: character in the hook, small bottom-left during the analysis only, back with the logo in the outro; never
   over question/options. Icons by content: question, wrong, correct, tip/explain/info. Missing media → built-in fallbacks.
+
+## 2026-11-29 — STEP DECODE season 01 (branch studio/step-decode-season-01, not merged)
+- Six practice episodes (GR-002, GR-003, RD-001, RD-002, VC-001, LS-001), content in episodes/*.json, shared settings in series/season-01.
+- Template additions are optional props only: reading passage + evidence, vocabulary target + prompt, listening dialogue with
+  speaker labels + key-line replay. Card/rows/analysis now use measured heights; GR-001 stills verified pixel-identical to v5.
+- Long cards: compact option rows, timer moves into the card header, practice label moves under the wordmark when the rows reach it.
+- Audio: Kokoro voices (af_heart, am_michael) — TEST ONLY pending licence review; previews only.

@@ -87,10 +87,52 @@ def english_lines(ep, en):
             out.append({**base, "phase": "options", "offset": t.get("optionsOffset", 10),
                         "text": ". ".join(f"{'ABCDE'[i]}: {o['text']}" for i, o in enumerate(ep["options"])) + "."})
         elif what == "answer":
-            out.append({**base, "phase": "reveal", "offset": t.get("answerOffset", 14), "stretch": "reveal" in en.get("stretch", ["question", "reveal"]),
-                        "align": [(answer if blank in w else w) for w in stem.split(" ")],
-                        "text": stem.replace(blank, answer)})
+            if en.get("answerText"):  # reading / vocabulary: a spoken explanation line, not the stem → no karaoke
+                out.append({**base, "phase": "reveal", "offset": t.get("answerOffset", 14), "stretch": "reveal" in en.get("stretch", ["question", "reveal"]),
+                            "text": en["answerText"]})
+            else:
+                out.append({**base, "phase": "reveal", "offset": t.get("answerOffset", 14), "stretch": "reveal" in en.get("stretch", ["question", "reveal"]),
+                            "align": [(answer if blank in w else w) for w in stem.split(" ")],
+                            "text": stem.replace(blank, answer)})
+    if en.get("dialogue"):  # listening: several speakers in one clip, played during the question phase
+        out.append({**base, "phase": "question", "offset": t.get("dialogueOffset", 30), "stretch": True, "dialogue": en["dialogue"],
+                    "gap": en.get("dialogueGap", 0.45), "text": " / ".join(d["text"] for d in en["dialogue"])})
+    if en.get("replay"):  # listening: the key line again after the reveal (same speaker)
+        r = en["replay"]
+        out.append({**base, "phase": "reveal", "offset": t.get("replayOffset", 30), "stretch": True, "speaker": r["speaker"],
+                    "accent": accent_of(r["speaker"]), "text": r["text"]})
     return out
+
+
+def accent_of(voice):
+    return "en-GB" if voice.startswith("b") else "en-US"
+
+
+def tts(item, text, voice, wav):
+    cmd = [sys.executable, "-I", os.path.join(os.path.dirname(__file__), "en_tts.py"), text, wav,
+           "--accent", accent_of(voice), "--voice", voice, "--speed", str(item["speed"]), "--gain-db", str(item.get("gain_db", 0))]
+    for w, ipa in (item.get("phonemes") or {}).items():
+        cmd += ["--phoneme", f"{w}={ipa}"]
+    run(cmd)
+
+
+def dialogue_clip(item, wav, tmpdir):
+    """render each line with its speaker, join with short gaps → one clip + line starts (seconds)"""
+    import numpy as np
+    parts, starts, t0 = [], [], 0.0
+    gap = np.zeros((int(48000 * item["gap"]), 2), np.float32)
+    for k, d in enumerate(item["dialogue"]):
+        f = os.path.join(tmpdir, f"_line{k}.wav")
+        tts(item, d["text"], d["speaker"], f)
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "2", "-ar", "48000", "-f", "f32le", "-"], capture_output=True).stdout
+        x = np.frombuffer(pcm, np.float32).reshape(-1, 2)
+        if parts:
+            parts.append(gap); t0 += len(gap) / 48000
+        starts.append(round(t0, 3)); parts.append(x); t0 += len(x) / 48000
+        os.remove(f)
+    y = np.concatenate(parts)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "-", wav], input=y.tobytes(), check=True)
+    return starts
 
 
 def main():
@@ -115,13 +157,10 @@ def main():
         vo = vo + english_lines(ep, en)
     for i, item in enumerate(vo):
         raw, wav = os.path.join(a.media_dir, f"vo{i:02d}_raw.wav"), os.path.join(a.media_dir, f"vo{i:02d}.wav")
-        if item.get("lang") == "en":
-            cmd = [sys.executable, "-I", os.path.join(os.path.dirname(__file__), "en_tts.py"), item["text"], wav,
-                   "--accent", item["accent"], "--voice", item["speaker"], "--speed", str(item["speed"]),
-                   "--gain-db", str(item.get("gain_db", 0))]
-            for w, ipa in (item.get("phonemes") or {}).items():
-                cmd += ["--phoneme", f"{w}={ipa}"]
-            run(cmd)
+        if item.get("dialogue"):
+            item["_lines"] = [{"at": round(s * FPS, 1), "label": d.get("label", d["speaker"])} for s, d in zip(dialogue_clip(item, wav, a.media_dir), item["dialogue"])]
+        elif item.get("lang") == "en":
+            tts(item, item["text"], item["speaker"], wav)
             if item.get("align"):
                 wt = word_times(wav, item["align"])
                 if wt:
@@ -143,6 +182,8 @@ def main():
                 seg["lang"] = item["lang"]
             if item.get("accent"):
                 seg["accent"] = item["accent"]
+            if item.get("_lines"):
+                seg["lines"] = item["_lines"]
             if item.get("_words"):
                 seg["words"] = [round(x * FPS, 1) for x in item["_words"]]  # frames (30-f base) from segment start, one per stem word
             if item.get("stretch", True):

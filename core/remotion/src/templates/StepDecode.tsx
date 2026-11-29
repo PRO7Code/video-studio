@@ -1,5 +1,5 @@
-import React from "react";
-import { AbsoluteFill, Html5Audio, Img, Sequence, staticFile, useVideoConfig, random, CalculateMetadataFunction } from "remotion";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { AbsoluteFill, Html5Audio, Img, Sequence, staticFile, delayRender, continueRender, useVideoConfig, random, CalculateMetadataFunction } from "remotion";
 import { BrandProvider, Surface, useBrand, withAlpha, brandGradient } from "../lib/brand";
 import { arabic, latin, mono, SAFE } from "../lib/theme";
 import { Chip } from "../lib/Type";
@@ -22,13 +22,23 @@ import { stepEvents, stepCues, ruleLoadOf, STEM_WORD_GAP, FORMULA_GAP, type Step
  * question, wrong options, the correct answer and the analysis steps (tip · explain · info).
  */
 export type StepOption = { text: string; whyAr?: string };
-export type VoSegment = { src: string; phase: PhaseName; option?: number; offset?: number; frames: number; words?: number[] };
+export type VoSegment = {
+  src: string; phase: PhaseName; option?: number; offset?: number; frames: number;
+  words?: number[]; // stem word starts (30-f frames from the segment start) → karaoke
+  lines?: { at: number; label: string }[]; // listening dialogue: line starts + speaker label → "listen" badge with the live speaker
+};
 export type StepDecodeProps = {
   brand?: string;
   skill: string;
   skillAr: string;
   hookAr: string; // ≤ 8 words; markup: *emphasis* ^marker^, "_" glues terms
-  question: { stem: string; blank?: string; highlight?: string[] };
+  question: {
+    stem: string; blank?: string; highlight?: string[];
+    passage?: string; // reading: short passage shown above the question (collapses for the analysis)
+    evidence?: string; // exact substring of the passage marked from the reveal on
+    prompt?: string; // vocabulary: line under the sentence, e.g. "“reluctant” is closest in meaning to:"
+    target?: string; // vocabulary: the word being asked about (bold, brand colour)
+  };
   options: StepOption[];
   correct: number;
   rule: { titleAr: string; pattern?: string; explainAr: string; clueAr?: string; clueTokens?: string[] };
@@ -71,11 +81,53 @@ const norm = (w: string) => w.replace(/[^A-Za-z']/g, "").toLowerCase();
 const CARD_TOP = 290;
 const OPT_TOP = 660;
 const OPT_STEP = 182; // option row (~124 px) + 40-px reason chip
-const ROWS_END = (n: number) => OPT_TOP + (n - 1) * OPT_STEP + 124;
 /** rough line count of the stem at 74 px in the card (avg Latin glyph ≈ 0.52 em) — used to place the analysis card */
 const stemLines = (stem: string) => Math.max(1, Math.ceil((stem.length * 0.52 * 74) / 880));
 const CARD_H = (stem: string) => 140 + stemLines(stem) * 96;
 const COMPACT = 0.86; // question card scale during the analysis
+/* ── optional question formats (reading passage / vocabulary prompt). Without them the v5 layout is used unchanged. */
+type Q = StepDecodeProps["question"];
+const extended = (q: Q) => !!(q.passage || q.prompt);
+const compactOf = (q: Q) => (extended(q) ? 0.72 : COMPACT); // passage/prompt cards shrink a bit more so the analysis keeps its size
+const PASSAGE = { size: 38, lh: 1.42 };
+const linesOf = (text: string, size: number, width: number) => Math.max(1, Math.ceil((text.length * 0.52 * size) / width));
+const stemSizeOf = (q: Q & { _stemSize?: number }) => q._stemSize ?? (q.passage ? 56 : q.prompt ? 66 : 74);
+const cardH = (p: StepDecodeProps, withPassage = true) => {
+  const q = p.question;
+  if (!extended(q)) return CARD_H(q.stem);
+  const s = stemSizeOf(q);
+  return 140 + linesOf(q.stem, s, 880) * s * 1.3
+    + (q.prompt ? 20 + linesOf(q.prompt, 42, 880) * 42 * 1.3 : 0)
+    + (withPassage && q.passage ? 28 + linesOf(q.passage, PASSAGE.size, 800) * PASSAGE.size * PASSAGE.lh : 0);
+};
+type Rows = { top: number; step: number; font: number; badge: number; row: number; why: number };
+const V5_ROWS: Rows = { top: OPT_TOP, step: OPT_STEP, font: 70, badge: 88, row: 124, why: 42 };
+/** measured heights (px) of the rendered card / analysis, taken once fonts are ready (see useMeasure) */
+export type Measured = { card: number; cardNoPassage: number; analysis: number } | null;
+const rowsOf = (p: StepDecodeProps, m: Measured = null): Rows => {
+  const n = p.options.length;
+  const cardBottom = CARD_TOP + (m ? m.card : cardH(p));
+  // v5 rows stay exactly where they were unless the card would actually cover them (e.g. a 3-line stem)
+  if (!extended(p.question) && cardBottom + 12 <= OPT_TOP) return V5_ROWS;
+  const top = Math.max(OPT_TOP, Math.round(cardBottom + 30));
+  const fits = (r: Rows) => top + (n - 1) * r.step + r.row + 8 + r.why * 1.45 + 12 <= SAFE.bottom - 6; // last reason chip clears the practice label
+  for (const r of [{ ...V5_ROWS, top }, { top, step: 158, font: 50, badge: 70, row: 100, why: 36 }, { top, step: 142, font: 44, badge: 62, row: 88, why: 32 }]) if (fits(r)) return r;
+  return { top, step: 142, font: 44, badge: 62, row: 88, why: 32 };
+};
+/** measure an element's layout height once webfonts are ready (offsetHeight ignores preview scaling) */
+const useMeasure = (key: string) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | null>(null);
+  const [handle] = useState(() => delayRender(`measure ${key}`));
+  useLayoutEffect(() => {
+    let live = true;
+    const go = () => { if (!live) return; setH(ref.current ? ref.current.offsetHeight : null); continueRender(handle); };
+    (typeof document !== "undefined" && document.fonts ? document.fonts.ready : Promise.resolve()).then(go);
+    return () => { if (live) { live = false; continueRender(handle); } };
+  }, [handle]);
+  return [ref, h] as const;
+};
+const rowsEnd = (r: Rows, n: number) => r.top + (n - 1) * r.step + r.row;
 const SIDE = { left: SAFE.left - 20, right: SAFE.right - 70 };
 
 /** layered depth: inner top highlight + contact shadow + soft brand-tinted key shadow */
@@ -158,8 +210,10 @@ const Stem: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Pha
   const act = Math.max(activeIdx(spoken.q, spoken.qEnd, t), activeIdx(spoken.a, spoken.aEnd, t));
   const pulse = t > think.from && t < ev.reveal ? 0.5 + 0.5 * Math.sin((t - think.from) / 4) : 0;
   const answer = p.options[p.correct]?.text ?? "";
+  const size = stemSizeOf(p.question);
+  const target = norm(p.question.target ?? "");
   return (
-    <div style={{ direction: "ltr", fontFamily: latin, fontWeight: 500, fontSize: 74, lineHeight: 1.3, color: b.colors.text, display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 4 }}>
+    <div style={{ direction: "ltr", fontFamily: latin, fontWeight: 500, fontSize: size, lineHeight: 1.3, color: b.colors.text, display: "flex", flexWrap: "wrap", columnGap: Math.round(size * 0.243), rowGap: 4 }}>
       {words.map((w, i) => {
         const at = reveal(i);
         const ap = springT(t, at, { damping: 17, stiffness: 210 });
@@ -169,7 +223,7 @@ const Stem: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Pha
           const rest = w.replace(marker, "");
           return (
             <span key={i} style={wordStyle}>
-              <span style={{ display: "inline-block", minWidth: 172, textAlign: "center", position: "relative", perspective: 400 }}>
+              <span style={{ display: "inline-block", minWidth: Math.round(size * 2.325), textAlign: "center", position: "relative", perspective: 400 }}>
                 <span style={{ display: "inline-block", opacity: 1 - flip, color: b.colors.secondary, transform: `rotateX(${flip * 90}deg)`, letterSpacing: 2 }}>_____</span>
                 <span style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: flip, color: b.colors.primary, fontWeight: 700, transform: `rotateX(${(1 - flip) * -90}deg)` }}>{answer}</span>
                 <span style={{ position: "absolute", left: 8, right: 8, bottom: 2, height: 6, borderRadius: 3, background: b.colors.secondary, opacity: Math.max(on, 0.25 + 0.6 * pulse) * (1 - flip) }} />
@@ -182,7 +236,7 @@ const Stem: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Pha
         const ul = hl.has(k) ? ease(t, done + 2 + i, done + 14 + i) : 0;
         const c = clue.has(k) ? clueOn : 0;
         return (
-          <span key={i} style={{ ...wordStyle, padding: "0 6px", margin: "0 -6px", borderRadius: 12, color: on ? b.colors.primary : undefined, background: withAlpha(b.colors.primary, Math.max(0.13 * c, 0.1 * on)), boxShadow: c > 0 ? `inset 0 0 0 3px ${withAlpha(b.colors.primary, 0.55 * c)}` : "none" }}>
+          <span key={i} style={{ ...wordStyle, padding: "0 6px", margin: "0 -6px", borderRadius: 12, color: on || (target && k === target) ? b.colors.primary : undefined, fontWeight: target && k === target ? 700 : undefined, background: withAlpha(b.colors.primary, Math.max(0.13 * c, 0.1 * on)), boxShadow: c > 0 ? `inset 0 0 0 3px ${withAlpha(b.colors.primary, 0.55 * c)}` : "none" }}>
             {w}
             <span style={{ position: "absolute", left: 6, bottom: 6, height: 7, width: `calc((100% - 12px) * ${ul * (1 - c)})`, borderRadius: 4, background: withAlpha(b.colors.secondary, 0.65) }} />
           </span>
@@ -192,29 +246,76 @@ const Stem: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Pha
   );
 };
 
-const QuestionCard: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Phase; spoken: Spoken; ruleFrom: number }> = ({ p, t, ev, think, spoken, ruleFrom }) => {
+/** reading passage: fades in with the card, evidence marked from the reveal, collapses before the analysis */
+const Passage: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; ruleFrom: number }> = ({ p, t, ev, ruleFrom }) => {
+  const b = useBrand();
+  const q = p.question;
+  if (!q.passage) return null;
+  const a = ease(t, ev.questionIn + 4, ev.questionIn + 16);
+  const gone = ease(t, ruleFrom - 12, ruleFrom + 4);
+  const mark = ease(t, ev.reveal + 8, ev.reveal + 20);
+  const i = q.evidence ? q.passage.indexOf(q.evidence) : -1;
+  const h = 28 + linesOf(q.passage, PASSAGE.size, 800) * PASSAGE.size * PASSAGE.lh + 40;
+  return (
+    <div style={{ maxHeight: h * (1 - gone), overflow: "hidden", opacity: a * (1 - gone) }}>
+      <div style={{ direction: "ltr", fontFamily: latin, fontWeight: 500, fontSize: PASSAGE.size, lineHeight: PASSAGE.lh, color: withAlpha(b.colors.text, 0.86),
+        borderLeft: `6px solid ${withAlpha(b.colors.primary, 0.5)}`, paddingLeft: 22, marginBottom: 22, transform: `translateY(${(1 - a) * 16}px)` }}>
+        {i < 0 ? q.passage : (
+          <>
+            {q.passage.slice(0, i)}
+            <span style={{ borderRadius: 8, padding: "0 4px", margin: "0 -4px", color: mark > 0.5 ? b.colors.text : undefined,
+              background: withAlpha(b.colors.secondary, 0.3 * mark), boxShadow: `inset 0 -5px 0 ${withAlpha(b.colors.secondary, 0.8 * mark)}` }}>{q.evidence}</span>
+            {q.passage.slice(i + (q.evidence?.length ?? 0))}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Prompt: React.FC<{ p: StepDecodeProps; t: number; at: number; ruleFrom: number }> = ({ p, t, at, ruleFrom }) => {
+  const b = useBrand();
+  if (!p.question.prompt) return null;
+  const s = springT(t, at, { damping: 16, stiffness: 200 }) * (1 - ease(t, ruleFrom - 12, ruleFrom + 4)); // collapses for the analysis, like the passage
+  return <div style={{ direction: "ltr", marginTop: 20 * Math.min(1, s), maxHeight: 140 * Math.min(1, s), overflow: "hidden", fontFamily: latin, fontWeight: 600, fontSize: 42, lineHeight: 1.3, color: b.colors.primary, opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 16}px)` }}>{p.question.prompt}</div>;
+};
+
+const CardBody: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Phase; spoken: Spoken; ruleFrom: number; hideIcon?: boolean; still?: boolean }> = ({ p, t, ev, think, spoken, ruleFrom, hideIcon, still }) => {
+  const b = useBrand();
+  const ic = still ? 1 : springT(t, ev.questionIn + 6, { damping: 9, stiffness: 240 });
+  return (
+    <>
+      <div style={{ direction: "rtl", display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
+        <Chip delay={-100} size={26}>{p.skill}</Chip>
+        <Chip delay={-100} size={26} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
+        <div style={{ flex: 1 }} />
+        <BrandIcon kind="question" size={58} style={{ opacity: hideIcon ? 0 : 1, transform: `scale(${ic}) rotate(${(1 - ic) * -25}deg)` }} />
+      </div>
+      <Passage p={p} t={t} ev={ev} ruleFrom={ruleFrom} />
+      <Stem p={p} t={t} ev={ev} think={think} spoken={spoken} />
+      <Prompt p={p} t={t} ruleFrom={ruleFrom} at={(spoken.qEnd ?? ev.stemWords + p.question.stem.split(" ").length * STEM_WORD_GAP) + 2} />
+    </>
+  );
+};
+const CARD_BOX: React.CSSProperties = { borderRadius: 40, padding: "36px 44px 42px" };
+
+const QuestionCard: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Phase; spoken: Spoken; ruleFrom: number; hideIcon?: boolean }> = ({ p, t, ev, think, spoken, ruleFrom, hideIcon }) => {
   const b = useBrand();
   const compact = ease(t, ruleFrom - 8, ruleFrom + 8);
   const s = springT(t, ev.questionIn - 2, { damping: 17, stiffness: 150 });
   const blur = motionBlur(t, ev.questionIn - 2, 170, { damping: 17, stiffness: 150 });
   const glow = t >= ev.reveal ? ease(t, ev.reveal, ev.reveal + 10) * (1 - ease(t, ev.reveal + 18, ev.reveal + 40)) : 0;
   return (
-    <div style={{ position: "absolute", top: CARD_TOP, left: SIDE.left, right: SIDE.right, perspective: 1200, transform: `translateY(${-compact * 24}px) scale(${1 - (1 - COMPACT) * compact})`, transformOrigin: "50% 0%" }}>
+    <div style={{ position: "absolute", top: CARD_TOP, left: SIDE.left, right: SIDE.right, perspective: 1200, transform: `translateY(${-compact * 24}px) scale(${1 - (1 - compactOf(p.question)) * compact})`, transformOrigin: "50% 0%" }}>
       <div style={{ opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 170}px) rotateX(${(1 - s) * 22}deg)`, transformOrigin: "50% 100%", filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
         background: b.colors.surface, borderRadius: 40, padding: "36px 44px 42px", boxShadow: `${depth(b, 1.1)}, 0 0 ${60 * glow}px ${withAlpha(b.colors.primary, 0.35 * glow)}`, border: `1.5px solid ${withAlpha(b.colors.primary, 0.14)}` }}>
-        <div style={{ direction: "rtl", display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
-          <Chip delay={-100} size={26}>{p.skill}</Chip>
-          <Chip delay={-100} size={26} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
-          <div style={{ flex: 1 }} />
-          <BrandIcon kind="question" size={58} style={{ transform: `scale(${springT(t, ev.questionIn + 6, { damping: 9, stiffness: 240 })}) rotate(${(1 - springT(t, ev.questionIn + 6, { damping: 9, stiffness: 240 })) * -25}deg)` }} />
-        </div>
-        <Stem p={p} t={t} ev={ev} think={think} spoken={spoken} />
+        <CardBody p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={ruleFrom} hideIcon={hideIcon} />
       </div>
     </div>
   );
 };
 
-const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: number; k: number; think: Phase }> = ({ p, t, ev, i, k, think }) => {
+const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: number; k: number; think: Phase; L: Rows }> = ({ p, t, ev, i, k, think, L }) => {
   const b = useBrand();
   const isCorrect = i === p.correct;
   const inS = springT(t, ev.optionIn[i], { damping: 15, stiffness: 200 });
@@ -233,27 +334,28 @@ const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: nu
   const ok = isCorrect && win > 0.5;
   const check = isCorrect ? ease(t, ev.reveal + 4, ev.reveal + 14) : 0;
   return (
-    <div style={{ position: "absolute", top: OPT_TOP + i * OPT_STEP, left: SIDE.left, right: SIDE.right,
+    <div style={{ position: "absolute", top: L.top + i * L.step, left: SIDE.left, right: SIDE.right,
       opacity: Math.min(1, inS * 1.5) * (1 - dimOthers * 0.45),
       transform: `translateX(${(1 - inS) * 140 + shake - strike * 10}px) scale(${(1 - strike * 0.03) * (1 + win * 0.05)})`, filter: blur > 0.2 ? `blur(${blur}px)` : undefined }}>
-      <div style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 30, direction: "ltr", borderRadius: 32, padding: "16px 30px", opacity: 1 - strike * 0.52,
+      <div style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: Math.round(L.badge * 0.341), direction: "ltr", borderRadius: 32, padding: L.font === 70 ? "16px 30px" : "14px 26px", opacity: 1 - strike * 0.52,
         background: isCorrect && win > 0.01 ? `linear-gradient(90deg, ${withAlpha(b.colors.primary, 0.14 * win)}, ${withAlpha(b.colors.primary, 0.05 * win)})` : b.colors.surface,
         border: `${isCorrect && win > 0.01 ? 4 : 1.5}px solid ${isCorrect && win > 0.01 ? b.colors.primary : withAlpha(b.colors.text, 0.09)}`,
         boxShadow: win > 0 ? `${depth(b, 1.2)}, 0 0 ${50 * win}px ${withAlpha(b.colors.secondary, 0.32)}` : depth(b, 0.6) }}>
         {inThink && sec === i % Math.max(1, Math.round(think.frames / 30)) ? (
           <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: `${sheen * 100}%`, background: `linear-gradient(90deg, transparent, ${withAlpha(b.colors.primary, 0.12)}, transparent)`, transform: "skewX(-18deg)" }} />
         ) : null}
-        <div style={{ width: 88, height: 88, flex: "0 0 88px", borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: latin, fontWeight: 700, fontSize: 44,
+        <div style={{ width: L.badge, height: L.badge, flex: `0 0 ${L.badge}px`, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: latin, fontWeight: 700, fontSize: L.badge / 2,
           color: b.colors.primary, background: ok ? "transparent" : withAlpha(b.colors.primary, 0.1), transform: `scale(${badge})` }}>
-          {ok ? <BrandIcon kind="correct" size={92} style={{ transform: `scale(${0.4 + 0.6 * springT(t, ev.reveal + 2, { damping: 8, stiffness: 260 })}) rotate(${(1 - check) * -30}deg)` }} /> : LETTERS[i]}
+          {ok ? <BrandIcon kind="correct" size={L.badge + 4} style={{ transform: `scale(${0.4 + 0.6 * springT(t, ev.reveal + 2, { damping: 8, stiffness: 260 })}) rotate(${(1 - check) * -30}deg)` }} /> : LETTERS[i]}
         </div>
-        <div style={{ fontFamily: latin, fontWeight: 600, fontSize: 70, color: b.colors.text, position: "relative", whiteSpace: "nowrap" }}>
+        <div style={{ fontFamily: latin, fontWeight: 600, fontSize: L.font, color: b.colors.text, position: "relative", whiteSpace: "nowrap" }}>
           {p.options[i].text}
           {strike > 0 ? <span style={{ position: "absolute", left: -8, top: "54%", height: 7, width: `calc((100% + 16px) * ${strike})`, background: b.colors.secondary, borderRadius: 4 }} /> : null}
         </div>
         {!isCorrect && t >= at ? (() => {
           const pop = springT(t, at + 2, { damping: 9, stiffness: 260 });
-          return <BrandIcon kind="wrong" size={72} style={{ position: "absolute", right: 26, top: "50%", marginTop: -36, opacity: Math.min(1, pop * 1.5), transform: `scale(${0.3 + 0.7 * pop}) rotate(${(1 - pop) * 40}deg)` }} />;
+          const sz = L.font === 70 ? 72 : 58;
+          return <BrandIcon kind="wrong" size={sz} style={{ position: "absolute", right: 26, top: "50%", marginTop: -sz / 2, opacity: Math.min(1, pop * 1.5), transform: `scale(${0.3 + 0.7 * pop}) rotate(${(1 - pop) * 40}deg)` }} />;
         })() : null}
       </div>
       {p.options[i].whyAr ? (() => {
@@ -262,7 +364,7 @@ const OptionRow: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; i: nu
         return (
           <div style={{ direction: "rtl", display: "flex", justifyContent: "flex-start", marginTop: 8, paddingRight: 10, opacity: Math.min(1, why * 1.4) * (1 - 0.3 * settle),
             transform: `translateY(${(1 - why) * 14}px) scale(${(0.9 + 0.1 * why) * (1 + 0.05 * (1 - settle) * Math.min(1, why))})`, transformOrigin: "right center" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 12, fontFamily: arabic, fontWeight: 700, fontSize: 42, color: b.colors.text, whiteSpace: "nowrap",
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 12, fontFamily: arabic, fontWeight: 700, fontSize: L.why, color: b.colors.text, whiteSpace: "nowrap",
               background: withAlpha(b.colors.secondary, 0.14), border: `2px solid ${withAlpha(b.colors.secondary, 0.45)}`, borderRadius: 16, padding: "4px 16px 4px 14px" }}>
               <BrandIcon kind="wrong" size={38} />
               <span style={{ direction: "rtl", unicodeBidi: "isolate" }}>{p.options[i].whyAr}</span>
@@ -293,7 +395,7 @@ const RevealBurst: React.FC<{ t: number; at: number; y: number }> = ({ t, at, y 
   );
 };
 
-const Countdown: React.FC<{ t: number; think: Phase; rows: number }> = ({ t, think, rows }) => {
+const Countdown: React.FC<{ t: number; think: Phase; rowsBottom: number; header?: boolean }> = ({ t, think, rowsBottom, header }) => {
   const b = useBrand();
   const local = t - think.from;
   if (local < -2 || local >= think.frames + 2) return null;
@@ -306,7 +408,10 @@ const Countdown: React.FC<{ t: number; think: Phase; rows: number }> = ({ t, thi
   const last = left === 1;
   const R = 82, C = 2 * Math.PI * R, seg = C / secs;
   return (
-    <div style={{ position: "absolute", top: Math.min(ROWS_END(rows) + 6, SAFE.bottom - 136), left: 0, right: 0, opacity: Math.min(1, appear) * gone, transform: `scale(${0.7 + 0.3 * appear})`, display: "flex", flexDirection: "row-reverse", justifyContent: "center", alignItems: "center", gap: 22 }}>
+    <div style={{ position: "absolute", ...(header
+        ? { top: CARD_TOP + 22, left: SIDE.left + 34, transformOrigin: "0% 0%", transform: `scale(${(0.7 + 0.3 * appear) * 0.6})` } // no room under the rows → small timer in the card header (where the ? icon sits)
+        : { top: Math.min(rowsBottom + 6, SAFE.bottom - 136), left: 0, right: 0, transform: `scale(${0.7 + 0.3 * appear})` }),
+      opacity: Math.min(1, appear) * gone, display: "flex", flexDirection: header ? "row" : "row-reverse", justifyContent: "center", alignItems: "center", gap: 22 }}>
       <svg width={132} height={132} viewBox="0 0 200 200" style={{ filter: `drop-shadow(0 12px 26px ${withAlpha(b.colors.secondary, last ? 0.5 : 0.3)})` }}>
         <circle cx={100} cy={100} r={R + 10} fill={b.colors.surface} />
         {Array.from({ length: secs }, (_, s) => {
@@ -328,8 +433,9 @@ const Countdown: React.FC<{ t: number; think: Phase; rows: number }> = ({ t, thi
 
 const ACCENT_LABEL: Record<string, string> = { "en-US": "US English", "en-GB": "UK English" };
 /** "listen" pill with live sound bars while the English line is spoken; fills the space under the card purposefully */
-const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: string; y: number }> = ({ t, from, to, accent, y }) => {
+const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: string; y: number; lines?: { at: number; label: string }[] }> = ({ t, from, to, accent, y, lines }) => {
   const b = useBrand();
+  const cur = lines ? [...lines].reverse().find((l) => t >= from + l.at - 1) : undefined;
   const a = springT(t, from - 4, { damping: 15, stiffness: 200 }) * (1 - ease(t, to + 4, to + 12));
   if (a <= 0.01 || t > to + 14) return null;
   const speaking = t >= from && t <= to;
@@ -342,8 +448,9 @@ const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: stri
             return <span key={i} style={{ width: 7, height: h, borderRadius: 4, background: i % 2 ? b.colors.secondary : b.colors.primary }} />;
           })}
         </div>
-        <span style={{ fontFamily: arabic, fontWeight: 700, fontSize: 38, color: b.colors.text }}>استمع للجملة</span>
-        {accent ? <span style={{ fontFamily: latin, fontWeight: 700, fontSize: 24, color: b.colors.primary, background: withAlpha(b.colors.primary, 0.1), borderRadius: 10, padding: "4px 10px", direction: "ltr" }}>{ACCENT_LABEL[accent] ?? accent}</span> : null}
+        <span style={{ fontFamily: arabic, fontWeight: 700, fontSize: 38, color: b.colors.text }}>{lines ? "استمع للحوار" : "استمع للجملة"}</span>
+        {cur ? <span style={{ fontFamily: latin, fontWeight: 700, fontSize: 28, color: b.colors.surface, background: lines!.indexOf(cur) % 2 ? b.colors.secondary : b.colors.primary, borderRadius: 12, padding: "4px 14px", direction: "ltr", minWidth: 96, textAlign: "center" }}>{cur.label}</span> : null}
+        {!lines && accent ? <span style={{ fontFamily: latin, fontWeight: 700, fontSize: 24, color: b.colors.primary, background: withAlpha(b.colors.primary, 0.1), borderRadius: 10, padding: "4px 10px", direction: "ltr" }}>{ACCENT_LABEL[accent] ?? accent}</span> : null}
       </div>
     </div>
   );
@@ -361,7 +468,7 @@ const StepLabel: React.FC<{ n: 1 | 2 | 3; label: string }> = ({ n, label }) => {
   );
 };
 
-const Analysis: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; rule: Phase }> = ({ p, t, ev, rule }) => {
+const Analysis: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; rule: Phase; top: number; fit?: number; measureRef?: React.Ref<HTMLDivElement> }> = ({ p, t, ev, rule, top, fit = 1, measureRef }) => {
   const b = useBrand();
   const s = springT(t, rule.from - 2, { damping: 17, stiffness: 150 });
   const blur = motionBlur(t, rule.from - 2, 120, { damping: 17, stiffness: 150 });
@@ -379,7 +486,7 @@ const Analysis: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; rule: 
     );
   };
   return (
-    <div style={{ position: "absolute", top: CARD_TOP - 24 + CARD_H(p.question.stem) * COMPACT + 24, left: SIDE.left, right: SIDE.right, opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 120}px)`, filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
+    <div ref={measureRef} style={{ position: "absolute", top, left: SIDE.left, right: SIDE.right, opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 120}px)${fit < 1 ? ` scale(${fit})` : ""}`, transformOrigin: "50% 0%", filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
       background: b.colors.surface, borderRadius: 40, padding: "30px 36px 34px", border: `3px solid ${b.colors.primary}`, boxShadow: depth(b, 1.2), direction: "rtl" }}>
       {p.rule.clueAr ? row(0, <><StepLabel n={1} label="الدليل" /><KineticText text={p.rule.clueAr} t={t} at={ev.ruleSteps[0] + 4} size={48} weight={600} stagger={1.6} fromScale={1.12} lineHeight={1.38} /></>) : null}
       {row(1, <>
@@ -486,6 +593,20 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
   // English read-aloud word timings → karaoke reveal/highlight in the stem
   const segQ = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "question" && sg.words?.length);
   const segA = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "reveal" && sg.words?.length);
+  const segL = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "question" && sg.lines?.length);
+  // measured layout (once, after fonts): rows follow the real card height; the analysis scales down only if it would run into the corner character / safe area
+  const [cardRef, hCard] = useMeasure("card");
+  const [card2Ref, hCard2] = useMeasure("card-no-passage");
+  const [anRef, hAn] = useMeasure("analysis");
+  const m: Measured = hCard && hCard2 && hAn ? { card: hCard, cardNoPassage: hCard2, analysis: hAn } : null;
+  const L = rowsOf(p, m);
+  const headerTimer = rowsEnd(L, p.options.length) + 140 > SAFE.bottom;
+  // long passages: if the last reason chip would reach the practice label, the label moves under the wordmark (still on screen)
+  const labelTop = rowsEnd(L, p.options.length) + 8 + L.why * 1.45 + 12 > SAFE.bottom - 6;
+  const anTop = extended(p.question) && m ? CARD_TOP - 24 + m.cardNoPassage * compactOf(p.question) + 24 : CARD_TOP - 24 + CARD_H(p.question.stem) * COMPACT + 24;
+  const anLimit = (withCharacter ? SAFE.bottom - 176 - 22 - 14 : SAFE.bottom - 30) - anTop;
+  const anFit = m && m.analysis > anLimit + 4 ? anLimit / m.analysis : 1;
+  const noPassage = { ...p, question: { ...p.question, passage: undefined, prompt: undefined, _stemSize: stemSizeOf(p.question) } }; // the card as it stands during the analysis
   const spoken: Spoken = {
     q: segQ ? segQ.words!.map((w) => segmentStart(ph, segQ, p.perOption) + w) : undefined,
     qEnd: segQ ? segmentStart(ph, segQ, p.perOption) + segQ.frames : undefined,
@@ -498,23 +619,30 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
       <Backdrop t={t} focus={focus} />
       <Wordmark t={t} episodeId={p.episodeId} />
       {between(0, ev.hookExit + 10) ? <Hook p={p} t={t} ev={ev} withCharacter={withCharacter} /> : null}
-      {between(ev.questionIn - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><QuestionCard p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} /></div> : null}
+      {between(ev.questionIn - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><QuestionCard p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} hideIcon={headerTimer && t >= think.from - 4 && t < think.from + think.frames + 2} /></div> : null}
       {between(P("options").from, rule.from + 2) ? (
-        <div style={{ opacity: optsOut }}>{p.options.map((_, i) => <OptionRow key={i} p={p} t={t} ev={ev} i={i} k={wrong.indexOf(i)} think={think} />)}</div>
+        <div style={{ opacity: optsOut }}>{p.options.map((_, i) => <OptionRow key={i} p={p} t={t} ev={ev} i={i} k={wrong.indexOf(i)} think={think} L={L} />)}</div>
       ) : null}
-      <Countdown t={t} think={think} rows={p.options.length} />
-      {spoken.q && spoken.qEnd !== undefined ? (
-        <ListenBadge t={t} from={spoken.q[0]} to={Math.min(spoken.qEnd, P("options").from - 2)} accent={(segQ as VoSegment & { accent?: string })?.accent} y={CARD_TOP + CARD_H(p.question.stem) + 60} />
+      <Countdown t={t} think={think} rowsBottom={rowsEnd(L, p.options.length)} header={headerTimer} />
+      {segL ? (
+        <ListenBadge t={t} from={segmentStart(ph, segL, p.perOption)} to={Math.min(segmentStart(ph, segL, p.perOption) + segL.frames, P("options").from - 2)} lines={segL.lines} y={CARD_TOP + cardH(p) + 60} />
+      ) : spoken.q && spoken.qEnd !== undefined ? (
+        <ListenBadge t={t} from={spoken.q[0]} to={Math.min(spoken.qEnd, P("options").from - 2)} accent={(segQ as VoSegment & { accent?: string })?.accent} y={CARD_TOP + cardH(p) + 60} />
       ) : null}
-      <RevealBurst t={t} at={ev.reveal} y={OPT_TOP + p.correct * OPT_STEP + 56} />
-      {between(rule.from - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><Analysis p={p} t={t} ev={ev} rule={rule} /></div> : null}
+      <RevealBurst t={t} at={ev.reveal} y={L.top + p.correct * L.step + Math.round(L.row * 0.45)} />
+      {between(rule.from - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><Analysis p={p} t={t} ev={ev} rule={rule} top={anTop} fit={anFit} /></div> : null}
+      <div aria-hidden style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 0, overflow: "hidden", visibility: "hidden", pointerEvents: "none" }}>
+        <div ref={cardRef} style={{ position: "absolute", top: 0, left: SIDE.left, right: SIDE.right, ...CARD_BOX, border: "1.5px solid transparent" }}><CardBody p={p} t={ev.reveal - 2} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} still /></div>
+        <div ref={card2Ref} style={{ position: "absolute", top: 0, left: SIDE.left, right: SIDE.right, ...CARD_BOX, border: "1.5px solid transparent" }}><CardBody p={noPassage} t={ev.reveal - 2} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} still /></div>
+        <Analysis p={p} t={rule.from + rule.frames - 2} ev={ev} rule={rule} top={0} measureRef={anRef} />
+      </div>
       {corner > 0.01 ? (
         <Medallion diameter={176} float={Math.sin(t / 16) * 2.5}
           style={{ left: SAFE.left - 16, top: SAFE.bottom - 176 - 22, opacity: Math.min(1, corner * 1.5), transform: `scale(${0.5 + 0.5 * corner}) translateY(${(1 - corner) * 40}px)`, transformOrigin: "0% 100%" }} />
       ) : null}
       {t >= outro.from - 2 ? <Outro p={p} t={t} ev={ev} withCharacter={withCharacter} from={outro.from} /> : null}
-      {p.sampleLabelAr && t >= ev.questionIn - 4 && !(t >= think.from && t < think.from + think.frames) ? (
-        <div style={{ position: "absolute", top: SAFE.bottom - 4, left: SAFE.left, right: SAFE.right, textAlign: "center", fontFamily: arabic, fontSize: 25, color: b.colors.muted, direction: "rtl" }}>{p.sampleLabelAr}</div>
+      {p.sampleLabelAr && t >= ev.questionIn - 4 && (labelTop || !(t >= think.from && t < think.from + think.frames)) ? (
+        <div style={{ position: "absolute", top: labelTop ? 222 : SAFE.bottom - 4, left: SAFE.left, right: SAFE.right, textAlign: "center", fontFamily: arabic, fontSize: 25, color: b.colors.muted, direction: "rtl" }}>{p.sampleLabelAr}</div>
       ) : null}
       {p.teacher ? (
         <div style={{ position: "absolute", left: SAFE.left - 30, top: SAFE.bottom - 280, width: 240, height: 240, borderRadius: 999, overflow: "hidden", border: `6px solid ${b.colors.surface}`, boxShadow: depth(b, 1) }}>

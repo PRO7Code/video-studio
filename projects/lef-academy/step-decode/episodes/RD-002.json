@@ -1,0 +1,46 @@
+{
+  "episodeId": "RD-002",
+  "hookAr": "*الفكرة_الرئيسية*: لا يخدعك ^أول^ سطر!",
+  "thinkSeconds": 4,
+  "timing": {
+    "question": 240
+  },
+  "question": {
+    "passage": "Many people think that bees only make honey. In fact, about one third of the food we eat depends on bees and other insects that carry pollen from flower to flower. Without them, many fruits and vegetables would become rare.",
+    "evidence": "about one third of the food we eat depends on bees",
+    "stem": "What is the main idea of the passage?",
+    "highlight": [
+      "main",
+      "idea"
+    ]
+  },
+  "options": [
+    {
+      "text": "how bees make honey",
+      "whyAr": "تفصيل في البداية فقط، ليس الفكرة"
+    },
+    {
+      "text": "bees are important for food"
+    },
+    {
+      "text": "fruits are getting expensive",
+      "whyAr": "النص لم يذكر الأسعار"
+    },
+    {
+      "text": "insects damage flowers",
+      "whyAr": "عكس ما يقوله النص"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "عبارة *In_fact* تصحّح الفكرة الشائعة وتقدّم ^الفكرة_الرئيسية^",
+    "titleAr": "الفكرة الرئيسية للنص",
+    "pattern": "common belief → In fact → main idea",
+    "explainAr": "الفكرة الرئيسية تغطي ^النص_كله^، لا تفصيلًا واحدًا منه"
+  },
+  "audio": {
+    "en": {
+      "answerText": "The main idea is that bees are important for the food we eat."
+    }
+  }
+}

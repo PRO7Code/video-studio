@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""STEP DECODE series builder: content files → validated episodes → audio/props → preview renders.
+
+Episode files (projects/lef-academy/step-decode/episodes/<ID>.json) hold only the question content; the season file
+(series/<season>/series.json) holds shared settings. Nothing here changes the template.
+
+  .venv/bin/python -I tools/step_series.py validate  [--season season-01]
+  .venv/bin/python -I tools/step_series.py build     [--season season-01] [--only GR-002,LS-001]   # audio + props
+  .venv/bin/python -I tools/step_series.py preview   [--season season-01] [--only …]               # 540×960 60 fps preview
+  .venv/bin/python -I tools/step_series.py verify    [--season season-01] [--only …]               # Whisper vs script
+Previews are review copies (not for publishing). Final exports are a separate, approved step.
+"""
+import argparse, copy, json, os, re, subprocess, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SERIES = os.path.join(ROOT, "projects/lef-academy/step-decode")
+OUT = os.path.join(SERIES, "out")
+PUBLIC = os.path.join(ROOT, "core/remotion/public")
+PY = sys.executable
+
+
+def merge(a, b):
+    out = copy.deepcopy(a)
+    for k, v in b.items():
+        out[k] = merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else copy.deepcopy(v)
+    return out
+
+
+def load(season):
+    s = json.load(open(os.path.join(SERIES, "series", season, "series.json"), encoding="utf-8"))
+    eps = []
+    for eid in s["episodes"]:
+        raw = json.load(open(os.path.join(SERIES, "episodes", f"{eid}.json"), encoding="utf-8"))
+        ep = merge(merge(s["defaults"], s["skills"].get(eid.split("-")[0], {})), raw)
+        eps.append(ep)
+    return s, eps
+
+
+def validate(ep):
+    """content checks that catch the usual production mistakes before anything is rendered"""
+    err, warn = [], []
+    q, opts, eid = ep["question"], ep["options"], ep.get("episodeId", "?")
+    if len(opts) != 4: err.append("STEP questions have 4 options")
+    if not 0 <= ep["correct"] < len(opts): err.append("correct index out of range")
+    for i, o in enumerate(opts):
+        if i != ep["correct"] and not o.get("whyAr"): err.append(f"wrong option {o['text']!r} has no whyAr reason")
+        if i == ep["correct"] and o.get("whyAr"): warn.append("correct option carries a whyAr (not shown)")
+        if len(o["text"]) > (30 if q.get("passage") else 16): warn.append(f"option {o['text']!r} is long for the row")
+    if len({o["text"].lower() for o in opts}) != len(opts): err.append("duplicate options")
+    blank = q.get("blank")
+    if blank and blank not in q["stem"]: err.append("blank marker not in stem")
+    if q.get("evidence") and q["evidence"] not in q.get("passage", ""): err.append("evidence is not an exact substring of the passage")
+    if q.get("target") and q["target"].lower() not in q["stem"].lower(): err.append("target word not in stem")
+    hook = [w for w in re.split(r"\s+", ep["hookAr"]) if w]
+    if len(hook) > 8: warn.append(f"hook has {len(hook)} words (≤ 8 reads best)")
+    if "رسمي" not in (ep.get("sampleLabelAr") or ""): err.append("practice label (not an official STEP question) missing")
+    for k in ("clueAr", "titleAr", "explainAr"):
+        if k != "clueAr" and not ep["rule"].get(k): err.append(f"rule.{k} missing")
+    words_of = lambda s: {re.sub(r"[^a-z']", "", w.lower()) for w in s.split()}
+    stemw = words_of(q["stem"])
+    for tok in ep["rule"].get("clueTokens", []) + q.get("highlight", []):
+        if re.sub(r"[^a-z']", "", tok.lower()) not in stemw: warn.append(f"token {tok!r} not found in stem (no highlight)")
+    for k in ("hookAr", "ctaAr"):
+        bidi_check(k, ep.get(k) or "", err)
+    for k in ("clueAr", "titleAr", "explainAr"):
+        bidi_check(f"rule.{k}", ep["rule"].get(k) or "", err)
+    en = ep.get("audio", {}).get("en", {})
+    if en.get("dialogue") and not all(d.get("speaker") and d.get("text") for d in en["dialogue"]): err.append("dialogue line missing speaker/text")
+    return err, warn
+
+
+def bidi_check(where, text, err):
+    """Arabic lines animate word by word in RTL: two Latin words in a row come out reversed → glue them with "_" """
+    lat = lambda w: bool(re.search(r"[A-Za-z]", w)) and not re.search(r"[\u0600-\u06FF]", w)
+    ws = [w for w in text.split() if re.search(r"[A-Za-z\u0600-\u06FF]", w)]  # punctuation-only tokens don't separate a Latin run
+    for a, b in zip(ws, ws[1:]):
+        if lat(a) and lat(b):
+            err.append(f"{where}: '{a} {b}' will render reversed in RTL — glue with _"); return
+    if re.search(r"\([^)]*[A-Za-z][^)]*\)", text): err.append(f"{where}: brackets around Latin flip in RTL")
+
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+    if r.returncode:
+        sys.exit(f"✘ {' '.join(cmd[:4])}…\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}")
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["validate", "build", "preview", "verify"])
+    ap.add_argument("--season", default="season-01")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--version", default="v1", help="preview file version (never overwrites: bump it)")
+    a = ap.parse_args()
+    s, eps = load(a.season)
+    only = {x.strip() for x in a.only.split(",") if x.strip()}
+    eps = [e for e in eps if not only or e["episodeId"] in only]
+    bad = False
+    for ep in eps:
+        err, warn = validate(ep)
+        tag = "✘" if err else ("•" if warn else "✔")
+        print(f"{tag} {ep['episodeId']}  {'; '.join(err + warn)}")
+        bad |= bool(err)
+    if bad: sys.exit(1)
+    if a.cmd == "validate": return
+    prev_dir = os.path.join(OUT, a.season, "previews")
+    os.makedirs(prev_dir, exist_ok=True)
+    for ep in eps:
+        eid = ep["episodeId"]
+        resolved = os.path.join(OUT, a.season, f"{eid}.episode.json")
+        props = os.path.join(OUT, a.season, f"{eid}.props.json")
+        if a.cmd == "build":
+            json.dump(ep, open(resolved, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            r = run([PY, "-I", "tools/audio/make_vo.py", resolved, "--media-dir", f"core/remotion/public/projects/lef/{eid}", "--out", props, "--text-only", "--music"])
+            print(r.stdout.strip().splitlines()[-1])
+        elif a.cmd == "preview":
+            out = os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{a.version}-540x960-60fps.mp4")
+            if os.path.exists(out): sys.exit(f"✘ {out} exists — bump --version (renders are never overwritten)")
+            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", "StepDecode", out, f"--props={props}", "--scale=0.5", "--crf=26", "--audio-bitrate=128k", "--concurrency=4"],
+                               cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
+            if r.returncode: sys.exit(f"✘ render {eid}\n{r.stderr[-2000:]}")
+            print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
+        elif a.cmd == "verify":
+            verify(eid, props, prev_dir, a.version)
+
+
+def verify(eid, props, prev_dir, version):
+    """Whisper on the rendered preview: each English line must be heard, near where the props place it"""
+    sys.path.insert(0, os.path.join(ROOT, "tools/audio"))
+    from faster_whisper import WhisperModel
+    import numpy as np
+    global _M
+    try: _M
+    except NameError: _M = WhisperModel("medium", device="cpu", compute_type="int8")
+    p = json.load(open(props, encoding="utf-8"))
+    out = os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{version}-540x960-60fps.mp4")
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", out, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
+    audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    node = subprocess.run(["node", "--experimental-strip-types", "-e", f"""
+const {{ stepPhases, phaseAt, strikeFrame }} = await import('./src/templates/stepDecodeTiming.ts');
+const p = {json.dumps(p)};
+const ph = stepPhases({{ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, overrides: p.timing, perOption: p.perOption }});
+console.log(JSON.stringify((p.voiceover?.segments ?? []).map(s => phaseAt(ph, s.phase).from + (s.offset ?? 6))));
+"""], cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
+    starts = json.loads(node.stdout.strip().splitlines()[-1])
+    segs, _ = _M.transcribe(audio, language="en", beam_size=5, vad_filter=False, word_timestamps=True)
+    words = [(w.word.strip(), w.start) for sg in segs for w in sg.words]
+    heard_all = " ".join(w for w, _ in words)
+    ep = json.load(open(os.path.join(OUT, "season-01", f"{eid}.episode.json"), encoding="utf-8"))
+    en = ep.get("audio", {}).get("en", {})
+    expected = []
+    for seg, st in zip(p["voiceover"]["segments"], starts):
+        expected.append((seg["phase"], st / 30, seg))
+    norm = lambda x: re.sub(r"[^a-z' ]", "", x.lower()).split()
+    print(f"── {eid}")
+    for phase, t0, seg in expected:
+        # the line we generated for this segment, recovered from the episode
+        if seg.get("lines"):
+            want = " ".join(d["text"] for d in en["dialogue"])
+        elif phase == "question":
+            want = ep["question"]["stem"].replace(ep["question"].get("blank", "@@"), "blank")
+        elif en.get("replay") and phase == "reveal" and not en.get("answerText") and "stem" not in en.get("read", []):
+            want = en["replay"]["text"]
+        else:
+            want = en.get("answerText") or ep["question"]["stem"].replace(ep["question"].get("blank", "@@"), ep["options"][ep["correct"]]["text"])
+        ww = norm(want)
+        win = [w for w, s in words if t0 - 1.0 <= s <= t0 + seg["frames"] / 30 + 0.8]  # Whisper word stamps run ~0.5 s early
+        got = norm(" ".join(win))
+        hit = sum(1 for w in ww if w in got)
+        first = next((s for w, s in words if t0 - 1.0 <= s and norm(w) and norm(w)[0] == ww[0]), None)
+        drift = f"{(first - t0) * 1000:+.0f} ms" if first is not None else "n/a"
+        ok = hit / max(1, len(ww))
+        print(f"  {'✔' if ok >= 0.9 else '✘'} {phase:<8} at {t0:5.2f}s  words heard {hit}/{len(ww)} ({ok:.0%})  first word {drift}")
+        print(f"      script: {want}")
+        print(f"      heard : {' '.join(win)}")
+
+
+if __name__ == "__main__":
+    main()

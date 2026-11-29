@@ -1,0 +1,40 @@
+{
+  "episodeId": "GR-002",
+  "hookAr": "*Neither…nor*: الفعل ^يتبع^ مين؟",
+  "question": {
+    "stem": "Neither the teacher nor the students ___ aware of the change.",
+    "blank": "___",
+    "highlight": [
+      "Neither",
+      "nor"
+    ]
+  },
+  "options": [
+    {
+      "text": "was",
+      "whyAr": "مفرد — والفاعل الأقرب students جمع"
+    },
+    {
+      "text": "were"
+    },
+    {
+      "text": "is",
+      "whyAr": "مفرد وزمن حاضر — لا يناسب"
+    },
+    {
+      "text": "being",
+      "whyAr": "ليست فعلًا مصرّفًا"
+    }
+  ],
+  "correct": 1,
+  "rule": {
+    "clueAr": "مع *Neither…nor* ننظر إلى ^الفاعل_الأقرب^ للفعل: *students*",
+    "clueTokens": [
+      "nor",
+      "students"
+    ],
+    "titleAr": "التوافق مع Neither…nor",
+    "pattern": "Neither A nor B + verb → agrees with B",
+    "explainAr": "*students* جمع وهو الأقرب للفعل، لذلك نختار ^فعل_الجمع^: *were*"
+  }
+}
