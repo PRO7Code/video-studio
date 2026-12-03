@@ -8,7 +8,7 @@ import type { Cue } from "../lib/SfxTrack";
 import { musicDuck } from "../lib/audio";
 import { BrandIcon, Medallion, useBrandMedia } from "../lib/BrandAssets";
 import { KineticText, useT, springT, ease, motionBlur, BASE_FPS } from "../lib/Kinetic";
-import { stepPhases, stepTotal, phaseAt, strikeFrame, ELIMINATE_PER_OPTION, type Phase, type PhaseName } from "./stepDecodeTiming";
+import { stepPhases, stepTotal, phaseAt, strikeFrame, ELIMINATE_PER_OPTION, HOOK_TIMING, type Phase, type PhaseName } from "./stepDecodeTiming";
 import { stepEvents, stepCues, ruleLoadOf, STEM_WORD_GAP, FORMULA_GAP, type StepEvents } from "./stepDecodeEvents";
 
 /**
@@ -57,6 +57,7 @@ export type StepDecodeProps = {
   sfxVolume?: number; // master level of the SFX track (default 1) — independent from music.volume
   fps?: 30 | 60; // render rate; the timeline stays the same
   episodeId?: string | null; // e.g. "GR-001" — fixed badge next to the wordmark
+  hookTiming?: "fast" | "v5"; // "fast" (default): every hook word is on screen from frame 0 and settled inside the first second; "v5": the original slower build
   character?: boolean; // brand character (brand.json assets.character): opening · small corner during the analysis · outro with logo. Default true; never over the question/options
 };
 
@@ -173,7 +174,8 @@ const Hook: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; withCharac
   const b = useBrand();
   const exit = ease(t, ev.hookExit, ev.hookExit + 9);
   const flash = 1 - ease(t, 0, 7);
-  const rise = springT(t, 0, { damping: 15, stiffness: 120, mass: 0.9 });
+  const h = HOOK_TIMING[p.hookTiming ?? "fast"];
+  const rise = springT(t, h.medal, h.medalSpring);
   return (
     <AbsoluteFill style={{ justifyContent: withCharacter ? "flex-start" : "center", paddingTop: withCharacter ? 330 : 0, paddingLeft: SAFE.left, paddingRight: SAFE.right, opacity: 1 - exit, transform: `scale(${1 + exit * 0.18})`, filter: exit > 0.02 ? `blur(${exit * 10}px)` : undefined }}>
       <AbsoluteFill style={{ background: brandGradient(b, 135), opacity: flash * 0.22 }} />
@@ -181,11 +183,11 @@ const Hook: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; withCharac
         <Medallion diameter={HOOK_MEDAL} float={Math.sin(t / 14) * 4}
           style={{ left: (1080 - HOOK_MEDAL) / 2, top: 1920 - HOOK_MEDAL - 250 + (1 - rise) * 520, opacity: Math.min(1, rise * 1.6), transform: `scale(${0.86 + 0.14 * rise})`, transformOrigin: "50% 100%" }} />
       ) : null}
-      <div style={{ direction: "rtl", display: "flex", gap: 12, marginBottom: 30, opacity: ease(t, 4, 12) }}>
-        <Chip delay={3} size={32}>{p.skill}</Chip>
-        <Chip delay={6} size={32} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
+      <div style={{ direction: "rtl", display: "flex", gap: 12, marginBottom: 30, opacity: ease(t, h.chips, h.chips + 8) }}>
+        <Chip delay={h.chips - 1} size={32}>{p.skill}</Chip>
+        <Chip delay={h.chips + 2} size={32} accent={b.colors.secondary}><span style={{ fontFamily: arabic }}>{p.skillAr}</span></Chip>
       </div>
-      <KineticText text={p.hookAr} t={t} at={1} size={108} stagger={3} fromScale={1.45} lineHeight={1.28} />
+      <KineticText text={p.hookAr} t={t} at={h.at} size={108} stagger={h.stagger} fromScale={1.45} lineHeight={1.28} />
     </AbsoluteFill>
   );
 };

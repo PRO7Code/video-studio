@@ -32,3 +32,15 @@ export const phaseAt = (phases: Phase[], name: PhaseName) => phases.find((p) => 
 /** frame at which the k-th wrong option is struck */
 export const strikeFrame = (phases: Phase[], k: number, perOption = ELIMINATE_PER_OPTION) =>
   phaseAt(phases, "eliminate").from + 8 + k * Math.max(30, Math.round(perOption));
+
+/** hook build (base 30-fps frames). fast: words already moving at frame 0, all settled < 1 s */
+export const HOOK_TIMING = {
+  fast: { at: -4, stagger: 1.6, chips: -2, medal: -3, medalSpring: { damping: 16, stiffness: 210, mass: 0.8 } },
+  v5: { at: 1, stagger: 3, chips: 4, medal: 0, medalSpring: { damping: 15, stiffness: 120, mass: 0.9 } },
+} as const;
+/** base frame by which the last hook word has settled (spring damping 15 / stiffness 190 ≈ 16 frames) */
+export const hookLandFrame = (hookAr: string, timing: keyof typeof HOOK_TIMING = "fast") => {
+  const n = hookAr.split(/\s+/).filter(Boolean).length;
+  const h = HOOK_TIMING[timing];
+  return h.at + Math.max(0, n - 1) * h.stagger + 16;
+};

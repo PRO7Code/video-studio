@@ -1,6 +1,6 @@
 {
   "episodeId": "RD-001",
-  "hookAr": "سؤال *Why*؟ الجواب ^مخبّى^ في جملة وحدة",
+  "hookAr": "الجواب ^مكتوب^ في النص… تلقاه؟",
   "thinkSeconds": 4,
   "timing": {
     "question": 240
@@ -41,5 +41,17 @@
     "en": {
       "answerText": "The students could not find a quiet place to study, so the library stayed open later."
     }
+  },
+  "post": {
+    "titleAr": "سؤال Why في القراءة: الجواب مكتوب في النص… تلقاه؟ 🔎",
+    "captionAr": "سؤال Why في القراءة: الجواب مكتوب في النص… تلقاه؟ 🔎\nاقرأ النص وحدد الجملة اللي فيها السبب قبل ما نكشفها 👇\nسؤال تدريبي على نمط STEP، وليس سؤالًا رسميًا.",
+    "hashtags": [
+      "#STEP",
+      "#ستيب",
+      "#اختبار_ستيب",
+      "#تعلم_الانجليزي",
+      "#LEFone",
+      "#قراءة"
+    ]
   }
 }

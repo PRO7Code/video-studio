@@ -1,6 +1,6 @@
 {
   "episodeId": "VC-001",
-  "hookAr": "ما تعرف الكلمة؟ ^السياق^ *يعطيك* الجواب",
+  "hookAr": "ما تعرف *reluctant*؟ ^السياق^ يكفيك",
   "question": {
     "stem": "The manager was reluctant to sign the contract until the lawyers had checked every page.",
     "target": "reluctant",
@@ -41,5 +41,17 @@
     "en": {
       "answerText": "The word reluctant means unwilling."
     }
+  },
+  "post": {
+    "titleAr": "ما تعرف معنى reluctant؟ السياق يعطيك الجواب 💡",
+    "captionAr": "ما تعرف معنى reluctant؟ السياق يعطيك الجواب 💡\nخمّن المعنى من الجملة قبل ما نكشفه 👇\nسؤال تدريبي على نمط STEP، وليس سؤالًا رسميًا.",
+    "hashtags": [
+      "#STEP",
+      "#ستيب",
+      "#اختبار_ستيب",
+      "#تعلم_الانجليزي",
+      "#LEFone",
+      "#مفردات"
+    ]
   }
 }

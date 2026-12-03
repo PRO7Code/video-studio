@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stepPhases, stepTotal, phaseAt } from "../src/templates/stepDecodeTiming.ts";
+import { stepPhases, stepTotal, phaseAt, hookLandFrame, HOOK_TIMING } from "../src/templates/stepDecodeTiming.ts";
 
 test("4 options (3 wrong) = 28.2 s (inside the 20–30 s target), phases contiguous", () => {
   const ph = stepPhases({ wrongCount: 3, thinkSeconds: 3 });
@@ -19,4 +19,9 @@ test("overrides change only the named phase; invalid values ignored", () => {
   assert.equal(phaseAt(ph, "rule").frames, 240);
   assert.equal(phaseAt(ph, "hook").frames, 54);
   assert.equal(phaseAt(ph, "eliminate").frames, 52);
+});
+test("fast hook: words moving at frame 0 and an 8-word hook settled inside the first second", () => {
+  assert.ok(HOOK_TIMING.fast.at <= 0, "first word must already be on screen at frame 0");
+  assert.ok(hookLandFrame("a b c d e f g h") <= 30, `landed at ${hookLandFrame("a b c d e f g h")}`);
+  assert.ok(hookLandFrame("*Neither…nor*: الفعل مفرد ولا ^جمع^؟") < hookLandFrame("*Neither…nor*: الفعل مفرد ولا ^جمع^؟", "v5"));
 });

@@ -1,6 +1,6 @@
 {
   "episodeId": "GR-002",
-  "hookAr": "*Neither…nor*: الفعل ^يتبع^ مين؟",
+  "hookAr": "*Neither…nor*: الفعل ^مفرد^ ولا جمع؟",
   "question": {
     "stem": "Neither the teacher nor the students ___ aware of the change.",
     "blank": "___",
@@ -28,13 +28,25 @@
   ],
   "correct": 1,
   "rule": {
-    "clueAr": "مع *Neither…nor* ننظر إلى ^الفاعل_الأقرب^ للفعل: *students*",
+    "clueAr": "*Neither…nor* تعني ^لا…ولا^، والفعل يتبع ^الأقرب^: *students*",
     "clueTokens": [
       "nor",
       "students"
     ],
-    "titleAr": "التوافق مع Neither…nor",
+    "titleAr": "لا…ولا = Neither…nor",
     "pattern": "Neither A nor B + verb → agrees with B",
     "explainAr": "*students* جمع وهو الأقرب للفعل، لذلك نختار ^فعل_الجمع^: *were*"
+  },
+  "post": {
+    "titleAr": "Neither…nor تعني «لا…ولا»… طيب الفعل مفرد ولا جمع؟ 🤔",
+    "captionAr": "Neither…nor تعني «لا…ولا»… طيب الفعل مفرد ولا جمع؟ 🤔\nجاوب قبل ينتهي العد، واكتب جوابك في التعليقات 👇\nسؤال تدريبي على نمط STEP، وليس سؤالًا رسميًا.",
+    "hashtags": [
+      "#STEP",
+      "#ستيب",
+      "#اختبار_ستيب",
+      "#تعلم_الانجليزي",
+      "#LEFone",
+      "#قرامر"
+    ]
   }
 }

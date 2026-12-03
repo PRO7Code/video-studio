@@ -1,6 +1,6 @@
 {
   "episodeId": "GR-003",
-  "hookAr": "*By_the_time*… أي زمن ^تختار^؟",
+  "hookAr": "*has* ولا *had*؟ ركّز ^قبل^ تجاوب",
   "question": {
     "stem": "By the time we arrived, the film ___ already started.",
     "blank": "___",
@@ -37,5 +37,17 @@
     "titleAr": "الماضي التام",
     "pattern": "By the time + past simple → had + V3",
     "explainAr": "الفيلم بدأ ^قبل^ وصولنا، فنستخدم الماضي التام: *had_started*"
+  },
+  "post": {
+    "titleAr": "By the time: has ولا had؟ سؤال يطيّح كثير 👀",
+    "captionAr": "By the time: has ولا had؟ سؤال يطيّح كثير 👀\nفكّر ثلاث ثواني قبل الجواب، وشاركنا اختيارك 👇\nسؤال تدريبي على نمط STEP، وليس سؤالًا رسميًا.",
+    "hashtags": [
+      "#STEP",
+      "#ستيب",
+      "#اختبار_ستيب",
+      "#تعلم_الانجليزي",
+      "#LEFone",
+      "#قرامر"
+    ]
   }
 }

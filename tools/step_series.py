@@ -52,7 +52,13 @@ def validate(ep):
     if q.get("evidence") and q["evidence"] not in q.get("passage", ""): err.append("evidence is not an exact substring of the passage")
     if q.get("target") and q["target"].lower() not in q["stem"].lower(): err.append("target word not in stem")
     hook = [w for w in re.split(r"\s+", ep["hookAr"]) if w]
-    if len(hook) > 8: warn.append(f"hook has {len(hook)} words (≤ 8 reads best)")
+    if len(hook) > 7: warn.append(f"hook has {len(hook)} words (≤ 7 lands inside the first second)")
+    post = ep.get("post")
+    if post:  # TikTok post copy (never published automatically)
+        if not post.get("titleAr") or len(post["titleAr"]) > 90: err.append("post.titleAr missing or over TikTok's 90 characters")
+        cap = post.get("captionAr", "")
+        if "تدريبي" not in cap or "رسمي" not in cap: err.append("post.captionAr must say it is a practice question, not an official STEP question")
+        if re.search(r"مضمون|نضمن|اضمن|ضمان|guarantee", cap + post.get("titleAr", ""), re.I): err.append("post copy promises results")
     if "رسمي" not in (ep.get("sampleLabelAr") or ""): err.append("practice label (not an official STEP question) missing")
     for k in ("clueAr", "titleAr", "explainAr"):
         if k != "clueAr" and not ep["rule"].get(k): err.append(f"rule.{k} missing")
