@@ -4,6 +4,7 @@ import { AdTimeline, AdProps, calcAdMetadata } from "./AdTimeline";
 import { LookTest, LookCompare } from "./LookTest";
 import { Showcase } from "./Showcase";
 import { StepDecode, calcStepMetadata, type StepDecodeProps } from "./templates/StepDecode";
+import { StepDecodeMaster, calcMasterMetadata } from "./templates/StepDecodeMaster";
 import stepSample from "../../../projects/lef-academy/step-decode/episodes/sample-second-conditional.json";
 import { BRAND_IDS } from "./lib/brand";
 
@@ -63,6 +64,9 @@ export const RemotionRoot: React.FC = () => (
     {/* LEF Academy – STEP DECODE question breakdown; render any episode with --props=<episode.json> */}
     <Composition id="StepDecode" component={StepDecode} width={1080} height={1920} fps={30} durationInFrames={1}
       defaultProps={stepSample as StepDecodeProps} calculateMetadata={calcStepMetadata} />
+    {/* STEP DECODE v5.1 MASTER — the series template (same episode JSON; v5 above stays as approved) */}
+    <Composition id="StepDecodeMaster" component={StepDecodeMaster} width={1080} height={1920} fps={30} durationInFrames={1}
+      defaultProps={stepSample as StepDecodeProps} calculateMetadata={calcMasterMetadata} />
     {BRAND_IDS.map((id) => (
       <Composition key={id} id={`Showcase-${id}`} component={Showcase} width={1080} height={1920} fps={30} durationInFrames={180} defaultProps={{ brand: id }} />
     ))}

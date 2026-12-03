@@ -57,7 +57,7 @@ export type StepDecodeProps = {
   sfxVolume?: number; // master level of the SFX track (default 1) — independent from music.volume
   fps?: 30 | 60; // render rate; the timeline stays the same
   episodeId?: string | null; // e.g. "GR-001" — fixed badge next to the wordmark
-  hookTiming?: "fast" | "v5"; // "fast" (default): every hook word is on screen from frame 0 and settled inside the first second; "v5": the original slower build
+  hookTiming?: "fast" | "v5"; // "v5" (default, the approved build) · "fast": every hook word on screen from frame 0, settled inside the first second
   character?: boolean; // brand character (brand.json assets.character): opening · small corner during the analysis · outro with logo. Default true; never over the question/options
 };
 
@@ -174,7 +174,7 @@ const Hook: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; withCharac
   const b = useBrand();
   const exit = ease(t, ev.hookExit, ev.hookExit + 9);
   const flash = 1 - ease(t, 0, 7);
-  const h = HOOK_TIMING[p.hookTiming ?? "fast"];
+  const h = HOOK_TIMING[p.hookTiming ?? "v5"];
   const rise = springT(t, h.medal, h.medalSpring);
   return (
     <AbsoluteFill style={{ justifyContent: withCharacter ? "flex-start" : "center", paddingTop: withCharacter ? 330 : 0, paddingLeft: SAFE.left, paddingRight: SAFE.right, opacity: 1 - exit, transform: `scale(${1 + exit * 0.18})`, filter: exit > 0.02 ? `blur(${exit * 10}px)` : undefined }}>

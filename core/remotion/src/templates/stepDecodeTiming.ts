@@ -44,3 +44,9 @@ export const hookLandFrame = (hookAr: string, timing: keyof typeof HOOK_TIMING =
   const h = HOOK_TIMING[timing];
   return h.at + Math.max(0, n - 1) * h.stagger + 16;
 };
+
+/** per-template phase defaults (frames @30) layered under the episode's own timing. v5.1 MASTER: question on screen < 1 s, tighter beats */
+export const TEMPLATE_TIMING: Record<string, Partial<Record<PhaseName, number>>> = {
+  StepDecode: {},
+  StepDecodeMaster: { hook: 24, options: 56, reveal: 48, outro: 90 },
+};

@@ -25,3 +25,13 @@ test("fast hook: words moving at frame 0 and an 8-word hook settled inside the f
   assert.ok(hookLandFrame("a b c d e f g h") <= 30, `landed at ${hookLandFrame("a b c d e f g h")}`);
   assert.ok(hookLandFrame("*Neither…nor*: الفعل مفرد ولا ^جمع^؟") < hookLandFrame("*Neither…nor*: الفعل مفرد ولا ^جمع^؟", "v5"));
 });
+test("v5.1 MASTER: hook landed and question card in inside the first second; v5 defaults untouched", async () => {
+  const { TEMPLATE_TIMING } = await import("../src/templates/stepDecodeTiming.ts");
+  const ph = stepPhases({ wrongCount: 3, thinkSeconds: 3, overrides: { ...TEMPLATE_TIMING.StepDecodeMaster } });
+  const q = phaseAt(ph, "question").from;
+  assert.ok(q + 6 <= 30, `question card visible by ${q + 6} f`);
+  assert.ok(hookLandFrame("one two three four five six seven") <= q, "hook has landed before it docks into the card");
+  assert.deepEqual(TEMPLATE_TIMING.StepDecode, {});
+  const order = ph.map((x) => x.name).join(">");
+  assert.equal(order, "hook>question>options>think>eliminate>reveal>rule>outro");
+});

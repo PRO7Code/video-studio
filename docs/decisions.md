@@ -98,3 +98,8 @@ delivered video · 5 s test before full production · no unverified claims or in
   speaker labels + key-line replay. Card/rows/analysis now use measured heights; GR-001 stills verified pixel-identical to v5.
 - Long cards: compact option rows, timer moves into the card header, practice label moves under the wordmark when the rows reach it.
 - Audio: Kokoro voices (af_heart, am_michael) — TEST ONLY pending licence review; previews only.
+
+## 2026-12-03 — STEP DECODE v5.1 MASTER
+- The series moves to one master template (`StepDecodeMaster`); v5 stays unchanged and v5's default hook timing is restored.
+- Fixed character slot; short practice label «سؤال تدريبي يحاكي اختبار STEP»; question and hook inside the first second.
+- Only GR-002 is rendered on the master (preview); the other five wait for approval of the template.

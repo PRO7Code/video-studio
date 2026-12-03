@@ -59,7 +59,9 @@ def validate(ep):
         cap = post.get("captionAr", "")
         if "تدريبي" not in cap or "رسمي" not in cap: err.append("post.captionAr must say it is a practice question, not an official STEP question")
         if re.search(r"مضمون|نضمن|اضمن|ضمان|guarantee", cap + post.get("titleAr", ""), re.I): err.append("post copy promises results")
-    if "رسمي" not in (ep.get("sampleLabelAr") or ""): err.append("practice label (not an official STEP question) missing")
+    label = ep.get("sampleLabelAr") or ""
+    if "تدريبي" not in label or "STEP" not in label: err.append("practice label missing (e.g. «سؤال تدريبي يحاكي اختبار STEP»)")
+    if re.search(r"(?<!ليس )(?<!ليس سؤالًا )رسمي", label): err.append("practice label must not present the question as official")
     for k in ("clueAr", "titleAr", "explainAr"):
         if k != "clueAr" and not ep["rule"].get(k): err.append(f"rule.{k} missing")
     words_of = lambda s: {re.sub(r"[^a-z']", "", w.lower()) for w in s.split()}
@@ -123,15 +125,15 @@ def main():
         elif a.cmd == "preview":
             out = os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{a.version}-540x960-60fps.mp4")
             if os.path.exists(out): sys.exit(f"✘ {out} exists — bump --version (renders are never overwritten)")
-            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", "StepDecode", out, f"--props={props}", "--scale=0.5", "--crf=26", "--audio-bitrate=128k", "--concurrency=4"],
+            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", ep.get("template", "StepDecode"), out, f"--props={props}", "--scale=0.5", "--crf=26", "--audio-bitrate=128k", "--concurrency=4"],
                                cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
             if r.returncode: sys.exit(f"✘ render {eid}\n{r.stderr[-2000:]}")
             print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
         elif a.cmd == "verify":
-            verify(eid, props, prev_dir, a.version)
+            verify(eid, props, prev_dir, a.version, ep.get("template", "StepDecode"))
 
 
-def verify(eid, props, prev_dir, version):
+def verify(eid, props, prev_dir, version, template="StepDecode"):
     """Whisper on the rendered preview: each English line must be heard, near where the props place it"""
     sys.path.insert(0, os.path.join(ROOT, "tools/audio"))
     from faster_whisper import WhisperModel
@@ -144,9 +146,9 @@ def verify(eid, props, prev_dir, version):
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", out, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
     node = subprocess.run(["node", "--experimental-strip-types", "-e", f"""
-const {{ stepPhases, phaseAt, strikeFrame }} = await import('./src/templates/stepDecodeTiming.ts');
+const {{ stepPhases, phaseAt, TEMPLATE_TIMING }} = await import('./src/templates/stepDecodeTiming.ts');
 const p = {json.dumps(p)};
-const ph = stepPhases({{ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, overrides: p.timing, perOption: p.perOption }});
+const ph = stepPhases({{ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, overrides: {{ ...(TEMPLATE_TIMING[{json.dumps(template)}] ?? {{}}), ...p.timing }}, perOption: p.perOption }});
 console.log(JSON.stringify((p.voiceover?.segments ?? []).map(s => phaseAt(ph, s.phase).from + (s.offset ?? 6))));
 """], cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
     starts = json.loads(node.stdout.strip().splitlines()[-1])
