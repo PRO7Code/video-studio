@@ -90,6 +90,27 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
       <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: 2, color: c.text, opacity: 0.45 * prog(t, 30, 44), marginTop: 8, direction: "ltr" }}>
         SIMULATED SCENARIO
       </div>
+      {o.stampAr && (
+        <div
+          style={{
+            position: "absolute",
+            left: 22,
+            bottom: 20,
+            fontFamily: text,
+            fontSize: 17,
+            fontWeight: 600,
+            color: "#0B0C0F",
+            background: c.insight,
+            padding: "5px 16px 5px 20px",
+            clipPath: "polygon(0 0,100% 0,100% 100%,10px 100%,0 calc(100% - 12px))",
+            opacity: prog(t, 46, 54),
+            transform: `scale(${1.25 - 0.25 * prog(t, 46, 56, easeOut)})`,
+            transformOrigin: "0% 100%",
+          }}
+        >
+          ✓ {o.stampAr}
+        </div>
+      )}
     </>
   );
 };
@@ -110,7 +131,7 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const start = T.cardsIn + i * T.cardStagger;
         const appear = prog(frame, start + 6, start + 24, easeOut);
         if (appear <= 0) return null;
-        const p = cardPosition(i, n);
+        const p = cardPosition(i, n, T.cardsRtl);
         const lift = (1 - prog(frame, start, start + 22, easeOut)) * 0.5;
         const pr = project([p[0], p[1] - lift, p[2]], frame, width, height, camKeys);
         const k = pr.scale / BASE_PX;

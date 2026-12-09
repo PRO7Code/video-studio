@@ -17,8 +17,8 @@ export const sourcePosition = (i: number, n: number): V3 => {
   return [x, 1.75 - edge * 1.35 + (i % 2) * 0.35, -3.6 + edge * 3.4];
 };
 
-export const cardPosition = (i: number, n: number): V3 => {
+export const cardPosition = (i: number, n: number, rtl = false): V3 => {
   const spread = 2.45;
-  const x = (i - (n - 1) / 2) * spread;
+  const x = (i - (n - 1) / 2) * spread * (rtl ? -1 : 1);
   return [x, CARD_Y + Math.abs(i - (n - 1) / 2) * -0.12, 0.6 - Math.abs(i - (n - 1) / 2) * 0.35];
 };

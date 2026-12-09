@@ -49,7 +49,8 @@ export const E: ExplainerTiming = {
   patternCallout: 985,
   refineStart: 1060,
   cardsIn: 1068,
-  cardStagger: 14,
+  cardStagger: 16,
+  cardsRtl: true,
   endStart: 1240,
   endTitle: 1254,
   endTagline: 1268,
@@ -76,7 +77,7 @@ export const tawsamStory: Story = {
     { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد تحركات المنافسين وأسعارهم، وحملاتهم الحالية والسابقة، واتجاهات الترند — كل حدث بتاريخه.", from: 345, to: 570 },
     { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يحفظ كل إشارة ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
     { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
-    { num: "05", titleAr: "توصيات وقرارات", bodyAr: "قرارات واضحة ومبرّرة، في الوقت المناسب… قبل منافسيك.", from: 1070, to: 1228 },
+    { num: "05", titleAr: "توصية… ثم قرار", bodyAr: "في النهاية، يحوّل توسام كل ذلك إلى توصيات واضحة ومبرّرة… لتتخذ قرارك بثقة، قبل منافسيك.", from: 1066, to: 1232 },
   ],
   events: [
     { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },

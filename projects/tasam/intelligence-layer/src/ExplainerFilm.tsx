@@ -28,6 +28,9 @@ const storyCues = (story: Story): Cue[] => [
   { at: E.patternStart, file: "scan", volume: 0.24, frames: 33 },
   { at: E.patternCallout, file: "tick", volume: 0.3, frames: 15 },
   { at: E.patternCallout + 4, file: "chime6", volume: 0.12, frames: 60 },
+  // the decision is taken: stamp hit on the third card
+  { at: E.cardsIn + 2 * E.cardStagger + 6 + 46, file: "impact", volume: 0.32, frames: 60 },
+  { at: E.cardsIn + 2 * E.cardStagger + 6 + 46, file: "tick", volume: 0.34, frames: 15 },
 ];
 
 /**

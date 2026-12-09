@@ -22,6 +22,8 @@ export type Timing = {
   refineStart: number; // refined particles leave the layer
   cardsIn: number;
   cardStagger: number;
+  /** place card 0 on the right (Arabic reading order) */
+  cardsRtl?: boolean;
   endStart: number; // camera pulls back, scene dims
   endTitle: number;
   endTagline: number;

@@ -18,7 +18,7 @@ export type OutputStatus = "live" | "concept";
 export type Output =
   | { kind: "kpi"; titleAr: string; titleEn: string; value: number; decimals: number; prefix: string; suffix: string; captionAr: string; series: number[]; status: OutputStatus }
   | { kind: "bars"; titleAr: string; titleEn: string; captionAr: string; bars: { label: string; value: number; highlight?: boolean }[]; status: OutputStatus }
-  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus };
+  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string };
 
 export type FilmConfig = {
   brand: {
@@ -138,9 +138,9 @@ export const explainerSources: DataSource[] = [
   ...tasamConfig.sources.slice(2),
 ];
 
-/** explainer outputs: the decision follows from the detected pattern (all values illustrative) */
+/** explainer outputs, read right → left: indicator → recommendation → decision (all values illustrative) */
 export const explainerOutputs: Output[] = [
-  { ...(tasamConfig.outputs[0] as Extract<Output, { kind: "kpi" }>), captionAr: "نمو المبيعات المتوقع" },
-  tasamConfig.outputs[1],
-  { kind: "decision", titleAr: "قرار مقترح", titleEn: "Decision", actionAr: "أطلق عرضك المضاد يوم ٨ ديسمبر", detailAr: "قبل ٤ أيام من حملة المنافس المتوقعة", status: "concept" },
+  { ...(tasamConfig.outputs[0] as Extract<Output, { kind: "kpi" }>), titleAr: "المؤشر", captionAr: "نمو المبيعات المتوقع" },
+  { kind: "decision", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "أطلق عرضًا مضادًا قبل حملة المنافس", detailAr: "مبنية على النمط المكتشف · ٤ أيام", status: "concept" },
+  { kind: "decision", titleAr: "القرار", titleEn: "Decision", actionAr: "الإطلاق يوم ٨ ديسمبر", detailAr: "بميزانية من القناة الأعلى عائدًا", status: "concept", stampAr: "تم اتخاذ القرار" },
 ];

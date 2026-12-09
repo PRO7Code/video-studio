@@ -42,7 +42,7 @@ export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number
     [],
   );
   const nOut = config.outputs.length;
-  const cardPos = useMemo(() => config.outputs.map((_, i) => cardPosition(i, nOut)), [config.outputs, nOut]);
+  const cardPos = useMemo(() => config.outputs.map((_, i) => cardPosition(i, nOut, T.cardsRtl)), [config.outputs, nOut, T.cardsRtl]);
   const outbound = useMemo(
     () =>
       cardPos.map(
