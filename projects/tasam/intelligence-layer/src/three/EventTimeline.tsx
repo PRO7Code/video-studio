@@ -36,7 +36,7 @@ export const EventTimeline: React.FC<{ story: Story; ink: string; accent: string
         const at = T.timelineIn + i * T.eventStagger;
         const a = prog(frame, at, at + 18, easeOut) * out;
         if (a <= 0) return null;
-        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "campaign";
+        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "marketplace" || e.kind === "campaign";
         const pulse = Math.max(0, 1 - Math.abs(frame - at - 4) / 14);
         const c = hot ? accent : raw;
         return (

@@ -132,10 +132,14 @@ export const tasamDarkConfig: FilmConfig = {
 
 /** explainer sources: scene-01 sources + competitor pricing */
 export const explainerSources: DataSource[] = [
-  tasamConfig.sources[0],
-  tasamConfig.sources[1],
+  // short names in the middle (those sit furthest back and closest together on screen)
+  tasamConfig.sources[0], // المبيعات
+  { id: "marketplaces", labelAr: "أمازون والمنصات", labelEn: "Marketplaces", shape: "box" },
   { id: "pricing", labelAr: "الأسعار", labelEn: "Pricing", shape: "icosahedron" },
-  ...tasamConfig.sources.slice(2),
+  tasamConfig.sources[2], // الإعلانات
+  tasamConfig.sources[1], // المنافسون
+  { id: "keywords", labelAr: "الكلمات المفتاحية", labelEn: "Keywords", shape: "octahedron" },
+  tasamConfig.sources[4], // أنظمة التشغيل
 ];
 
 /** explainer outputs, read right → left: indicator → recommendation → decision (all values illustrative) */

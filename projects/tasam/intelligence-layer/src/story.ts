@@ -5,7 +5,7 @@ import type { Key } from "./camera";
  * Explainer ("how TAWSAM works") — content model. Every event, figure and pattern here is ILLUSTRATIVE
  * (example data) and is labelled as such on screen.
  */
-export type EventKind = "competitor" | "price" | "trend" | "campaign" | "pastCampaign";
+export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "trend" | "campaign" | "pastCampaign";
 export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
 export type Chapter = { num: string; titleAr: string; bodyAr: string; from: number; to: number };
 export type Story = {
@@ -73,8 +73,8 @@ export const EXPLAINER_CAMERA: Key[] = [
 
 export const tawsamStory: Story = {
   chapters: [
-    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك وأسعارهم، حملاتك، والترندات… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
-    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد تحركات المنافسين وأسعارهم، وحملاتهم الحالية والسابقة، واتجاهات الترند — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك وأسعارهم، أسعارك في أمازون والمنصات، حملاتك، والكلمات المفتاحية… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
+    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد المنافسين وأسعارهم، وأسعار منتجاتك في أمازون والمنصات، والكلمات المفتاحية الجديدة وتصدّرها، والحملات الحالية والسابقة — كل حدث بتاريخه.", from: 345, to: 570 },
     { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يحفظ كل إشارة ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
     { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
     { num: "05", titleAr: "توصية… ثم قرار", bodyAr: "في النهاية، يحوّل توسام كل ذلك إلى توصيات واضحة ومبرّرة… لتتخذ قرارك بثقة، قبل منافسيك.", from: 1066, to: 1232 },
@@ -82,14 +82,15 @@ export const tawsamStory: Story = {
   events: [
     { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },
     { dateAr: "١٢ نوفمبر", titleAr: "المنافس أ يطلق خصم ٣٠٪", kind: "competitor" },
-    { dateAr: "٢٠ نوفمبر", titleAr: "صعود البحث عن «هدايا الشتاء»", kind: "trend" },
+    { dateAr: "١٨ نوفمبر", titleAr: "كلمة «هدايا الشتاء» تتصدّر البحث · ترتيبك ١٢", kind: "keyword" },
     { dateAr: "٢٤ نوفمبر", titleAr: "المنافس أ يخفض سعر منتجه الأبرز ١٥٪", kind: "price" },
+    { dateAr: "٢٦ نوفمبر", titleAr: "سعر منتجك في أمازون أعلى من المنافس بـ ٨٪", kind: "marketplace" },
     { dateAr: "٢٨ نوفمبر", titleAr: "المنافس ب يضيف منتجًا جديدًا", kind: "competitor" },
     { dateAr: "٣ ديسمبر", titleAr: "حملتك الحالية «الجمعة البيضاء»", kind: "campaign" },
   ],
-  clusters: ["المنافسون", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات"],
+  clusters: ["المنافسون", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات", "المنصات", "الكلمات المفتاحية"],
   pattern: { from: 0, to: 5, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
-  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
 };
 
 /** layout of the explainer-only objects */
@@ -101,7 +102,7 @@ export const eventPosition = (i: number, n: number, narrow = false): V3 => {
   return [(RAIL.x0 + (RAIL.x1 - RAIL.x0) * u) * k, RAIL.y, RAIL.z];
 };
 /** label lift above an event marker: alternating heights so neighbouring labels never collide */
-export const eventLift = (i: number, narrow = false) => (narrow ? [0.9, 1.75, 2.6][i % 3] : i % 2 === 0 ? 0.95 : 1.75);
+export const eventLift = (i: number, narrow = false) => (narrow ? [0.9, 2.05, 3.2][i % 3] : i % 2 === 0 ? 0.95 : 1.75);
 
 export const clusterCenter = (i: number, n: number, narrow = false): V3 => {
   const a = Math.PI * 0.5 + (i / n) * Math.PI * 2 + 0.35;
