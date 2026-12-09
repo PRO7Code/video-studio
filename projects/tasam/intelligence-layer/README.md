@@ -10,6 +10,11 @@ A cinematic 3D scene built with **Remotion + Three.js + React Three Fiber** (`@r
 | 7.5–10 s | Refined data rises from the layer to three glass cards: KPIs, analytics, executive decisions |
 | 10–12 s | The camera pulls back; closing: **TAWSAM** / «طبقة الذكاء فوق أعمالك.» |
 
+## TAWSAM identity
+- Logo: `public/brand/tawsam-h2.svg` is the original, copied unchanged from `PRO7Code/Tawsam-edu`. `tawsam-h2-on-void.svg` is the same file with colours swapped for the dark background (awaiting approval).
+- Colours: Tawsam tokens (void #0B0C0F · paper #F3F3EF · amber #E2A21D as the single accent).
+- Fonts: Readex Pro (display) · IBM Plex Sans Arabic (text) · IBM Plex Mono.
+
 ## Commands
 ```bash
 npm ci

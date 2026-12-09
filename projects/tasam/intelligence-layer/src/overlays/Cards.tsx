@@ -5,7 +5,7 @@ import { T } from "../timing";
 import { project } from "../camera";
 import { CARD_SIZE, cardPosition } from "../layout";
 import { prog, easeOut } from "../anim";
-import { arabic, latin, mono } from "../fonts";
+import { arabic, latin, mono, text } from "../fonts";
 
 const BASE_PX = 200; // design pixels per world unit
 const W = CARD_SIZE.w * BASE_PX, H = CARD_SIZE.h * BASE_PX;
@@ -17,7 +17,7 @@ const Header: React.FC<{ o: Output; c: Colors }> = ({ o, c }) => (
     <div style={{ fontFamily: arabic, fontSize: 25, fontWeight: 500, color: c.text }}>{o.titleAr}</div>
     <div style={{ display: "flex", gap: 8, alignItems: "center", direction: "ltr" }}>
       {o.status === "concept" && (
-        <div style={{ fontFamily: arabic, fontSize: 12, color: c.insight, border: `1px solid ${c.insight}88`, borderRadius: 20, padding: "1px 9px" }}>تصوّر مستقبلي</div>
+        <div style={{ fontFamily: text, fontSize: 12, color: "#0B0C0F", background: c.insight, padding: "2px 12px 2px 16px", clipPath: "polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 10px))" }}>تصوّر مستقبلي</div>
       )}
       <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: 2.5, color: c.text, opacity: 0.5, textTransform: "uppercase" }}>{o.titleEn}</div>
     </div>
@@ -38,7 +38,7 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
             {o.suffix}
           </span>
         </div>
-        <div style={{ fontFamily: arabic, fontSize: 16, color: c.text, opacity: 0.65, marginTop: -6 }}>{o.captionAr}</div>
+        <div style={{ fontFamily: text, fontSize: 16, color: c.text, opacity: 0.65, marginTop: -6 }}>{o.captionAr}</div>
         <svg width={W - 56} height={74} style={{ marginTop: 8, direction: "ltr" }}>
           <polyline points={pts} fill="none" stroke={c.insight} strokeWidth={2.5} strokeDasharray={len} strokeDashoffset={len * (1 - prog(t, 8, 46))} strokeLinejoin="round" strokeLinecap="round" />
         </svg>
@@ -48,7 +48,7 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
   if (o.kind === "bars") {
     return (
       <>
-        <div style={{ fontFamily: arabic, fontSize: 16, color: c.text, opacity: 0.65, marginTop: 6 }}>{o.captionAr}</div>
+        <div style={{ fontFamily: text, fontSize: 16, color: c.text, opacity: 0.65, marginTop: 6 }}>{o.captionAr}</div>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", height: 150, marginTop: 12, direction: "ltr", padding: "0 6px" }}>
           {o.bars.map((b, i) => {
             const g = prog(t, 6 + i * 4, 36 + i * 4, easeOut);
@@ -80,8 +80,8 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
           <path d="M13 23 l6 6 l12 -13" fill="none" stroke={c.insight} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={30} strokeDashoffset={30 * (1 - check)} />
         </svg>
         <div>
-          <div style={{ fontFamily: arabic, fontSize: 21, fontWeight: 500, color: c.text, opacity: prog(t, 10, 26) }}>{o.actionAr}</div>
-          <div style={{ fontFamily: arabic, fontSize: 17, color: c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
+          <div style={{ fontFamily: text, fontSize: 21, fontWeight: 500, color: c.text, opacity: prog(t, 10, 26) }}>{o.actionAr}</div>
+          <div style={{ fontFamily: text, fontSize: 17, color: c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
         </div>
       </div>
       <div style={{ marginTop: 26, height: 3, borderRadius: 2, background: `${c.text}18`, overflow: "hidden", direction: "ltr" }}>

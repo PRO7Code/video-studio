@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { FilmConfig } from "../config";
 import { prog } from "../anim";
-import { arabic, mono } from "../fonts";
+import { mono, text } from "../fonts";
 
 /** vignette + animated film grain (seeded per frame, so it renders identically every time) */
 export const Finish: React.FC = () => {
@@ -36,7 +36,7 @@ export const ConceptNote: React.FC<{ config: FilmConfig }> = ({ config }) => {
         <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: 0.6, textTransform: "uppercase" }}>{config.conceptNoteEn}</div>
       </div>
       <div style={{ position: "absolute", right: 64, bottom: 44, opacity: o, color: config.brand.colors.text, direction: "rtl" }}>
-        <div style={{ fontFamily: arabic, fontSize: 15, opacity: 0.6 }}>{config.conceptNoteAr}</div>
+        <div style={{ fontFamily: text, fontSize: 15, opacity: 0.6 }}>{config.conceptNoteAr}</div>
       </div>
     </AbsoluteFill>
   );

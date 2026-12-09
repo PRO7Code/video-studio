@@ -18,7 +18,7 @@ export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
       <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 45% 35% at 50% 52%, ${c.background}cc 0%, transparent 70%)`, opacity: a }} />
       <div style={{ position: "relative", textAlign: "center", marginTop: -170 }}>
         {config.brand.logo ? (
-          <Img src={staticFile(config.brand.logo)} style={{ height: 150, opacity: a, transform: `scale(${0.96 + 0.04 * a})`, filter: `blur(${(1 - a) * 10}px)` }} />
+          <Img src={staticFile(config.brand.logo)} style={{ height: 230, opacity: a, transform: `scale(${0.96 + 0.04 * a})`, filter: `blur(${(1 - a) * 10}px)` }} />
         ) : (
           <div
             style={{

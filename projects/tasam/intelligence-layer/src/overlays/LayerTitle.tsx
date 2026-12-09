@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig } from "../config";
 import { T } from "../timing";
 import { project } from "../camera";
@@ -20,9 +20,6 @@ export const LayerTitle: React.FC<{ config: FilmConfig }> = ({ config }) => {
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <div style={{ position: "absolute", left: pr.x, top: pr.y + 26, transform: "translateX(-50%)", textAlign: "center", opacity: o, whiteSpace: "nowrap" }}>
-        {config.brand.logo && (
-          <Img src={staticFile(config.brand.logo)} style={{ height: 54, marginBottom: 14, opacity: inP, filter: `blur(${(1 - inP) * 6}px) drop-shadow(0 0 18px ${c.primary}55)` }} />
-        )}
         <div
           style={{
             fontFamily: latin,
@@ -31,7 +28,7 @@ export const LayerTitle: React.FC<{ config: FilmConfig }> = ({ config }) => {
             letterSpacing: `${0.42 + (1 - inP) * 0.5}em`,
             color: c.text,
             filter: `blur(${(1 - inP) * 6}px)`,
-            textShadow: `0 0 24px ${c.primary}66`,
+            textShadow: `0 0 24px ${c.primary}55, 0 2px 14px rgba(0,0,0,0.9)`,
             textTransform: "uppercase",
           }}
         >

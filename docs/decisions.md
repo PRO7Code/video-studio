@@ -52,3 +52,7 @@ delivered video · 5 s test before full production · no unverified claims or in
 - Client name: user confirmed "TAWSAM" mid-session (brief also wrote TaSam / ToSam). Logo not supplied yet → slot ready
   (`brand.logo`), wordmark used meanwhile. Palette is a proposal. All KPI numbers are illustrative; output cards marked
   «تصوّر مستقبلي» until the client confirms which functions exist.
+- Brand applied from the client's own repos (2026-12-09): H2 logo copied unchanged from PRO7Code/Tawsam-edu
+  (sha256 verified), dark variant = colour swap only (ink↔paper, amber kept) per theme.dark — awaiting approval.
+  Palette = Tawsam tokens (void #0B0C0F, paper #F3F3EF, amber #E2A21D as the only accent). Fonts: Readex Pro (display),
+  IBM Plex Sans Arabic (text), IBM Plex Mono (OFL, bundled). 51.34° cut used on the concept badge.

@@ -55,14 +55,16 @@ export const tasamConfig: FilmConfig = {
     name: "TAWSAM",
     layerName: "TAWSAM Intelligence Layer",
     taglineAr: "طبقة الذكاء فوق أعمالك.",
-    logo: null,
-    // Proposed palette for this test (the brand owner has not supplied official colours yet).
+    // Approved H2 logo (PRO7Code/Tawsam-edu/assets/brand), dark-background variant: colours swapped only.
+    logo: "brand/tawsam-h2-on-void.svg",
+    // TAWSAM Motion & Spatial Design System tokens (Tawsam-edu/tokens/tokens.css, theme.dark):
+    // void #0B0C0F · paper #F3F3EF · quiet #9AA0A9 · amber #E2A21D (the only accent = the decision point)
     colors: {
-      background: "#04060B",
-      raw: "#5AA9FF",
-      primary: "#9FEFFF",
-      insight: "#F4C978",
-      text: "#EEF3FA",
+      background: "#0B0C0F",
+      raw: "#AEB6C2",
+      primary: "#F3F3EF",
+      insight: "#E2A21D",
+      text: "#F3F3EF",
     },
   },
   sources: [
