@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { AbsoluteFill, Html5Audio, Img, Sequence, staticFile, delayRender, continueRender, useVideoConfig, random, CalculateMetadataFunction } from "remotion";
 import { BrandProvider, Surface, useBrand, withAlpha, brandGradient } from "../lib/brand";
-import { arabic, latin, mono, SAFE } from "../lib/theme";
+import { arabic, latin, mono, SAFE, fontsReady } from "../lib/theme";
 import { Clip } from "../lib/Clip";
 import type { Cue } from "../lib/SfxTrack";
 import { musicDuck } from "../lib/audio";
@@ -69,18 +69,23 @@ const cardH = (p: StepDecodeProps, withPassage = true) => {
     + (q.prompt ? 20 + linesOf(q.prompt, 46, 880) * 46 * 1.3 : 0)
     + (withPassage && q.passage ? 28 + linesOf(q.passage, PASSAGE.size, 800) * PASSAGE.size * PASSAGE.lh : 0);
 };
-type Rows = { top: number; step: number; font: number; badge: number; row: number; why: number };
+type Rows = { top: number; step: number; font: number; badge: number; row: number; why: number; cardScale?: number };
 const rowStep = (row: number, why: number) => row + 8 + Math.round(why * 1.45) + 8; // the reason chip always has its own room
 const M_ROWS: Rows = { top: OPT_TOP, step: rowStep(132, 44), font: 78, badge: 94, row: 132, why: 44 }; // master: larger than v5 (70/88/124/42)
 /** measured heights (px) of the rendered card / analysis, taken once fonts are ready (see useMeasure) */
 export type Measured = { card: number; cardNoPassage: number; analysis: number } | null;
 const rowsOf = (p: StepDecodeProps, m: Measured = null): Rows => {
   const n = p.options.length;
-  const top = Math.round(CARD_TOP + (m ? m.card : cardH(p)) + 20); // rows always follow the measured card (no dead space)
-  const fits = (r: Rows) => top + (n - 1) * r.step + r.row + 8 + r.why * 1.45 + 12 <= SAFE.bottom - 6; // last reason chip clears the practice label
+  const card = m ? m.card : cardH(p);
+  const block = (r: Rows) => (n - 1) * r.step + r.row + 8 + r.why * 1.45 + 12; // rows + the last reason chip
+  const scaleFor = (r: Rows) => (SAFE.bottom - 6 - block(r) - 20 - CARD_TOP) / card; // card scale that lets this tier fit
+  const at = (r: Rows, sc: number): Rows => ({ ...r, cardScale: sc, top: Math.round(CARD_TOP + card * sc + 20) }); // rows always follow the card (no dead space)
   const tiers: Rows[] = [M_ROWS, { ...M_ROWS, step: rowStep(124, 40), font: 72, badge: 88, row: 124, why: 40 }, { ...M_ROWS, step: rowStep(112, 38), font: 64, badge: 80, row: 112, why: 38 }, { ...M_ROWS, step: rowStep(96, 34), font: 54, badge: 70, row: 96, why: 34 }];
-  for (const r of tiers) if (fits({ ...r, top })) return { ...r, top };
-  return { ...tiers[tiers.length - 1], top };
+  for (const r of tiers) if (scaleFor(r) >= 1) return at(r, 1);
+  // tall cards (passage / prompt): the card eases down a little when the options arrive — never below ≈ v5 type size
+  for (const r of tiers) if (scaleFor(r) >= 0.9) return at(r, Math.min(1, scaleFor(r)));
+  const last = tiers[tiers.length - 1];
+  return at(last, Math.max(0.8, Math.min(1, scaleFor(last))));
 };
 /** the one fixed character position (bottom-left, above TikTok's caption zone, clear of the centred practice label) */
 export const CHAR_SLOT = { d: 160, left: SAFE.left - 16, top: SAFE.bottom - 160 };
@@ -95,7 +100,7 @@ const useMeasure = (key: string) => {
     // load the exact faces the card/analysis use BEFORE measuring (fonts.ready alone can resolve before they are requested)
     const faces = [`500 82px "${latin}"`, `600 78px "${latin}"`, `700 78px "${latin}"`, `700 40px "${arabic}"`, `500 52px "${arabic}"`, `600 54px "${arabic}"`, `800 64px "${arabic}"`];
     const f = typeof document !== "undefined" && document.fonts ? document.fonts : null;
-    (f ? Promise.all(faces.map((x) => f.load(x).catch(() => []))).then(() => f.ready) : Promise.resolve())
+    fontsReady.then(() => (f ? Promise.all(faces.map((x) => f.load(x).catch(() => []))).then(() => f.ready) : null))
       .then(() => new Promise((r) => requestAnimationFrame(() => r(null)))).then(go);
     return () => { if (live) { live = false; continueRender(handle); } };
   }, [handle]);
@@ -267,14 +272,16 @@ const CardBody: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think:
 };
 const CARD_BOX: React.CSSProperties = { borderRadius: 40, padding: "28px 36px 34px" };
 
-const QuestionCard: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Phase; spoken: Spoken; ruleFrom: number; hideIcon?: boolean }> = ({ p, t, ev, think, spoken, ruleFrom, hideIcon }) => {
+const QuestionCard: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Phase; spoken: Spoken; ruleFrom: number; hideIcon?: boolean; optsAt: number; optsScale: number }> = ({ p, t, ev, think, spoken, ruleFrom, hideIcon, optsAt, optsScale }) => {
   const b = useBrand();
   const compact = ease(t, ruleFrom - 8, ruleFrom + 8);
+  const base = 1 - (1 - optsScale) * ease(t, optsAt - 8, optsAt + 4); // tall cards make room for the options
+  const cs = base - (base - compactOf(p.question)) * compact;
   const s = springT(t, ev.questionIn - 4, { damping: 18, stiffness: 240 });
   const blur = motionBlur(t, ev.questionIn - 4, 90, { damping: 18, stiffness: 240 });
   const glow = t >= ev.reveal ? ease(t, ev.reveal, ev.reveal + 10) * (1 - ease(t, ev.reveal + 18, ev.reveal + 40)) : 0;
   return (
-    <div style={{ position: "absolute", top: CARD_TOP, left: CARD_SIDE.left, right: CARD_SIDE.right, perspective: 1200, transform: `translateY(${-compact * 24}px) scale(${1 - (1 - compactOf(p.question)) * compact})`, transformOrigin: "50% 0%" }}>
+    <div style={{ position: "absolute", top: CARD_TOP, left: CARD_SIDE.left, right: CARD_SIDE.right, perspective: 1200, transform: `translateY(${-compact * 24}px) scale(${cs})`, transformOrigin: "50% 0%" }}>
       <div style={{ opacity: Math.min(1, s * 1.4), transform: `translateY(${(1 - s) * 90}px) rotateX(${(1 - s) * 12}deg)`, transformOrigin: "50% 100%", filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
         background: b.colors.surface, borderRadius: 40, padding: "28px 36px 34px", boxShadow: `${depth(b, 1.1)}, 0 0 ${60 * glow}px ${withAlpha(b.colors.primary, 0.35 * glow)}`, border: `1.5px solid ${withAlpha(b.colors.primary, 0.14)}` }}>
         <CardBody p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={ruleFrom} hideIcon={hideIcon} />
@@ -363,7 +370,7 @@ const RevealBurst: React.FC<{ t: number; at: number; y: number }> = ({ t, at, y 
   );
 };
 
-const Countdown: React.FC<{ t: number; think: Phase; rowsBottom: number; header?: boolean }> = ({ t, think, rowsBottom, header }) => {
+const Countdown: React.FC<{ t: number; think: Phase; rowsBottom: number; header?: boolean; cardScale?: number }> = ({ t, think, rowsBottom, header, cardScale = 1 }) => {
   const b = useBrand();
   const local = t - think.from;
   if (local < -2 || local >= think.frames + 2) return null;
@@ -377,7 +384,7 @@ const Countdown: React.FC<{ t: number; think: Phase; rowsBottom: number; header?
   const R = 82, C = 2 * Math.PI * R, seg = C / secs;
   return (
     <div style={{ position: "absolute", ...(header
-        ? { top: CARD_TOP + 22, left: CARD_SIDE.left + 32, transformOrigin: "0% 0%", transform: `scale(${(0.7 + 0.3 * appear) * 0.6})` } // no room under the rows → small timer in the card header (where the ? icon sits)
+        ? { top: CARD_TOP + 22 * cardScale, left: CARD_SIDE.left + 32 * cardScale + (1 - cardScale) * (540 - CARD_SIDE.left), transformOrigin: "0% 0%", transform: `scale(${(0.7 + 0.3 * appear) * 0.6})` } // no room under the rows → small timer in the card header (where the ? icon sits)
         : { top: Math.min(rowsBottom + 6, SAFE.bottom - 136), left: 0, right: 0, transform: `scale(${0.7 + 0.3 * appear})` }),
       opacity: Math.min(1, appear) * gone, display: "flex", flexDirection: header ? "row" : "row-reverse", justifyContent: "center", alignItems: "center", gap: 22 }}>
       <svg width={132} height={132} viewBox="0 0 200 200" style={{ filter: `drop-shadow(0 12px 26px ${withAlpha(b.colors.secondary, last ? 0.5 : 0.3)})` }}>
@@ -567,7 +574,7 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
   const L = rowsOf(p, m);
   const headerTimer = rowsEnd(L, p.options.length) + 150 > SAFE.bottom;
   // long passages: if the last reason chip would reach the practice label, the label moves under the wordmark (still on screen)
-  const labelTop = rowsEnd(L, p.options.length) + 8 + L.why * 1.45 + 12 > SAFE.bottom - 6;
+  const labelTop = rowsEnd(L, p.options.length) + 8 + L.why * 1.45 + 12 > SAFE.bottom - 6 && t >= P("options").from - 4 && t < rule.from; // only while the rows need the bottom
   const anTop = CARD_TOP - 24 + (m ? m.cardNoPassage : cardH(p, false)) * compactOf(p.question) + 22;
   const anLimit = (withCharacter ? CHAR_SLOT.top - 18 : SAFE.bottom - 30) - anTop;
   const anFit = m && m.analysis > anLimit + 4 ? anLimit / m.analysis : 1;
@@ -584,11 +591,11 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
       <Backdrop t={t} focus={focus} />
       <Wordmark t={t} episodeId={p.episodeId} />
       {between(0, ev.hookExit + 10) ? <Hook p={p} t={t} ev={ev} /> : null}
-      {between(ev.questionIn - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><QuestionCard p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} hideIcon={headerTimer && t >= think.from - 4 && t < think.from + think.frames + 2} /></div> : null}
+      {between(ev.questionIn - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><QuestionCard p={p} t={t} ev={ev} think={think} spoken={spoken} ruleFrom={rule.from} hideIcon={headerTimer && t >= think.from - 4 && t < think.from + think.frames + 2} optsAt={P("options").from} optsScale={L.cardScale ?? 1} /></div> : null}
       {between(P("options").from, rule.from + 2) ? (
         <div style={{ opacity: optsOut }}>{p.options.map((_, i) => <OptionRow key={i} p={p} t={t} ev={ev} i={i} k={wrong.indexOf(i)} think={think} L={L} />)}</div>
       ) : null}
-      <Countdown t={t} think={think} rowsBottom={rowsEnd(L, p.options.length)} header={headerTimer} />
+      <Countdown t={t} think={think} rowsBottom={rowsEnd(L, p.options.length)} header={headerTimer} cardScale={L.cardScale ?? 1} />
       {segL ? (
         <ListenBadge t={t} from={segmentStart(ph, segL, p.perOption)} to={Math.min(segmentStart(ph, segL, p.perOption) + segL.frames, P("options").from - 2)} lines={segL.lines} y={CARD_TOP + (m ? m.card : cardH(p)) + 50} />
       ) : spoken.q && spoken.qEnd !== undefined ? (
@@ -607,7 +614,7 @@ const Inner: React.FC<StepDecodeProps> = (p) => {
       ) : null}
       {t >= outro.from - 2 ? <Outro p={p} t={t} ev={ev} withCharacter={withCharacter} from={outro.from} /> : null}
       {p.sampleLabelAr && (labelTop || !(t >= think.from && t < think.from + think.frames)) ? (
-        <div style={{ position: "absolute", top: labelTop ? 222 : SAFE.bottom - 4, left: SAFE.left, right: SAFE.right, textAlign: "center", fontFamily: arabic, fontWeight: 600, fontSize: 28, color: b.colors.muted, direction: "rtl" }}>{p.sampleLabelAr}</div>
+        <div style={{ position: "absolute", top: labelTop ? 213 : SAFE.bottom - 4, left: SAFE.left, right: SAFE.right, textAlign: "center", fontFamily: arabic, fontWeight: 600, fontSize: labelTop ? 25 : 28, color: b.colors.muted, direction: "rtl" }}>{p.sampleLabelAr}</div>
       ) : null}
       {p.teacher ? (
         <div style={{ position: "absolute", left: SAFE.left - 30, top: SAFE.bottom - 280, width: 240, height: 240, borderRadius: 999, overflow: "hidden", border: `6px solid ${b.colors.surface}`, boxShadow: depth(b, 1) }}>

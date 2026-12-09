@@ -7,10 +7,13 @@ const LAT = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02
 export const arabic = "Readex Pro";
 export const latin = "Space Grotesk";
 export const mono = "JetBrains Mono";
-loadFont({ family: arabic, url: staticFile("fonts/readex-arabic.woff2"), weight: "300 700", unicodeRange: AR });
-loadFont({ family: arabic, url: staticFile("fonts/readex-latin.woff2"), weight: "300 700", unicodeRange: LAT });
-loadFont({ family: latin, url: staticFile("fonts/grotesk.woff2"), weight: "300 700" });
-loadFont({ family: mono, url: staticFile("fonts/mono.woff2"), weight: "100 800" });
+/** resolves once every bundled face is registered and loaded — measure layout only after this */
+export const fontsReady: Promise<unknown> = Promise.all([
+  loadFont({ family: arabic, url: staticFile("fonts/readex-arabic.woff2"), weight: "300 700", unicodeRange: AR }),
+  loadFont({ family: arabic, url: staticFile("fonts/readex-latin.woff2"), weight: "300 700", unicodeRange: LAT }),
+  loadFont({ family: latin, url: staticFile("fonts/grotesk.woff2"), weight: "300 700" }),
+  loadFont({ family: mono, url: staticFile("fonts/mono.woff2"), weight: "100 800" }),
+]).catch(() => null);
 
 // Colours live in brands/<id>/brand.json (see brand.ts). Only layout constants stay here.
 // Safe zone for TikTok / Reels / Snapchat (1080x1920)

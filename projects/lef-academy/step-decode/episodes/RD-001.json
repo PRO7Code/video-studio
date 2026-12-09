@@ -6,9 +6,9 @@
     "question": 240
   },
   "question": {
-    "passage": "Last year, the city library began opening until midnight during exam weeks. The idea came from a student survey: most students said they could not find a quiet place to study at home. Visits rose by forty percent.",
+    "passage": "Last year, the city library began staying open until midnight during exam weeks. The idea came from a student survey: most students said they could not find a quiet place to study at home. Visits rose by forty percent.",
     "evidence": "they could not find a quiet place to study at home",
-    "stem": "Why did the library open later?",
+    "stem": "Why did the library stay open later?",
     "highlight": [
       "Why"
     ]

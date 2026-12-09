@@ -103,3 +103,9 @@ delivered video · 5 s test before full production · no unverified claims or in
 - The series moves to one master template (`StepDecodeMaster`); v5 stays unchanged and v5's default hook timing is restored.
 - Fixed character slot; short practice label «سؤال تدريبي يحاكي اختبار STEP»; question and hook inside the first second.
 - Only GR-002 is rendered on the master (preview); the other five wait for approval of the template.
+
+## 2026-12-09 — Season 01 exported on v5.1 MASTER
+- All six episodes exported at 1080×1920, 60 fps (H.264 High, AAC 192k), loudness-normalised to −14 LUFS / −1 dBTP in separate `-tiktok` files.
+- Master fixes found while applying it to all six: measure only after the bundled fonts are registered (`fontsReady`); tall cards (passage / prompt) ease down when the options arrive; practice label goes to the top only while the rows need the bottom.
+- RD-001 English corrected: "began staying open" / "Why did the library stay open later?" (was ambiguous "open later").
+- Nothing published or scheduled; the English voice is still Kokoro (TEST-ONLY pending licence review).

@@ -96,10 +96,11 @@ def run(cmd, **kw):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["validate", "build", "preview", "verify"])
+    ap.add_argument("cmd", choices=["validate", "build", "preview", "final", "verify"])
     ap.add_argument("--season", default="season-01")
     ap.add_argument("--only", default="")
     ap.add_argument("--version", default="v1", help="preview file version (never overwrites: bump it)")
+    ap.add_argument("--final", action="store_true", help="verify: check the final 1080x1920 export instead of the preview")
     a = ap.parse_args()
     s, eps = load(a.season)
     only = {x.strip() for x in a.only.split(",") if x.strip()}
@@ -129,11 +130,24 @@ def main():
                                cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
             if r.returncode: sys.exit(f"✘ render {eid}\n{r.stderr[-2000:]}")
             print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
+        elif a.cmd == "final":
+            fin_dir = os.path.join(OUT, a.season, "final"); os.makedirs(fin_dir, exist_ok=True)
+            out = os.path.join(fin_dir, final_name(eid, a.version))
+            if os.path.exists(out): sys.exit(f"✘ {out} exists — bump --version (renders are never overwritten)")
+            # TikTok upload: H.264 High / yuv420p / AAC 192k, full 1080x1920 at the props' 60 fps
+            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", ep.get("template", "StepDecode"), out, f"--props={props}", "--codec=h264", "--crf=18",
+                                "--pixel-format=yuv420p", "--audio-bitrate=192k", "--x264-preset=slow", "--concurrency=4"], cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
+            if r.returncode: sys.exit(f"✘ final {eid}\n{r.stderr[-2000:]}")
+            print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
         elif a.cmd == "verify":
-            verify(eid, props, prev_dir, a.version, ep.get("template", "StepDecode"))
+            verify(eid, props, os.path.join(OUT, a.season, "final") if a.final else prev_dir, a.version, ep.get("template", "StepDecode"), a.final)
 
 
-def verify(eid, props, prev_dir, version, template="StepDecode"):
+def final_name(eid, version):
+    return f"STEP-DECODE-{eid}-{version}-1080x1920-60fps.mp4"
+
+
+def verify(eid, props, prev_dir, version, template="StepDecode", final=False):
     """Whisper on the rendered preview: each English line must be heard, near where the props place it"""
     sys.path.insert(0, os.path.join(ROOT, "tools/audio"))
     from faster_whisper import WhisperModel
@@ -142,7 +156,7 @@ def verify(eid, props, prev_dir, version, template="StepDecode"):
     try: _M
     except NameError: _M = WhisperModel("medium", device="cpu", compute_type="int8")
     p = json.load(open(props, encoding="utf-8"))
-    out = os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{version}-540x960-60fps.mp4")
+    out = os.path.join(prev_dir, final_name(eid, version) if final else f"STEP-DECODE-{eid}-preview-{version}-540x960-60fps.mp4")
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", out, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
     node = subprocess.run(["node", "--experimental-strip-types", "-e", f"""
