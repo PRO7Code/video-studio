@@ -19,7 +19,7 @@ A cinematic 3D scene built with **Remotion + Three.js + React Three Fiber** (`@r
 ## Commands
 ```bash
 npm ci
-npm run dev                         # Remotion Studio
+npm run dev                         # Remotion Studio (TaSamIntelligence = light · TaSamIntelligence-Dark = dark)
 npx remotion still TaSamIntelligence out/f200.jpg --frame=200 --gl=swangle
 npx remotion render TaSamIntelligence out/tawsam-scene01-v2.mp4 --gl=swangle --codec=h264 --crf=16 --audio-bitrate=320k
 npm run sfx                         # regenerate the sound effects (python3 + numpy)

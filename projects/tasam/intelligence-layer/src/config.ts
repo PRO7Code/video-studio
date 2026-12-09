@@ -118,3 +118,14 @@ export const tasamConfig: FilmConfig = {
   conceptNoteEn: "Concept visualization · illustrative data",
   sound: true,
 };
+
+/** same film on the void (dark) theme: tokens theme.dark, logo = colour-swapped H2 (awaiting approval) */
+export const tasamDarkConfig: FilmConfig = {
+  ...tasamConfig,
+  brand: {
+    ...tasamConfig.brand,
+    theme: "dark",
+    logo: "brand/tawsam-h2-on-void.svg",
+    colors: { background: "#0B0C0F", raw: "#AEB6C2", primary: "#F3F3EF", insight: "#E2A21D", text: "#F3F3EF" },
+  },
+};
