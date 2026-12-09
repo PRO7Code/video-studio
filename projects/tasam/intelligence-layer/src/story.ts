@@ -14,6 +14,8 @@ export type Story = {
   clusters: string[]; // knowledge-base categories
   pattern: { from: number; to: number; textAr: string }; // cluster indices + finding
   kindLabelAr: Record<EventKind, string>;
+  /** competitor intelligence file: what TAWSAM has collected and stored about one competitor (illustrative) */
+  dossier?: { tagAr: string; titleAr: string; rows: { labelAr: string; value: number }[]; footAr: string };
 };
 
 export const EXPLAINER_DURATION = 1380; // 46 s
@@ -25,6 +27,8 @@ export type ExplainerTiming = Timing & {
   graphFull: number;
   patternStart: number;
   patternCallout: number;
+  fileIn: number;
+  fileOut: number;
 };
 
 export const E: ExplainerTiming = {
@@ -47,6 +51,8 @@ export const E: ExplainerTiming = {
   scan: 940,
   patternStart: 965,
   patternCallout: 985,
+  fileIn: 640,
+  fileOut: 872,
   refineStart: 1060,
   cardsIn: 1068,
   cardStagger: 16,
@@ -74,8 +80,8 @@ export const EXPLAINER_CAMERA: Key[] = [
 export const tawsamStory: Story = {
   chapters: [
     { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك وأسعارهم، أسعارك في أمازون والمنصات، حملاتك، والكلمات المفتاحية… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
-    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد المنافسين وأسعارهم، وأسعار منتجاتك في أمازون والمنصات، والكلمات المفتاحية الجديدة وتصدّرها، والحملات الحالية والسابقة — كل حدث بتاريخه.", from: 345, to: 570 },
-    { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يحفظ كل إشارة ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
+    { num: "02", titleAr: "استخبارات تنافسية", bodyAr: "يراقب توسام منافسيك باستمرار: أسعارهم وعروضهم ومنتجاتهم وحملاتهم، مع أسعارك في أمازون والمنصات، والكلمات المفتاحية الجديدة وتصدّرها — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يجمع بيانات منافسيك وكل إشارة أخرى، ويحفظها ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
     { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
     { num: "05", titleAr: "توصية… ثم قرار", bodyAr: "في النهاية، يحوّل توسام كل ذلك إلى توصيات واضحة ومبرّرة… لتتخذ قرارك بثقة، قبل منافسيك.", from: 1066, to: 1232 },
   ],
@@ -88,8 +94,20 @@ export const tawsamStory: Story = {
     { dateAr: "٢٨ نوفمبر", titleAr: "المنافس ب يضيف منتجًا جديدًا", kind: "competitor" },
     { dateAr: "٣ ديسمبر", titleAr: "حملتك الحالية «الجمعة البيضاء»", kind: "campaign" },
   ],
-  clusters: ["المنافسون", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات", "المنصات", "الكلمات المفتاحية"],
+  clusters: ["ملفات المنافسين", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات", "المنصات", "الكلمات المفتاحية"],
   pattern: { from: 0, to: 5, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
+  dossier: {
+    tagAr: "ملف منافس",
+    titleAr: "المنافس أ",
+    rows: [
+      { labelAr: "تغييرات الأسعار", value: 24 },
+      { labelAr: "العروض والخصومات", value: 11 },
+      { labelAr: "الحملات الحالية والسابقة", value: 8 },
+      { labelAr: "منتجات جديدة", value: 5 },
+      { labelAr: "كلمات مفتاحية يستهدفها", value: 32 },
+    ],
+    footAr: "محفوظ ومؤرَّخ · ١٨ شهرًا من البيانات",
+  },
   kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
 };
 

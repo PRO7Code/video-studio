@@ -16,6 +16,7 @@ import { EndCard } from "./overlays/EndCard";
 import { ConceptNote, Finish } from "./overlays/Finish";
 import { Captions } from "./overlays/Captions";
 import { EventLabels, GraphLabels } from "./overlays/StoryLabels";
+import { CompetitorFile } from "./overlays/CompetitorFile";
 import { Cue, Sound } from "./Sound";
 
 export type ExplainerProps = FilmConfig & { story: Story };
@@ -24,6 +25,8 @@ export type ExplainerProps = FilmConfig & { story: Story };
 const storyCues = (story: Story): Cue[] => [
   ...story.events.map((_, i) => ({ at: E.timelineIn + i * E.eventStagger + 2, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
   { at: E.graphStart, file: "data", volume: 0.1, frames: 195 },
+  // competitor file fills up, one tick per stored row
+  ...(story.dossier?.rows ?? []).map((_, i) => ({ at: E.fileIn + 18 + i * 14, file: "tick", volume: 0.16, frames: 15 })),
   { at: E.graphStart + 120, file: "data", volume: 0.08, frames: 120 },
   { at: E.patternStart, file: "scan", volume: 0.24, frames: 33 },
   { at: E.patternCallout, file: "tick", volume: 0.3, frames: 15 },
@@ -68,6 +71,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
           <SourceLabels config={config} />
           <EventLabels config={config} story={story} />
           <GraphLabels config={config} story={story} />
+          <CompetitorFile config={config} story={story} />
           <LayerTitle config={config} />
           <InsightCards config={config} />
           <Captions config={config} story={story} />
