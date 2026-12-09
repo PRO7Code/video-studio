@@ -19,12 +19,12 @@ export const SourceLabels: React.FC<{ config: FilmConfig }> = ({ config }) => {
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {config.sources.map((s, i) => {
-        const p = sourcePosition(i, n);
+        const p = sourcePosition(i, n, T.narrow);
         const a = T.sourcesIn + i * T.sourceStagger + 10;
         const o = prog(frame, a, a + 20, easeOut) * out;
         const pr = project([p[0], p[1] - 0.95, p[2]], frame, width, height, camKeys);
         if (!pr.visible || o <= 0) return null;
-        const k = Math.max(0.7, Math.min(1.25, pr.scale / 75));
+        const k = T.narrow ? 0.82 : Math.max(0.7, Math.min(1.25, pr.scale / 75));
         return (
           <div
             key={s.id}

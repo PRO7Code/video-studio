@@ -31,7 +31,7 @@ export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
   const n = config.sources.length;
-  const positions = useMemo(() => config.sources.map((_, i) => sourcePosition(i, n)), [config.sources, n]);
+  const positions = useMemo(() => config.sources.map((_, i) => sourcePosition(i, n, T.narrow)), [config.sources, n, T.narrow]);
   const inbound = useMemo(() => positions.map((p) => makeArc(p, CORE_TOP, 1.6)), [positions]);
   // core → underside of the layer (vertical feed)
   const feed = useMemo(
@@ -42,7 +42,7 @@ export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number
     [],
   );
   const nOut = config.outputs.length;
-  const cardPos = useMemo(() => config.outputs.map((_, i) => cardPosition(i, nOut, T.cardsRtl)), [config.outputs, nOut, T.cardsRtl]);
+  const cardPos = useMemo(() => config.outputs.map((_, i) => cardPosition(i, nOut, T.cardsRtl, T.cardsStack)), [config.outputs, nOut, T.cardsRtl, T.cardsStack]);
   const outbound = useMemo(
     () =>
       cardPos.map(

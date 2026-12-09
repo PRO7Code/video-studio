@@ -14,7 +14,7 @@ export const LayerTitle: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const camKeys = useCameraKeys();
   const { width, height } = useVideoConfig();
   const inP = prog(frame, T.layerTitle, T.layerTitle + 30, easeOut);
-  const outP = prog(frame, T.endStart - 4, T.endStart + 14);
+  const outP = T.cardsStack ? prog(frame, T.cardsIn - 10, T.cardsIn + 8) : prog(frame, T.endStart - 4, T.endStart + 14);
   const o = inP * (1 - outP);
   if (o <= 0) return null;
   const pr = project([0, LAYER_Y + 0.02, LAYER_SIZE.d / 2 + 0.05], frame, width, height, camKeys);
@@ -26,7 +26,7 @@ export const LayerTitle: React.FC<{ config: FilmConfig }> = ({ config }) => {
           style={{
             fontFamily: latin,
             fontWeight: 500,
-            fontSize: 34,
+            fontSize: width < height ? 26 : 34,
             letterSpacing: `${0.42 + (1 - inP) * 0.5}em`,
             color: c.text,
             filter: `blur(${(1 - inP) * 6}px)`,

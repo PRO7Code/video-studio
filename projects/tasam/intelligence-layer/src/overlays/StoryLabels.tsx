@@ -24,12 +24,12 @@ export const EventLabels: React.FC<{ config: FilmConfig; story: Story }> = ({ co
         const at = T.timelineIn + i * T.eventStagger + 6;
         const a = prog(frame, at, at + 18, easeOut) * out;
         if (a <= 0) return null;
-        const p = eventPosition(i, n);
-        const pr = project([p[0], p[1] + eventLift(i), p[2]], frame, width, height, camKeys);
+        const p = eventPosition(i, n, T.narrow);
+        const pr = project([p[0], p[1] + eventLift(i, T.narrow), p[2]], frame, width, height, camKeys);
         const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "campaign";
-        const k = Math.max(0.95, Math.min(1.3, pr.scale / 80));
+        const k = T.narrow ? 0.9 : Math.max(0.95, Math.min(1.3, pr.scale / 80));
         return (
-          <div key={i} style={{ position: "absolute", left: pr.x, top: pr.y, transform: `translate(-50%, -100%) translateY(${(1 - a) * 12}px) scale(${k})`, transformOrigin: "50% 100%", opacity: a, direction: "rtl", textAlign: "center", width: 230 }}>
+          <div key={i} style={{ position: "absolute", left: pr.x, top: pr.y, transform: `translate(-50%, -100%) translateY(${(1 - a) * 12}px) scale(${k})`, transformOrigin: "50% 100%", opacity: a, direction: "rtl", textAlign: "center", width: T.narrow ? 200 : 230 }}>
             <div style={{ display: "inline-block", fontFamily: text, fontSize: 14, fontWeight: 500, padding: "2px 12px 2px 16px", color: hot ? "#0B0C0F" : c.text, background: hot ? c.insight : light ? "rgba(20,22,26,0.08)" : "rgba(243,243,239,0.12)", clipPath: "polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 10px))" }}>
               {story.kindLabelAr[e.kind]}
             </div>
@@ -54,7 +54,7 @@ export const GraphLabels: React.FC<{ config: FilmConfig; story: Story }> = ({ co
   const labelsOut = 1 - prog(frame, T.layerForm - 10, T.layerForm + 14);
   const call = prog(frame, T.patternCallout, T.patternCallout + 22, easeOut) * (1 - prog(frame, T.cardsIn + 20, T.cardsIn + 44));
   const shadow = light ? "0 0 14px rgba(243,243,239,1)" : "0 2px 12px rgba(0,0,0,0.9)";
-  const a0 = clusterCenter(story.pattern.from, nc), b0 = clusterCenter(story.pattern.to, nc);
+  const a0 = clusterCenter(story.pattern.from, nc, T.narrow), b0 = clusterCenter(story.pattern.to, nc, T.narrow);
   const mid: [number, number, number] = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2 + 1.0, (a0[2] + b0[2]) / 2];
   const pm = project(mid, frame, width, height, camKeys);
   return (
@@ -63,7 +63,7 @@ export const GraphLabels: React.FC<{ config: FilmConfig; story: Story }> = ({ co
         story.clusters.map((name, i) => {
           const a = prog(frame, T.graphStart + 20 + i * 10, T.graphStart + 44 + i * 10, easeOut) * labelsOut;
           if (a <= 0) return null;
-          const p = clusterCenter(i, nc);
+          const p = clusterCenter(i, nc, T.narrow);
           const pr = project([p[0], p[1] + 0.42, p[2]], frame, width, height, camKeys);
           return (
             <div key={name} style={{ position: "absolute", left: pr.x, top: pr.y, transform: "translate(-50%, -100%)", opacity: a, textAlign: "center", whiteSpace: "nowrap" }}>

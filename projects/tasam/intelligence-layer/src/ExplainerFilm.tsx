@@ -3,7 +3,7 @@ import { AbsoluteFill, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import "./fonts";
 import { FilmConfig } from "./config";
-import { E, EXPLAINER_CAMERA, Story, tawsamStory } from "./story";
+import { E, E_PORTRAIT, EXPLAINER_CAMERA, EXPLAINER_CAMERA_PORTRAIT, Story, tawsamStory } from "./story";
 import { TimingContext } from "./timing";
 import { CameraContext } from "./camera";
 import { Scene3D } from "./three/Scene3D";
@@ -43,13 +43,16 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
   const { width, height } = useVideoConfig();
   const c = config.brand.colors;
   const cues = storyCues(story);
+  const portrait = height > width;
+  const timing = portrait ? E_PORTRAIT : E;
+  const keys = portrait ? EXPLAINER_CAMERA_PORTRAIT : EXPLAINER_CAMERA;
   return (
-    <TimingContext.Provider value={E}>
-      <CameraContext.Provider value={EXPLAINER_CAMERA}>
+    <TimingContext.Provider value={timing}>
+      <CameraContext.Provider value={keys}>
         <AbsoluteFill style={{ backgroundColor: c.background }}>
           <ThreeCanvas width={width} height={height} dpr={1} gl={{ antialias: true, powerPreference: "high-performance" }}>
-            <TimingContext.Provider value={E}>
-              <CameraContext.Provider value={EXPLAINER_CAMERA}>
+            <TimingContext.Provider value={timing}>
+              <CameraContext.Provider value={keys}>
                 <Scene3D
                   config={config}
                   renderExtras={(dim) => (

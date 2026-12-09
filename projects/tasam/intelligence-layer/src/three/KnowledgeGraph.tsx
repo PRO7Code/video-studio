@@ -25,7 +25,7 @@ export const KnowledgeGraph: React.FC<{ story: Story; ink: string; raw: string; 
   const PER = 26;
 
   const { nodes, edges, hubs } = useMemo(() => {
-    const hubs = story.clusters.map((_, i) => new THREE.Vector3(...clusterCenter(i, nc)));
+    const hubs = story.clusters.map((_, i) => new THREE.Vector3(...clusterCenter(i, nc, T.narrow)));
     const nodes: Node[] = [];
     for (let c = 0; c < nc; c++)
       for (let j = 0; j < PER; j++) {
@@ -46,7 +46,7 @@ export const KnowledgeGraph: React.FC<{ story: Story; ink: string; raw: string; 
       if (nodes[a].cluster !== nodes[b].cluster) edges.push([a, b, 0.65 + 0.35 * rand(q + 40)]);
     }
     return { nodes, edges, hubs };
-  }, [story.clusters, nc]);
+  }, [story.clusters, nc, T.narrow]);
 
   const geo = useMemo(() => {
     const pts = new THREE.BufferGeometry();

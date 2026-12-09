@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig } from "../config";
 import { Story } from "../story";
 import { prog, easeOut } from "../anim";
@@ -10,6 +10,8 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
   const frame = useCurrentFrame();
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {story.chapters.map((ch) => {
@@ -17,7 +19,7 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
         if (a <= 0) return null;
         const b = prog(frame, ch.from + 10, ch.from + 34, easeOut) * (1 - prog(frame, ch.to - 16, ch.to));
         return (
-          <div key={ch.num} style={{ position: "absolute", right: 110, top: 86, width: 620, direction: "rtl", color: c.text }}>
+          <div key={ch.num} style={{ position: "absolute", right: portrait ? 72 : 110, top: portrait ? 150 : 86, width: portrait ? 936 : 620, direction: "rtl", color: c.text }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, opacity: a }}>
               <div style={{ fontFamily: mono, fontSize: 15, letterSpacing: 3, color: light ? "#8A5A00" : c.insight }}>{ch.num}</div>
               <div style={{ height: 3, width: 46 * a, background: c.insight, clipPath: "polygon(0 0,100% 0,100% 100%,3px 100%,0 0)" }} />
@@ -26,7 +28,7 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
               style={{
                 fontFamily: arabic,
                 fontWeight: 500,
-                fontSize: 50,
+                fontSize: portrait ? 68 : 50,
                 lineHeight: 1.25,
                 marginTop: 10,
                 opacity: a,
@@ -41,7 +43,7 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
               style={{
                 fontFamily: text,
                 fontWeight: 400,
-                fontSize: 24,
+                fontSize: portrait ? 33 : 24,
                 lineHeight: 1.6,
                 marginTop: 10,
                 opacity: b * 0.85,

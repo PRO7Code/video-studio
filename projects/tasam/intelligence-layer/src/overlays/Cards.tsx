@@ -131,7 +131,7 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const start = T.cardsIn + i * T.cardStagger;
         const appear = prog(frame, start + 6, start + 24, easeOut);
         if (appear <= 0) return null;
-        const p = cardPosition(i, n, T.cardsRtl);
+        const p = cardPosition(i, n, T.cardsRtl, T.cardsStack);
         const lift = (1 - prog(frame, start, start + 22, easeOut)) * 0.5;
         const pr = project([p[0], p[1] - lift, p[2]], frame, width, height, camKeys);
         const k = pr.scale / BASE_PX;

@@ -95,14 +95,30 @@ export const tawsamStory: Story = {
 /** layout of the explainer-only objects */
 type V3 = [number, number, number];
 export const RAIL = { y: -0.75, z: 3.0, x0: 4.0, x1: -4.0 }; // RTL: earliest event on the right
-export const eventPosition = (i: number, n: number): V3 => {
+export const eventPosition = (i: number, n: number, narrow = false): V3 => {
   const u = n === 1 ? 0.5 : i / (n - 1);
-  return [RAIL.x0 + (RAIL.x1 - RAIL.x0) * u, RAIL.y, RAIL.z];
+  const k = narrow ? 0.66 : 1;
+  return [(RAIL.x0 + (RAIL.x1 - RAIL.x0) * u) * k, RAIL.y, RAIL.z];
 };
 /** label lift above an event marker: alternating heights so neighbouring labels never collide */
-export const eventLift = (i: number) => (i % 2 === 0 ? 0.95 : 1.75);
+export const eventLift = (i: number, narrow = false) => (narrow ? [0.9, 1.75, 2.6][i % 3] : i % 2 === 0 ? 0.95 : 1.75);
 
-export const clusterCenter = (i: number, n: number): V3 => {
+export const clusterCenter = (i: number, n: number, narrow = false): V3 => {
   const a = Math.PI * 0.5 + (i / n) * Math.PI * 2 + 0.35;
-  return [Math.cos(a) * 3.0, 1.15 + Math.sin(i * 2.3) * 0.32, Math.sin(a) * 1.55];
+  return [Math.cos(a) * (narrow ? 2.2 : 3.0), 1.15 + Math.sin(i * 2.3) * 0.32, Math.sin(a) * 1.55];
 };
+
+/** portrait (9:16) version of the explainer path: wider lens, camera pulled back along the same rays,
+ *  and the closing shots raised to frame the vertically stacked cards */
+const pull = (k: Key, factor: number, fov: number): Key => ({
+  ...k,
+  fov,
+  target: [k.target[0], k.target[1] + 0.9, k.target[2]],
+  pos: [0, 1, 2].map((j) => k.target[j] + (k.pos[j] - k.target[j]) * factor + (j === 1 ? 0.9 : 0)) as Key["pos"],
+});
+export const EXPLAINER_CAMERA_PORTRAIT: Key[] = EXPLAINER_CAMERA.map((k) => {
+  if (k.f === 1080) return { f: 1080, pos: [1.1, 6.7, 10.9], target: [0, 5.5, 0.6], fov: 52 };
+  if (k.f === 1230) return { f: 1230, pos: [0.7, 6.5, 11.2], target: [0, 5.5, 0.6], fov: 52 };
+  return pull(k, 1.08, 52);
+});
+export const E_PORTRAIT: ExplainerTiming = { ...E, cardsStack: true, narrow: true };

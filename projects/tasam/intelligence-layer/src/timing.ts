@@ -24,6 +24,10 @@ export type Timing = {
   cardStagger: number;
   /** place card 0 on the right (Arabic reading order) */
   cardsRtl?: boolean;
+  /** stack cards vertically (portrait / mobile) */
+  cardsStack?: boolean;
+  /** compress the world horizontally (portrait / mobile) */
+  narrow?: boolean;
   endStart: number; // camera pulls back, scene dims
   endTitle: number;
   endTagline: number;
