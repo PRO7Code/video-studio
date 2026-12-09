@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { useLook } from "./look";
 import { useTiming } from "../timing";
-import { ExplainerTiming, RAIL, Story, eventPosition } from "../story";
+import { ExplainerTiming, RAIL, Story, eventLift, eventPosition } from "../story";
 import { CORE_TOP } from "../layout";
 import { prog, easeOut } from "../anim";
 import { GlassMaterial } from "./Glass";
@@ -36,7 +36,7 @@ export const EventTimeline: React.FC<{ story: Story; ink: string; accent: string
         const at = T.timelineIn + i * T.eventStagger;
         const a = prog(frame, at, at + 18, easeOut) * out;
         if (a <= 0) return null;
-        const hot = e.kind === "competitor" || e.kind === "campaign";
+        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "campaign";
         const pulse = Math.max(0, 1 - Math.abs(frame - at - 4) / 14);
         const c = hot ? accent : raw;
         return (
@@ -50,8 +50,8 @@ export const EventTimeline: React.FC<{ story: Story; ink: string; accent: string
               <meshBasicMaterial color={c} toneMapped={false} transparent opacity={a} />
             </mesh>
             {/* stem toward the label */}
-            <mesh position={[0, 0.5 * a, 0]}>
-              <boxGeometry args={[0.006, 0.8 * a, 0.006]} />
+            <mesh position={[0, ((eventLift(i) - 0.1) / 2) * a, 0]}>
+              <boxGeometry args={[0.006, (eventLift(i) - 0.15) * a, 0.006]} />
               <meshBasicMaterial color={ink} transparent opacity={0.45 * a * dim} toneMapped={false} />
             </mesh>
             <Glow position={[0, 0.1, 0]} color={c} size={0.9 + pulse * 1.6} opacity={(0.35 + pulse * 0.6) * a * (look.light ? 0.9 : 1)} />

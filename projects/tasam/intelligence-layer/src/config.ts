@@ -130,6 +130,14 @@ export const tasamDarkConfig: FilmConfig = {
   },
 };
 
+/** explainer sources: scene-01 sources + competitor pricing */
+export const explainerSources: DataSource[] = [
+  tasamConfig.sources[0],
+  tasamConfig.sources[1],
+  { id: "pricing", labelAr: "الأسعار", labelEn: "Pricing", shape: "icosahedron" },
+  ...tasamConfig.sources.slice(2),
+];
+
 /** explainer outputs: the decision follows from the detected pattern (all values illustrative) */
 export const explainerOutputs: Output[] = [
   { ...(tasamConfig.outputs[0] as Extract<Output, { kind: "kpi" }>), captionAr: "نمو المبيعات المتوقع" },

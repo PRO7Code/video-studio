@@ -5,7 +5,7 @@ import type { Key } from "./camera";
  * Explainer ("how TAWSAM works") — content model. Every event, figure and pattern here is ILLUSTRATIVE
  * (example data) and is labelled as such on screen.
  */
-export type EventKind = "competitor" | "trend" | "campaign" | "pastCampaign";
+export type EventKind = "competitor" | "price" | "trend" | "campaign" | "pastCampaign";
 export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
 export type Chapter = { num: string; titleAr: string; bodyAr: string; from: number; to: number };
 export type Story = {
@@ -37,7 +37,7 @@ export const E: ExplainerTiming = {
   flowStart: 124,
   flowEnd: 600,
   timelineIn: 345,
-  eventStagger: 26,
+  eventStagger: 22,
   graphStart: 585,
   graphFull: 830,
   coreCharge: 600,
@@ -72,8 +72,8 @@ export const EXPLAINER_CAMERA: Key[] = [
 
 export const tawsamStory: Story = {
   chapters: [
-    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك، حملاتك، والترندات… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
-    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد تحركات المنافسين وحملاتهم الحالية والسابقة واتجاهات الترند — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك وأسعارهم، حملاتك، والترندات… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
+    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد تحركات المنافسين وأسعارهم، وحملاتهم الحالية والسابقة، واتجاهات الترند — كل حدث بتاريخه.", from: 345, to: 570 },
     { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يحفظ كل إشارة ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
     { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
     { num: "05", titleAr: "توصيات وقرارات", bodyAr: "قرارات واضحة ومبرّرة، في الوقت المناسب… قبل منافسيك.", from: 1070, to: 1228 },
@@ -82,21 +82,25 @@ export const tawsamStory: Story = {
     { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },
     { dateAr: "١٢ نوفمبر", titleAr: "المنافس أ يطلق خصم ٣٠٪", kind: "competitor" },
     { dateAr: "٢٠ نوفمبر", titleAr: "صعود البحث عن «هدايا الشتاء»", kind: "trend" },
+    { dateAr: "٢٤ نوفمبر", titleAr: "المنافس أ يخفض سعر منتجه الأبرز ١٥٪", kind: "price" },
     { dateAr: "٢٨ نوفمبر", titleAr: "المنافس ب يضيف منتجًا جديدًا", kind: "competitor" },
     { dateAr: "٣ ديسمبر", titleAr: "حملتك الحالية «الجمعة البيضاء»", kind: "campaign" },
   ],
-  clusters: ["المنافسون", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات"],
-  pattern: { from: 0, to: 4, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
-  kindLabelAr: { competitor: "منافس", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+  clusters: ["المنافسون", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات"],
+  pattern: { from: 0, to: 5, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
+  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
 };
 
 /** layout of the explainer-only objects */
 type V3 = [number, number, number];
-export const RAIL = { y: -0.75, z: 3.0, x0: 3.7, x1: -3.7 }; // RTL: earliest event on the right
+export const RAIL = { y: -0.75, z: 3.0, x0: 4.0, x1: -4.0 }; // RTL: earliest event on the right
 export const eventPosition = (i: number, n: number): V3 => {
   const u = n === 1 ? 0.5 : i / (n - 1);
   return [RAIL.x0 + (RAIL.x1 - RAIL.x0) * u, RAIL.y, RAIL.z];
 };
+/** label lift above an event marker: alternating heights so neighbouring labels never collide */
+export const eventLift = (i: number) => (i % 2 === 0 ? 0.95 : 1.75);
+
 export const clusterCenter = (i: number, n: number): V3 => {
   const a = Math.PI * 0.5 + (i / n) * Math.PI * 2 + 0.35;
   return [Math.cos(a) * 3.0, 1.15 + Math.sin(i * 2.3) * 0.32, Math.sin(a) * 1.55];

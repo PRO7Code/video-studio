@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig } from "../config";
-import { ExplainerTiming, Story, clusterCenter, eventPosition } from "../story";
+import { ExplainerTiming, Story, clusterCenter, eventLift, eventPosition } from "../story";
 import { useTiming } from "../timing";
 import { project, useCameraKeys } from "../camera";
 import { prog, easeOut } from "../anim";
@@ -25,8 +25,8 @@ export const EventLabels: React.FC<{ config: FilmConfig; story: Story }> = ({ co
         const a = prog(frame, at, at + 18, easeOut) * out;
         if (a <= 0) return null;
         const p = eventPosition(i, n);
-        const pr = project([p[0], p[1] + 0.95, p[2]], frame, width, height, camKeys);
-        const hot = e.kind === "competitor" || e.kind === "campaign";
+        const pr = project([p[0], p[1] + eventLift(i), p[2]], frame, width, height, camKeys);
+        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "campaign";
         const k = Math.max(0.95, Math.min(1.3, pr.scale / 80));
         return (
           <div key={i} style={{ position: "absolute", left: pr.x, top: pr.y, transform: `translate(-50%, -100%) translateY(${(1 - a) * 12}px) scale(${k})`, transformOrigin: "50% 100%", opacity: a, direction: "rtl", textAlign: "center", width: 230 }}>
