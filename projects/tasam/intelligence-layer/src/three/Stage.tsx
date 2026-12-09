@@ -55,7 +55,7 @@ export const Stage: React.FC<{ background: string; primary: string; raw: string;
         <planeGeometry args={[80, 80]} />
         <meshStandardMaterial color={light ? background : "#030407"} metalness={0} roughness={0.95} envMapIntensity={0.02 * dim} />
       </mesh>
-      {light && <ContactShadows position={[0, -1.19, 0]} scale={26} resolution={1024} far={6} blur={2.6} opacity={0.38} color="#14161A" />}
+      {light && <ContactShadows position={[0, -1.19, 0]} scale={26} resolution={1024} far={2.2} blur={2.6} opacity={0.32} color="#14161A" />}
       <points geometry={floorDots}>
         <pointsMaterial color={light ? "#9AA0A9" : primary} size={light ? 0.03 : 0.025} transparent opacity={(light ? 0.45 : 0.22) * lk} depthWrite={false} />
       </points>
