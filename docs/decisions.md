@@ -39,3 +39,16 @@ delivered video · 5 s test before full production · no unverified claims or in
 - musicDuck rewritten without Remotion's interpolate: short ranges, zero-length/reversed ranges, overlaps (deepest
   level wins) and compositions shorter than the fade no longer throw.
 - LEF brand set to draft: #0066CC primary, #FF6600 secondary/accent, #F8FAFC background (owner-provided, may change).
+
+## TAWSAM intro film — scene 01 test (2026-12-09)
+- Separate project `projects/tasam/intelligence-layer` (own package.json: @remotion/three, three 0.187, R3F 9, drei 10) so
+  core/remotion and frozen projects stay untouched. 1920×1080, 30 fps, 12 s.
+- 100 % procedural: geometry, procedural Lightformer environment (no HDR download), particles, numpy-synthesised SFX.
+  No paid generation, no stock, no people.
+- Rendering in the cloud container needs `--gl=swangle` (CPU WebGL).
+- Large flat glass (layer, cards) uses a thin-panel reflective material; transmission on wide slabs magnified floor
+  light into blotches.
+- HTML typography is projected through the same deterministic camera as the 3D scene (crisp Arabic, locked to objects).
+- Client name: user confirmed "TAWSAM" mid-session (brief also wrote TaSam / ToSam). Logo not supplied yet → slot ready
+  (`brand.logo`), wordmark used meanwhile. Palette is a proposal. All KPI numbers are illustrative; output cards marked
+  «تصوّر مستقبلي» until the client confirms which functions exist.

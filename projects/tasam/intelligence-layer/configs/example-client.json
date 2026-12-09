@@ -1,0 +1,23 @@
+{
+  "brand": {
+    "name": "Northwind",
+    "layerName": "Northwind Insight Layer",
+    "taglineAr": "قرارات أوضح من بياناتك.",
+    "logo": null,
+    "colors": { "background": "#06050A", "raw": "#B48CFF", "primary": "#E3D6FF", "insight": "#7CF5C4", "text": "#F3F0FA" }
+  },
+  "sources": [
+    { "id": "pos", "labelAr": "نقاط البيع", "labelEn": "POS", "shape": "box" },
+    { "id": "crm", "labelAr": "العملاء", "labelEn": "CRM", "shape": "dodecahedron" },
+    { "id": "stock", "labelAr": "المخزون", "labelEn": "Inventory", "shape": "octahedron" },
+    { "id": "social", "labelAr": "التواصل", "labelEn": "Social", "shape": "torus" }
+  ],
+  "outputs": [
+    { "kind": "kpi", "titleAr": "مؤشرات", "titleEn": "KPIs", "value": 7.2, "decimals": 1, "prefix": "−", "suffix": "%", "captionAr": "انخفاض نفاد المخزون", "series": [0.8, 0.74, 0.7, 0.62, 0.6, 0.5, 0.46, 0.4], "status": "concept" },
+    { "kind": "decision", "titleAr": "قرار", "titleEn": "Decision", "actionAr": "أعد طلب ٣ أصناف اليوم", "detailAr": "قبل ذروة نهاية الأسبوع", "status": "concept" }
+  ],
+  "showConceptNote": true,
+  "conceptNoteAr": "تصوّر توضيحي — بيانات افتراضية",
+  "conceptNoteEn": "Concept visualization · illustrative data",
+  "sound": true
+}

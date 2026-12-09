@@ -18,6 +18,7 @@ bash scripts/doctor.sh        # ما يعمل وما يحتاج إعدادًا
 | `registry/tools.yaml` | سجل الأدوات: الحالة، الترخيص، التكلفة، الحجم |
 | `brands/` | هوية كل علامة (brand.json) — راجعها بعرض `Showcase-<id>` |
 | `projects/anan/thursday-reel/` | أول مشروع تطبيقي: فيديو عنان المسلّم (كود فقط) |
+| `projects/tasam/intelligence-layer/` | TAWSAM — مشهد تعريفي سينمائي ثلاثي الأبعاد (Three.js / R3F)، 1920×1080 |
 | `projects/lef-academy/step-decode/` | STEP DECODE |
 | `projects/tech-content/` | المحتوى التقني |
 | `projects/restaurants/` | رمادي لاونج (اختبار القطايف)، هانم، هويو، SAND |

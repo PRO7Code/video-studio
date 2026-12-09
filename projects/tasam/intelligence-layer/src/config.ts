@@ -1,0 +1,115 @@
+/**
+ * Everything a client can change lives here (or in a JSON passed with --props / the Studio props panel).
+ * The scene code reads only this object: swap the brand, the data sources, the outputs and the copy
+ * without touching any component.
+ */
+export type SourceShape = "octahedron" | "icosahedron" | "torus" | "dodecahedron" | "box" | "knot";
+
+export type DataSource = {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  shape: SourceShape;
+};
+
+/** live = the client confirms this function exists today; concept = future vision (gets a visible badge) */
+export type OutputStatus = "live" | "concept";
+
+export type Output =
+  | { kind: "kpi"; titleAr: string; titleEn: string; value: number; decimals: number; prefix: string; suffix: string; captionAr: string; series: number[]; status: OutputStatus }
+  | { kind: "bars"; titleAr: string; titleEn: string; captionAr: string; bars: { label: string; value: number; highlight?: boolean }[]; status: OutputStatus }
+  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus };
+
+export type FilmConfig = {
+  brand: {
+    /** wordmark shown on the end card when no logo is given */
+    name: string;
+    /** name of the glass layer (shown on the layer) */
+    layerName: string;
+    taglineAr: string;
+    /** optional logo, path inside public/ (e.g. "brand/logo.svg"); replaces the wordmark on the end card */
+    logo: string | null;
+    colors: {
+      background: string;
+      /** raw data (cool) */
+      raw: string;
+      /** structure / glass edges */
+      primary: string;
+      /** refined insight (warm) */
+      insight: string;
+      text: string;
+    };
+  };
+  sources: DataSource[];
+  outputs: Output[];
+  /** "illustrative data / concept" caption — keep on unless every number on screen is real and approved */
+  showConceptNote: boolean;
+  conceptNoteAr: string;
+  conceptNoteEn: string;
+  /** sound on/off (e.g. for silent loops) */
+  sound: boolean;
+};
+
+export const tasamConfig: FilmConfig = {
+  brand: {
+    name: "TAWSAM",
+    layerName: "TAWSAM Intelligence Layer",
+    taglineAr: "طبقة الذكاء فوق أعمالك.",
+    logo: null,
+    // Proposed palette for this test (the brand owner has not supplied official colours yet).
+    colors: {
+      background: "#04060B",
+      raw: "#5AA9FF",
+      primary: "#9FEFFF",
+      insight: "#F4C978",
+      text: "#EEF3FA",
+    },
+  },
+  sources: [
+    { id: "sales", labelAr: "المبيعات", labelEn: "Sales", shape: "octahedron" },
+    { id: "competitors", labelAr: "المنافسون", labelEn: "Competitors", shape: "icosahedron" },
+    { id: "ads", labelAr: "الإعلانات", labelEn: "Ads", shape: "torus" },
+    { id: "web", labelAr: "المواقع", labelEn: "Web", shape: "dodecahedron" },
+    { id: "ops", labelAr: "أنظمة التشغيل", labelEn: "Operations", shape: "box" },
+    { id: "api", labelAr: "واجهات API", labelEn: "API", shape: "knot" },
+  ],
+  outputs: [
+    {
+      kind: "kpi",
+      titleAr: "مؤشرات",
+      titleEn: "KPIs",
+      value: 18.4,
+      decimals: 1,
+      prefix: "+",
+      suffix: "%",
+      captionAr: "نمو المبيعات الشهري",
+      series: [0.32, 0.38, 0.35, 0.46, 0.44, 0.55, 0.61, 0.58, 0.72, 0.8, 0.86],
+      status: "concept",
+    },
+    {
+      kind: "bars",
+      titleAr: "تحليلات",
+      titleEn: "Analytics",
+      captionAr: "الحصة السوقية مقابل المنافسين",
+      bars: [
+        { label: "A", value: 0.48 },
+        { label: "B", value: 0.62 },
+        { label: "أنت", value: 0.86, highlight: true },
+        { label: "C", value: 0.4 },
+      ],
+      status: "concept",
+    },
+    {
+      kind: "decision",
+      titleAr: "قرارات تنفيذية",
+      titleEn: "Decisions",
+      actionAr: "حوّل ٢٠٪ من ميزانية الإعلانات",
+      detailAr: "إلى القناة الأعلى عائدًا",
+      status: "concept",
+    },
+  ],
+  showConceptNote: true,
+  conceptNoteAr: "تصوّر توضيحي — الأرقام افتراضية والوظائف المعروضة تمثل رؤية مستقبلية",
+  conceptNoteEn: "Concept visualization · illustrative data",
+  sound: true,
+};

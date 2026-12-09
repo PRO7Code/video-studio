@@ -1,0 +1,43 @@
+import React from "react";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { FilmConfig } from "../config";
+import { prog } from "../anim";
+import { arabic, mono } from "../fonts";
+
+/** vignette + animated film grain (seeded per frame, so it renders identically every time) */
+export const Finish: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,0.65) 100%)" }} />
+      <AbsoluteFill style={{ opacity: 0.07, mixBlendMode: "overlay" }}>
+        <svg width="100%" height="100%">
+          <filter id="g">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} seed={frame % 24} stitchTiles="stitch" />
+          </filter>
+          <rect width="100%" height="100%" filter="url(#g)" />
+        </svg>
+      </AbsoluteFill>
+      {/* fade from black */}
+      <AbsoluteFill style={{ background: "#000", opacity: 1 - prog(frame, 0, 24) }} />
+    </AbsoluteFill>
+  );
+};
+
+/** honest labelling: this is a concept visualization with illustrative numbers */
+export const ConceptNote: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  if (!config.showConceptNote) return null;
+  const o = prog(frame, 20, 50) * 0.7;
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 150, opacity: o, background: "linear-gradient(0deg, rgba(0,0,0,0.7), transparent)" }} />
+      <div style={{ position: "absolute", left: 64, bottom: 46, opacity: o, color: config.brand.colors.text }}>
+        <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: 0.6, textTransform: "uppercase" }}>{config.conceptNoteEn}</div>
+      </div>
+      <div style={{ position: "absolute", right: 64, bottom: 44, opacity: o, color: config.brand.colors.text, direction: "rtl" }}>
+        <div style={{ fontFamily: arabic, fontSize: 15, opacity: 0.6 }}>{config.conceptNoteAr}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};

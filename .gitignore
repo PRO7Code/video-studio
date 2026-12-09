@@ -12,6 +12,7 @@
 *.wav
 !core/remotion/public/sfx/*.wav
 !projects/anan/thursday-reel/public/sfx/*.wav
+!projects/tasam/intelligence-layer/public/sfx/*.wav
 *.psd
 *.raw
 projects/**/media/
