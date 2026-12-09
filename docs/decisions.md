@@ -56,3 +56,5 @@ delivered video · 5 s test before full production · no unverified claims or in
   (sha256 verified), dark variant = colour swap only (ink↔paper, amber kept) per theme.dark — awaiting approval.
   Palette = Tawsam tokens (void #0B0C0F, paper #F3F3EF, amber #E2A21D as the only accent). Fonts: Readex Pro (display),
   IBM Plex Sans Arabic (text), IBM Plex Mono (OFL, bundled). 51.34° cut used on the concept badge.
+- Client asked for a light/white look → paper theme (brand.theme "light") is now the default; glows become normal-blended
+  tints (additive light disappears on white), particles fade toward paper, contact shadows added. Original H2 logo used as-is.

@@ -5,12 +5,12 @@ import { prog } from "../anim";
 import { mono, text } from "../fonts";
 
 /** vignette + animated film grain (seeded per frame, so it renders identically every time) */
-export const Finish: React.FC = () => {
+export const Finish: React.FC<{ light: boolean; background: string }> = ({ light, background }) => {
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,0.65) 100%)" }} />
-      <AbsoluteFill style={{ opacity: 0.07, mixBlendMode: "overlay" }}>
+      <AbsoluteFill style={{ background: light ? "radial-gradient(ellipse 80% 75% at 50% 48%, transparent 60%, rgba(20,22,26,0.10) 100%)" : "radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,0.65) 100%)" }} />
+      <AbsoluteFill style={{ opacity: light ? 0.05 : 0.07, mixBlendMode: light ? "multiply" : "overlay" }}>
         <svg width="100%" height="100%">
           <filter id="g">
             <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={2} seed={frame % 24} stitchTiles="stitch" />
@@ -19,7 +19,7 @@ export const Finish: React.FC = () => {
         </svg>
       </AbsoluteFill>
       {/* fade from black */}
-      <AbsoluteFill style={{ background: "#000", opacity: 1 - prog(frame, 0, 24) }} />
+      <AbsoluteFill style={{ background: light ? background : "#000", opacity: 1 - prog(frame, 0, 24) }} />
     </AbsoluteFill>
   );
 };
@@ -31,7 +31,7 @@ export const ConceptNote: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const o = prog(frame, 20, 50) * 0.7;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 150, opacity: o, background: "linear-gradient(0deg, rgba(0,0,0,0.7), transparent)" }} />
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 150, opacity: o, background: config.brand.theme === "light" ? `linear-gradient(0deg, ${config.brand.colors.background}, transparent)` : "linear-gradient(0deg, rgba(0,0,0,0.7), transparent)" }} />
       <div style={{ position: "absolute", left: 64, bottom: 46, opacity: o, color: config.brand.colors.text }}>
         <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: 0.6, textTransform: "uppercase" }}>{config.conceptNoteEn}</div>
       </div>

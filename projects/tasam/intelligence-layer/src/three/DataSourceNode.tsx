@@ -1,5 +1,6 @@
 import React from "react";
 import * as THREE from "three";
+import { useLook } from "./look";
 import { SourceShape } from "../config";
 import { GlassMaterial } from "./Glass";
 import { Glow } from "./Glow";
@@ -34,6 +35,7 @@ export const DataSourceNode: React.FC<{
   frame: number;
   seed: number;
 }> = ({ position, shape, color, appear, pulse, frame, seed }) => {
+  const look = useLook();
   if (appear <= 0) return null;
   const s = 0.6 + 0.4 * appear;
   const rot = frame * 0.008 + seed;
@@ -46,7 +48,7 @@ export const DataSourceNode: React.FC<{
       {/* edge highlight */}
       <lineSegments rotation={[rot * 0.7, rot, rot * 0.3]}>
         <edgesGeometry args={[shapeGeometry(shape), 20]} />
-        <lineBasicMaterial color={color} transparent opacity={0.35 * appear} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <lineBasicMaterial color={color} transparent opacity={(look.light ? 0.55 : 0.35) * appear} blending={look.blending} depthWrite={false} toneMapped={false} />
       </lineSegments>
       <mesh>
         <sphereGeometry args={[0.12, 24, 24]} />

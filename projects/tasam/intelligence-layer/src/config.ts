@@ -22,6 +22,8 @@ export type Output =
 
 export type FilmConfig = {
   brand: {
+    /** "light" = paper set (white/off-white), "dark" = void set */
+    theme: "light" | "dark";
     /** wordmark shown on the end card when no logo is given */
     name: string;
     /** name of the glass layer (shown on the layer) */
@@ -52,19 +54,20 @@ export type FilmConfig = {
 
 export const tasamConfig: FilmConfig = {
   brand: {
+    theme: "light",
     name: "TAWSAM",
     layerName: "TAWSAM Intelligence Layer",
     taglineAr: "طبقة الذكاء فوق أعمالك.",
-    // Approved H2 logo (PRO7Code/Tawsam-edu/assets/brand), dark-background variant: colours swapped only.
-    logo: "brand/tawsam-h2-on-void.svg",
-    // TAWSAM Motion & Spatial Design System tokens (Tawsam-edu/tokens/tokens.css, theme.dark):
-    // void #0B0C0F · paper #F3F3EF · quiet #9AA0A9 · amber #E2A21D (the only accent = the decision point)
+    // Approved H2 logo, unchanged (PRO7Code/Tawsam-edu/assets/brand/tawsam-h2.svg): ink on paper.
+    logo: "brand/tawsam-h2.svg",
+    // TAWSAM tokens, paper theme (Tawsam-edu/tokens/tokens.css · theme.paper):
+    // paper #F3F3EF · ink #14161A · slab #2A2E35 · muted #5C616A · amber #E2A21D (the single accent)
     colors: {
-      background: "#0B0C0F",
-      raw: "#AEB6C2",
-      primary: "#F3F3EF",
+      background: "#F3F3EF",
+      raw: "#5C616A",
+      primary: "#14161A",
       insight: "#E2A21D",
-      text: "#F3F3EF",
+      text: "#14161A",
     },
   },
   sources: [

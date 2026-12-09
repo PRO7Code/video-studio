@@ -15,7 +15,7 @@ export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const sweep = prog(frame, T.endTitle + 6, T.endTitle + 50) * 160 - 30;
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 45% 35% at 50% 52%, ${c.background}cc 0%, transparent 70%)`, opacity: a }} />
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 45% 35% at 50% 40%, ${c.background}${config.brand.theme === "light" ? "ee" : "cc"} 0%, transparent 70%)`, opacity: a }} />
       <div style={{ position: "relative", textAlign: "center", marginTop: -170 }}>
         {config.brand.logo ? (
           <Img src={staticFile(config.brand.logo)} style={{ height: 230, opacity: a, transform: `scale(${0.96 + 0.04 * a})`, filter: `blur(${(1 - a) * 10}px)` }} />
@@ -32,7 +32,7 @@ export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
               opacity: a,
-              filter: `blur(${(1 - a) * 12}px) drop-shadow(0 0 30px ${c.primary}33)`,
+              filter: `blur(${(1 - a) * 12}px) drop-shadow(0 0 30px ${config.brand.theme === "light" ? "rgba(255,255,255,0.9)" : c.primary + "33"})`,
               transform: `translateY(${(1 - a) * 18}px)`,
             }}
           >

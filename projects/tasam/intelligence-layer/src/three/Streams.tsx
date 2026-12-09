@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useLook } from "./look";
 import { glowTexture } from "./glow";
 import { rand } from "../anim";
 
@@ -19,6 +20,7 @@ export const LightPath: React.FC<{ curve: THREE.Curve<THREE.Vector3>; color: str
   progress,
   opacity,
 }) => {
+  const look = useLook();
   const [core, halo] = useMemo(
     () => [new THREE.TubeGeometry(curve, 160, 0.011, 6, false), new THREE.TubeGeometry(curve, 160, 0.055, 8, false)],
     [curve],
@@ -30,10 +32,10 @@ export const LightPath: React.FC<{ curve: THREE.Curve<THREE.Vector3>; color: str
   return (
     <>
       <mesh geometry={core} renderOrder={5}>
-        <meshBasicMaterial color={color} transparent opacity={0.75 * opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color={color} transparent opacity={0.75 * opacity} blending={look.blending} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh geometry={halo} renderOrder={5}>
-        <meshBasicMaterial color={color} transparent opacity={0.07 * opacity} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color={color} transparent opacity={(look.light ? 0.05 : 0.07) * opacity} blending={look.blending} depthWrite={false} toneMapped={false} />
       </mesh>
     </>
   );
@@ -55,6 +57,8 @@ export const ParticleFlow: React.FC<{
   intensity?: number;
   seed?: number;
 }> = ({ curves, perCurve, frame, start, end, travel, color, size, intensity = 1, seed = 0 }) => {
+  const look = useLook();
+  const bgCol = useMemo(() => new THREE.Color(look.bg), [look.bg]);
   const samples = useMemo(() => curves.map((c) => c.getSpacedPoints(240)), [curves]);
   const n = curves.length * perCurve;
   const geom = useMemo(() => {
@@ -90,7 +94,11 @@ export const ParticleFlow: React.FC<{
       const jx = (rand(i + 11.1 + seed) - 0.5) * 0.08, jy = (rand(i + 23.7 + seed) - 0.5) * 0.08;
       pos.setXYZ(i, tmp.x + jx, tmp.y + jy, tmp.z);
       const b = Math.max(0, a) * (0.55 + 0.45 * rand(i + 41 + seed));
-      col.setXYZ(i, base.r * b, base.g * b, base.b * b);
+      if (look.light) {
+        // normal blending on paper: fade toward the background colour instead of toward black
+        const k = Math.min(1, b * 1.6);
+        col.setXYZ(i, bgCol.r + (base.r - bgCol.r) * k, bgCol.g + (base.g - bgCol.g) * k, bgCol.b + (base.b - bgCol.b) * k);
+      } else col.setXYZ(i, base.r * b, base.g * b, base.b * b);
     }
   }
   pos.needsUpdate = true;
@@ -104,7 +112,7 @@ export const ParticleFlow: React.FC<{
         sizeAttenuation
         vertexColors
         transparent
-        blending={THREE.AdditiveBlending}
+        blending={look.blending}
         depthWrite={false}
         toneMapped={false}
       />

@@ -12,7 +12,8 @@ A cinematic 3D scene built with **Remotion + Three.js + React Three Fiber** (`@r
 
 ## TAWSAM identity
 - Logo: `public/brand/tawsam-h2.svg` is the original, copied unchanged from `PRO7Code/Tawsam-edu`. `tawsam-h2-on-void.svg` is the same file with colours swapped for the dark background (awaiting approval).
-- Colours: Tawsam tokens (void #0B0C0F · paper #F3F3EF · amber #E2A21D as the single accent).
+- Colours: Tawsam tokens. The film uses the paper theme (paper #F3F3EF · ink #14161A · amber #E2A21D as the single accent), at the client's request for a light look. The void theme stays available.
+- On paper, the logo appears as-is (`tawsam-h2.svg`). The dark variant is only needed for the void theme.
 - Fonts: Readex Pro (display) · IBM Plex Sans Arabic (text) · IBM Plex Mono.
 
 ## Commands
@@ -30,6 +31,7 @@ Everything lives in one `FilmConfig` object (`src/config.ts`), or in a JSON file
 ```bash
 npx remotion render IntelligenceScene-Example out/client.mp4 --props=configs/example-client.json --gl=swangle
 ```
+- `brand.theme`: `"light"` (paper, the default for TAWSAM) or `"dark"` (void). On paper, glows switch from additive light to soft tints, and contact shadows are added.
 - `brand.name / layerName / taglineAr`: the copy.
 - `brand.logo`: a path under `public/` (e.g. `brand/logo.svg`). It replaces the wordmark on the end card.
 - `brand.colors`: background · raw (raw data, cool) · primary (glass edges) · insight (refined insight, warm) · text.

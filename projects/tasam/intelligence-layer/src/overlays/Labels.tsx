@@ -37,8 +37,8 @@ export const SourceLabels: React.FC<{ config: FilmConfig }> = ({ config }) => {
               whiteSpace: "nowrap",
             }}
           >
-            <div style={{ fontFamily: arabic, fontWeight: 400, fontSize: 26, direction: "rtl", textShadow: "0 0 18px rgba(0,0,0,0.9)" }}>{s.labelAr}</div>
-            <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: 0.55, marginTop: 2, textTransform: "uppercase" }}>{s.labelEn}</div>
+            <div style={{ fontFamily: arabic, fontWeight: 400, fontSize: 26, direction: "rtl", textShadow: config.brand.theme === "light" ? "0 0 14px rgba(243,243,239,0.95)" : "0 0 18px rgba(0,0,0,0.9)" }}>{s.labelAr}</div>
+            <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: config.brand.theme === "light" ? 0.6 : 0.55, marginTop: 2, textTransform: "uppercase" }}>{s.labelEn}</div>
           </div>
         );
       })}

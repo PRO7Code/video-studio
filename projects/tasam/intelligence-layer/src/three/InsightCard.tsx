@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useLook } from "./look";
 import { RoundedBox } from "@react-three/drei";
 import { PanelGlassMaterial } from "./Glass";
 import { Glow } from "./Glow";
@@ -9,6 +10,7 @@ type V3 = [number, number, number];
 
 /** glass card that always faces the camera (content is drawn by the HTML overlay, projected onto it) */
 export const InsightCard: React.FC<{ position: V3; camPos: V3; appear: number; color: string }> = ({ position, camPos, appear, color }) => {
+  const look = useLook();
   const rot = useMemo(() => {
     const m = new THREE.Matrix4().lookAt(new THREE.Vector3(...camPos), new THREE.Vector3(...position), new THREE.Vector3(0, 1, 0));
     return new THREE.Euler().setFromRotationMatrix(m);
@@ -27,7 +29,7 @@ export const InsightCard: React.FC<{ position: V3; camPos: V3; appear: number; c
       </RoundedBox>
       {/* @ts-expect-error three line element (not svg) */}
       <line geometry={frameGeom}>
-        <lineBasicMaterial color={color} transparent opacity={0.55 * appear} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <lineBasicMaterial color={color} transparent opacity={0.55 * appear} blending={look.blending} depthWrite={false} toneMapped={false} />
       </line>
       <Glow position={[0, 0, -0.1]} color={color} size={2.6} opacity={0.12 * appear} />
     </group>

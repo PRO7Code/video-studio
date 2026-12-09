@@ -1,5 +1,6 @@
 {
   "brand": {
+    "theme": "dark",
     "name": "Northwind",
     "layerName": "Northwind Insight Layer",
     "taglineAr": "قرارات أوضح من بياناتك.",

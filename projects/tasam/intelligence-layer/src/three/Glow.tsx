@@ -1,5 +1,5 @@
 import React from "react";
-import * as THREE from "three";
+import { useLook } from "./look";
 import { glowTexture } from "./glow";
 
 /** additive camera-facing halo */
@@ -8,16 +8,19 @@ export const Glow: React.FC<{ position?: [number, number, number]; color: string
   color,
   size,
   opacity,
-}) => (
+}) => {
+  const look = useLook();
+  return (
   <sprite position={position} scale={[size, size, 1]} renderOrder={10}>
     <spriteMaterial
       map={glowTexture()}
       color={color}
       transparent
-      opacity={opacity}
-      blending={THREE.AdditiveBlending}
+      opacity={opacity * look.glowK}
+      blending={look.blending}
       depthWrite={false}
       toneMapped={false}
     />
   </sprite>
-);
+  );
+};

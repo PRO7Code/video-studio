@@ -13,6 +13,7 @@ import { LightPath, ParticleFlow, makeArc } from "./Streams";
 import { Core } from "./Core";
 import { Layer } from "./Layer";
 import { InsightCard } from "./InsightCard";
+import { LookContext, lookFor } from "./look";
 
 /** drives the R3F default camera from the shared deterministic path */
 const CameraRig: React.FC = () => {
@@ -25,6 +26,7 @@ const CameraRig: React.FC = () => {
 export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
   const c = config.brand.colors;
+  const light = config.brand.theme === "light";
   const n = config.sources.length;
   const positions = useMemo(() => config.sources.map((_, i) => sourcePosition(i, n)), [config.sources, n]);
   const inbound = useMemo(() => positions.map((p) => makeArc(p, CORE_TOP, 1.6)), [positions]);
@@ -52,7 +54,7 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
   );
 
   const cam = cameraAt(frame);
-  const dim = 1 - 0.7 * prog(frame, T.endStart, T.endStart + 30);
+  const dim = 1 - (light ? 0.55 : 0.7) * prog(frame, T.endStart, T.endStart + 30);
   const cardsOut = 1 - prog(frame, T.endStart, T.endStart + 22);
   const coreAppear = prog(frame, 0, 40, easeOut);
   const charge = prog(frame, T.coreCharge, T.layerForm + 10);
@@ -64,10 +66,11 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const scan = prog(frame, T.scan, T.scan + 30);
   const flash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 12) ** 2;
 
+  const look = useMemo(() => lookFor(light, c.background), [light, c.background]);
   return (
-    <>
+    <LookContext.Provider value={look}>
       <CameraRig />
-      <Stage background={c.background} primary={c.primary} raw={c.raw} dim={dim} />
+      <Stage background={c.background} primary={c.primary} raw={c.raw} insight={c.insight} dim={dim} light={light} />
 
       {config.sources.map((s, i) => {
         const a = T.sourcesIn + i * T.sourceStagger;
@@ -85,7 +88,7 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
       ))}
       <ParticleFlow curves={inbound} perCurve={46} frame={frame} start={T.flowStart} end={T.flowEnd} travel={58} color={c.raw} size={0.2} intensity={dim} />
 
-      <Core frame={frame} appear={coreAppear} charge={charge} pulse={coreFlash} raw={c.raw} primary={c.primary} />
+      <Core frame={frame} appear={coreAppear} charge={charge} pulse={coreFlash} raw={light ? c.insight : c.raw} primary={c.primary} />
 
       <ParticleFlow curves={feed} perCurve={22} frame={frame} start={T.layerForm + 6} end={T.endStart + 20} travel={34} color={c.primary} size={0.16} intensity={dim} seed={50} />
 
@@ -99,6 +102,6 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
       {cardPos.map((p, i) => (
         <InsightCard key={i} position={p} camPos={cam.pos} appear={clamp01(prog(frame, T.cardsIn + i * T.cardStagger, T.cardsIn + i * T.cardStagger + 22, easeOut)) * cardsOut} color={c.insight} />
       ))}
-    </>
+    </LookContext.Provider>
   );
 };

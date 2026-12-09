@@ -26,7 +26,7 @@ export const IntelligenceFilm: React.FC<FilmConfig> = (config) => {
       <LayerTitle config={config} />
       <InsightCards config={config} />
       <EndCard config={config} />
-      <Finish />
+      <Finish light={config.brand.theme === "light"} background={config.brand.colors.background} />
       <ConceptNote config={config} />
       <Sound config={config} />
     </AbsoluteFill>

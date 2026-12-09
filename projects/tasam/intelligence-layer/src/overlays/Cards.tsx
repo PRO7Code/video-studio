@@ -81,7 +81,7 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
         </svg>
         <div>
           <div style={{ fontFamily: text, fontSize: 21, fontWeight: 500, color: c.text, opacity: prog(t, 10, 26) }}>{o.actionAr}</div>
-          <div style={{ fontFamily: text, fontSize: 17, color: c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
+          <div style={{ fontFamily: text, fontSize: 17, color: c.text === "#14161A" ? "#8A5A00" : c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
         </div>
       </div>
       <div style={{ marginTop: 26, height: 3, borderRadius: 2, background: `${c.text}18`, overflow: "hidden", direction: "ltr" }}>
@@ -99,6 +99,7 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const c = config.brand.colors;
+  const light = config.brand.theme === "light";
   const n = config.outputs.length;
   const dim = 1 - prog(frame, T.endStart, T.endStart + 22);
   return (
@@ -127,9 +128,9 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
               padding: "20px 28px",
               direction: "rtl",
               borderRadius: 10,
-              background: "linear-gradient(160deg, rgba(255,255,255,0.07), rgba(8,14,26,0.42))",
+              background: light ? "linear-gradient(160deg, rgba(255,255,255,0.82), rgba(255,255,255,0.55))" : "linear-gradient(160deg, rgba(255,255,255,0.07), rgba(8,14,26,0.42))",
               backdropFilter: "blur(14px) saturate(1.2)",
-              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14)",
+              boxShadow: light ? "0 18px 40px rgba(20,22,26,0.12), inset 0 1px 0 rgba(255,255,255,0.9)" : "inset 0 1px 0 rgba(255,255,255,0.14)",
               filter: `blur(${interpolate(appear, [0, 1], [8, 0])}px)`,
             }}
           >

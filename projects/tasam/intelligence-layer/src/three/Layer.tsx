@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useLook } from "./look";
 import { RoundedBox } from "@react-three/drei";
 import { PanelGlassMaterial } from "./Glass";
 import { Glow } from "./Glow";
@@ -18,6 +19,7 @@ export const Layer: React.FC<{ form: number; edge: number; grid: number; scan: n
   primary,
   insight,
 }) => {
+  const look = useLook();
   const { w, d, h } = LAYER_SIZE;
   const perimeter = useMemo(() => {
     const y = h / 2 + 0.004, x = w / 2 - 0.05, z = d / 2 - 0.05;
@@ -51,17 +53,17 @@ export const Layer: React.FC<{ form: number; edge: number; grid: number; scan: n
           <PanelGlassMaterial />
         </RoundedBox>
         <lineSegments geometry={gridGeom}>
-          <lineBasicMaterial color={primary} transparent opacity={0.16 * grid} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          <lineBasicMaterial color={primary} transparent opacity={(look.light ? 0.22 : 0.16) * grid} blending={look.blending} depthWrite={false} toneMapped={false} />
         </lineSegments>
         {scan > 0 && scan < 1 && (
           <mesh position={[0, h / 2 + 0.01, scanZ]} rotation-x={-Math.PI / 2}>
             <planeGeometry args={[w - 0.2, 0.08]} />
-            <meshBasicMaterial color={insight} transparent opacity={0.85 * Math.sin(scan * Math.PI)} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial color={insight} transparent opacity={0.85 * Math.sin(scan * Math.PI)} blending={look.blending} depthWrite={false} toneMapped={false} />
           </mesh>
         )}
       </group>
       <mesh geometry={perimeter} renderOrder={6}>
-        <meshBasicMaterial color={primary} transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color={primary} transparent opacity={look.light ? 0.6 : 0.9} blending={look.blending} depthWrite={false} toneMapped={false} />
       </mesh>
       <Glow position={[0, -0.25, 0]} color={primary} size={7 * form} opacity={0.12 + flash * 0.5} />
       <Glow position={[0, 0.1, 0]} color="#ffffff" size={4 + flash * 8} opacity={flash * 0.55} />
