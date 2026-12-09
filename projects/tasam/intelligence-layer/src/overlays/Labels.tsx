@@ -1,8 +1,8 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig } from "../config";
-import { T } from "../timing";
-import { project } from "../camera";
+import { useTiming } from "../timing";
+import { project, useCameraKeys } from "../camera";
 import { sourcePosition } from "../layout";
 import { prog, easeOut } from "../anim";
 import { arabic, mono } from "../fonts";
@@ -10,9 +10,11 @@ import { arabic, mono } from "../fonts";
 /** source names, locked to their 3D objects via the shared camera projection */
 export const SourceLabels: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
+  const T = useTiming();
+  const camKeys = useCameraKeys();
   const { width, height } = useVideoConfig();
   const n = config.sources.length;
-  const out = 1 - prog(frame, T.layerForm, T.layerForm + 22);
+  const out = 1 - prog(frame, T.labelsOut, T.labelsOut + 22);
   if (out <= 0) return null;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
@@ -20,7 +22,7 @@ export const SourceLabels: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const p = sourcePosition(i, n);
         const a = T.sourcesIn + i * T.sourceStagger + 10;
         const o = prog(frame, a, a + 20, easeOut) * out;
-        const pr = project([p[0], p[1] - 0.95, p[2]], frame, width, height);
+        const pr = project([p[0], p[1] - 0.95, p[2]], frame, width, height, camKeys);
         if (!pr.visible || o <= 0) return null;
         const k = Math.max(0.7, Math.min(1.25, pr.scale / 75));
         return (

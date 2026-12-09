@@ -6,7 +6,7 @@ import * as THREE from "three";
  * which keeps HTML typography locked to 3D objects.
  */
 type V3 = [number, number, number];
-type Key = { f: number; pos: V3; target: V3; fov: number };
+export type Key = { f: number; pos: V3; target: V3; fov: number };
 
 export const CAMERA_KEYS: Key[] = [
   { f: 0, pos: [0.0, 1.5, 19.5], target: [0, 0.5, 0], fov: 30 },
@@ -40,10 +40,10 @@ const hermite = (keys: Key[], f: number, pick: (k: Key) => number[]) => {
 
 export type CamState = { pos: V3; target: V3; fov: number };
 
-export const cameraAt = (frame: number): CamState => ({
-  pos: hermite(CAMERA_KEYS, frame, (k) => k.pos) as V3,
-  target: hermite(CAMERA_KEYS, frame, (k) => k.target) as V3,
-  fov: hermite(CAMERA_KEYS, frame, (k) => [k.fov])[0],
+export const cameraAt = (frame: number, keys: Key[] = CAMERA_KEYS): CamState => ({
+  pos: hermite(keys, frame, (k) => k.pos) as V3,
+  target: hermite(keys, frame, (k) => k.target) as V3,
+  fov: hermite(keys, frame, (k) => [k.fov])[0],
 });
 
 const scratch = new THREE.PerspectiveCamera();
@@ -61,11 +61,16 @@ export const applyCamera = (cam: THREE.PerspectiveCamera, s: CamState, aspect: n
 };
 
 /** project a world point to pixel coordinates; `scale` = pixels per world unit at that depth */
-export const project = (p: V3, frame: number, w: number, h: number) => {
-  const s = cameraAt(frame);
+export const project = (p: V3, frame: number, w: number, h: number, keys: Key[] = CAMERA_KEYS) => {
+  const s = cameraAt(frame, keys);
   applyCamera(scratch, s, w / h);
   v.set(...p).project(scratch);
   const dist = Math.hypot(p[0] - s.pos[0], p[1] - s.pos[1], p[2] - s.pos[2]);
   const scale = h / (2 * dist * Math.tan(((s.fov * Math.PI) / 180) / 2));
   return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, scale, visible: v.z < 1 };
 };
+
+/** the active camera path (teaser by default; the explainer provides its own) */
+import { createContext, useContext } from "react";
+export const CameraContext = createContext<Key[]>(CAMERA_KEYS);
+export const useCameraKeys = () => useContext(CameraContext);

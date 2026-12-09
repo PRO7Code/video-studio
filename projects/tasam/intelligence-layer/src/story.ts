@@ -1,0 +1,103 @@
+import { Timing } from "./timing";
+import type { Key } from "./camera";
+
+/**
+ * Explainer ("how TAWSAM works") — content model. Every event, figure and pattern here is ILLUSTRATIVE
+ * (example data) and is labelled as such on screen.
+ */
+export type EventKind = "competitor" | "trend" | "campaign" | "pastCampaign";
+export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
+export type Chapter = { num: string; titleAr: string; bodyAr: string; from: number; to: number };
+export type Story = {
+  chapters: Chapter[];
+  events: StoryEvent[]; // chronological (earliest first); drawn right → left (RTL)
+  clusters: string[]; // knowledge-base categories
+  pattern: { from: number; to: number; textAr: string }; // cluster indices + finding
+  kindLabelAr: Record<EventKind, string>;
+};
+
+export const EXPLAINER_DURATION = 1380; // 46 s
+
+export type ExplainerTiming = Timing & {
+  timelineIn: number;
+  eventStagger: number;
+  graphStart: number;
+  graphFull: number;
+  patternStart: number;
+  patternCallout: number;
+};
+
+export const E: ExplainerTiming = {
+  duration: EXPLAINER_DURATION,
+  sourcesIn: 20,
+  sourceStagger: 8,
+  labelsOut: 330,
+  pathsDraw: 110,
+  pathsFade: 0.9,
+  flowStart: 124,
+  flowEnd: 600,
+  timelineIn: 345,
+  eventStagger: 26,
+  graphStart: 585,
+  graphFull: 830,
+  coreCharge: 600,
+  layerForm: 905,
+  layerImpact: 915,
+  layerTitle: 930,
+  scan: 940,
+  patternStart: 965,
+  patternCallout: 985,
+  refineStart: 1060,
+  cardsIn: 1068,
+  cardStagger: 14,
+  endStart: 1240,
+  endTitle: 1254,
+  endTagline: 1268,
+};
+
+/** one continuous camera move through the whole story */
+export const EXPLAINER_CAMERA: Key[] = [
+  { f: 0, pos: [0.0, 1.5, 19.5], target: [0, 0.5, 0], fov: 30 },
+  { f: 170, pos: [3.4, 2.4, 15.4], target: [0, 0.6, 0], fov: 30 },
+  { f: 330, pos: [0.9, 2.9, 16.0], target: [0, 0.0, 1.9], fov: 30 },
+  { f: 470, pos: [-0.9, 2.5, 14.6], target: [0, -0.1, 2.2], fov: 30 },
+  { f: 580, pos: [-2.4, 3.6, 12.0], target: [0, 0.6, 0.8], fov: 30 },
+  { f: 720, pos: [-4.6, 3.4, 9.6], target: [0, 1.0, 0], fov: 30 },
+  { f: 850, pos: [3.6, 3.6, 10.4], target: [0, 1.1, 0], fov: 30 },
+  { f: 960, pos: [3.0, 4.8, 13.4], target: [0, 1.6, 0], fov: 30 },
+  { f: 1080, pos: [1.5, 5.6, 12.8], target: [0, 2.7, 0], fov: 30 },
+  { f: 1230, pos: [1.0, 5.4, 12.9], target: [0, 2.9, 0], fov: 30 },
+  { f: 1380, pos: [0.0, 6.2, 17.5], target: [0, 4.6, 0], fov: 30 },
+];
+
+export const tawsamStory: Story = {
+  chapters: [
+    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك، حملاتك، والترندات… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
+    { num: "02", titleAr: "رصد مستمر", bodyAr: "توسام يرصد تحركات المنافسين وحملاتهم الحالية والسابقة واتجاهات الترند — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يحفظ كل إشارة ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
+    { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
+    { num: "05", titleAr: "توصيات وقرارات", bodyAr: "قرارات واضحة ومبرّرة، في الوقت المناسب… قبل منافسيك.", from: 1070, to: 1228 },
+  ],
+  events: [
+    { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },
+    { dateAr: "١٢ نوفمبر", titleAr: "المنافس أ يطلق خصم ٣٠٪", kind: "competitor" },
+    { dateAr: "٢٠ نوفمبر", titleAr: "صعود البحث عن «هدايا الشتاء»", kind: "trend" },
+    { dateAr: "٢٨ نوفمبر", titleAr: "المنافس ب يضيف منتجًا جديدًا", kind: "competitor" },
+    { dateAr: "٣ ديسمبر", titleAr: "حملتك الحالية «الجمعة البيضاء»", kind: "campaign" },
+  ],
+  clusters: ["المنافسون", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات"],
+  pattern: { from: 0, to: 4, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
+  kindLabelAr: { competitor: "منافس", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+};
+
+/** layout of the explainer-only objects */
+type V3 = [number, number, number];
+export const RAIL = { y: -0.75, z: 3.0, x0: 3.7, x1: -3.7 }; // RTL: earliest event on the right
+export const eventPosition = (i: number, n: number): V3 => {
+  const u = n === 1 ? 0.5 : i / (n - 1);
+  return [RAIL.x0 + (RAIL.x1 - RAIL.x0) * u, RAIL.y, RAIL.z];
+};
+export const clusterCenter = (i: number, n: number): V3 => {
+  const a = Math.PI * 0.5 + (i / n) * Math.PI * 2 + 0.35;
+  return [Math.cos(a) * 3.0, 1.15 + Math.sin(i * 2.3) * 0.32, Math.sin(a) * 1.55];
+};

@@ -129,3 +129,10 @@ export const tasamDarkConfig: FilmConfig = {
     colors: { background: "#0B0C0F", raw: "#AEB6C2", primary: "#F3F3EF", insight: "#E2A21D", text: "#F3F3EF" },
   },
 };
+
+/** explainer outputs: the decision follows from the detected pattern (all values illustrative) */
+export const explainerOutputs: Output[] = [
+  { ...(tasamConfig.outputs[0] as Extract<Output, { kind: "kpi" }>), captionAr: "نمو المبيعات المتوقع" },
+  tasamConfig.outputs[1],
+  { kind: "decision", titleAr: "قرار مقترح", titleEn: "Decision", actionAr: "أطلق عرضك المضاد يوم ٨ ديسمبر", detailAr: "قبل ٤ أيام من حملة المنافس المتوقعة", status: "concept" },
+];

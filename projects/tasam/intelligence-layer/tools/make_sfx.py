@@ -1,6 +1,6 @@
 """Original procedural sound design for the TaSam intelligence scene (numpy only, no samples, no paid services).
 Usage: python3 tools/make_sfx.py public/sfx
-Writes: bed, chime1-6, riser, data, swell, impact, scan, tick, endhit  (44.1 kHz stereo WAV)"""
+Writes: bed, bed-long, chime1-6, riser, data, swell, impact, scan, tick, endhit  (44.1 kHz stereo WAV)"""
 import numpy as np, wave, sys, os
 
 SR = 44100
@@ -65,6 +65,27 @@ bed = onepole_lp(bed, np.interp(tt, [0, 6, 10.3, 12], [700, 2400, 3200, 1800]))
 st = np.stack([bed * (1 + 0.08 * np.sin(2 * np.pi * .07 * tt)), bed * (1 - 0.08 * np.sin(2 * np.pi * .07 * tt))], 1)
 fade = np.minimum(1, tt / 1.2)[:, None] * np.minimum(1, (D - tt) / 0.6)[:, None]
 save("bed", st * fade, peak=0.7)
+
+# ── bed-long: 46 s version for the explainer, swelling on each chapter ──
+D = 46.0; tt = t(D)
+def note2(f, det=0.0):
+    ph = 2 * np.pi * f * tt
+    return sum(np.sin(ph * k * (1 + det * k)) / k ** 1.6 for k in range(1, 7))
+sub = np.sin(2 * np.pi * 36.71 * tt) * 0.9 + np.sin(2 * np.pi * 55.0 * tt) * 0.35
+chords = [[146.83, 220.0, 329.63, 349.23, 440.0], [130.81, 196.0, 293.66, 329.63, 392.0], [116.54, 174.61, 293.66, 349.23, 466.16], [146.83, 220.0, 293.66, 369.99, 440.0]]
+bounds = [0, 11.5, 19.5, 30.2, 46]
+pad = np.zeros_like(tt)
+for ci in range(4):
+    w = np.clip((tt - bounds[ci] + 1.5) / 3.0, 0, 1) * np.clip((bounds[ci + 1] + 1.5 - tt) / 3.0, 0, 1)
+    pad += w * sum(note2(f, 0.0007 * (i % 2 * 2 - 1)) * a for i, (f, a) in enumerate(zip(chords[ci], [.5, .45, .35, .22, .18])))
+lfo = 0.8 + 0.2 * np.sin(2 * np.pi * 0.09 * tt)
+energy = np.interp(tt, [0, 1.5, 11, 11.5, 19, 19.5, 29.5, 30.5, 31.5, 35.5, 41.3, 41.8, 44, 46], [0, .35, .5, .6, .62, .7, .9, 1.0, .65, .7, .62, 1.0, .75, .55])
+air = onepole_lp(rng.standard_normal(len(tt)), 900.0) * 0.6
+bed = (sub * 0.9 * np.interp(tt, [0, 3, 46], [.3, .8, 1]) + pad * 0.28 * lfo + air * 0.25) * energy
+bed = onepole_lp(bed, np.interp(tt, [0, 11, 20, 30.5, 41.8, 46], [700, 1400, 2000, 2800, 3200, 1800]))
+st = np.stack([bed * (1 + 0.08 * np.sin(2 * np.pi * .07 * tt)), bed * (1 - 0.08 * np.sin(2 * np.pi * .07 * tt))], 1)
+fade = np.minimum(1, tt / 1.5)[:, None] * np.minimum(1, (D - tt) / 0.8)[:, None]
+save("bed-long", st * fade, peak=0.7)
 
 # ── glass chimes (inharmonic partials), one per data source, pentatonic ──
 for i, f0 in enumerate([880.0, 987.77, 1174.66, 1318.51, 1479.98, 1760.0]):

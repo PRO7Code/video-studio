@@ -1,13 +1,14 @@
 import React from "react";
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
 import { FilmConfig } from "../config";
-import { T } from "../timing";
+import { useTiming } from "../timing";
 import { prog, easeOut } from "../anim";
 import { arabic, latin } from "../fonts";
 
 /** closing title: wordmark (or client logo) + Arabic tagline, with a slow light sweep across the wordmark */
 export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
+  const T = useTiming();
   const c = config.brand.colors;
   const a = prog(frame, T.endTitle, T.endTitle + 28, easeOut);
   const b = prog(frame, T.endTagline, T.endTagline + 26, easeOut);

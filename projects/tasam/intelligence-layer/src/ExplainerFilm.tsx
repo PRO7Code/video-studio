@@ -1,0 +1,78 @@
+import React from "react";
+import { AbsoluteFill, useVideoConfig } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import "./fonts";
+import { FilmConfig } from "./config";
+import { E, EXPLAINER_CAMERA, Story, tawsamStory } from "./story";
+import { TimingContext } from "./timing";
+import { CameraContext } from "./camera";
+import { Scene3D } from "./three/Scene3D";
+import { EventTimeline } from "./three/EventTimeline";
+import { KnowledgeGraph } from "./three/KnowledgeGraph";
+import { SourceLabels } from "./overlays/Labels";
+import { LayerTitle } from "./overlays/LayerTitle";
+import { InsightCards } from "./overlays/Cards";
+import { EndCard } from "./overlays/EndCard";
+import { ConceptNote, Finish } from "./overlays/Finish";
+import { Captions } from "./overlays/Captions";
+import { EventLabels, GraphLabels } from "./overlays/StoryLabels";
+import { Cue, Sound } from "./Sound";
+
+export type ExplainerProps = FilmConfig & { story: Story };
+
+/** extra sound cues for the explainer chapters (timeline events, graph build, pattern found) */
+const storyCues = (story: Story): Cue[] => [
+  ...story.events.map((_, i) => ({ at: E.timelineIn + i * E.eventStagger + 2, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
+  { at: E.graphStart, file: "data", volume: 0.1, frames: 195 },
+  { at: E.graphStart + 120, file: "data", volume: 0.08, frames: 120 },
+  { at: E.patternStart, file: "scan", volume: 0.24, frames: 33 },
+  { at: E.patternCallout, file: "tick", volume: 0.3, frames: 15 },
+  { at: E.patternCallout + 4, file: "chime6", volume: 0.12, frames: 60 },
+];
+
+/**
+ * "How TAWSAM works" — one continuous 46 s shot:
+ * scattered signals → continuous monitoring (dated events) → knowledge base → analysis (pattern) →
+ * recommendations & decisions → TAWSAM. Reuses every scene-01 component through Timing/Camera contexts.
+ */
+export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
+  const { story, ...config } = props;
+  const { width, height } = useVideoConfig();
+  const c = config.brand.colors;
+  const cues = storyCues(story);
+  return (
+    <TimingContext.Provider value={E}>
+      <CameraContext.Provider value={EXPLAINER_CAMERA}>
+        <AbsoluteFill style={{ backgroundColor: c.background }}>
+          <ThreeCanvas width={width} height={height} dpr={1} gl={{ antialias: true, powerPreference: "high-performance" }}>
+            <TimingContext.Provider value={E}>
+              <CameraContext.Provider value={EXPLAINER_CAMERA}>
+                <Scene3D
+                  config={config}
+                  renderExtras={(dim) => (
+                    <>
+                      <EventTimeline story={story} ink={c.primary} accent={c.insight} raw={c.raw} dim={dim} />
+                      <KnowledgeGraph story={story} ink={c.primary} raw={c.raw} accent={c.insight} dim={dim} />
+                    </>
+                  )}
+                />
+              </CameraContext.Provider>
+            </TimingContext.Provider>
+          </ThreeCanvas>
+          <SourceLabels config={config} />
+          <EventLabels config={config} story={story} />
+          <GraphLabels config={config} story={story} />
+          <LayerTitle config={config} />
+          <InsightCards config={config} />
+          <Captions config={config} story={story} />
+          <EndCard config={config} />
+          <Finish light={config.brand.theme === "light"} background={c.background} />
+          <ConceptNote config={config} />
+          <Sound config={config} extra={cues} bed="bed-long" />
+        </AbsoluteFill>
+      </CameraContext.Provider>
+    </TimingContext.Provider>
+  );
+};
+
+export { tawsamStory };

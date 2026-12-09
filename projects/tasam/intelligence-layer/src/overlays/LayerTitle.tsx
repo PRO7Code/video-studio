@@ -1,8 +1,8 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig } from "../config";
-import { T } from "../timing";
-import { project } from "../camera";
+import { useTiming } from "../timing";
+import { project, useCameraKeys } from "../camera";
 import { LAYER_SIZE, LAYER_Y } from "../layout";
 import { prog, easeOut } from "../anim";
 import { latin, mono } from "../fonts";
@@ -10,12 +10,14 @@ import { latin, mono } from "../fonts";
 /** the layer's name, set on its front edge; letters resolve from wide tracking + blur */
 export const LayerTitle: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
+  const T = useTiming();
+  const camKeys = useCameraKeys();
   const { width, height } = useVideoConfig();
   const inP = prog(frame, T.layerTitle, T.layerTitle + 30, easeOut);
   const outP = prog(frame, T.endStart - 4, T.endStart + 14);
   const o = inP * (1 - outP);
   if (o <= 0) return null;
-  const pr = project([0, LAYER_Y + 0.02, LAYER_SIZE.d / 2 + 0.05], frame, width, height);
+  const pr = project([0, LAYER_Y + 0.02, LAYER_SIZE.d / 2 + 0.05], frame, width, height, camKeys);
   const c = config.brand.colors;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>

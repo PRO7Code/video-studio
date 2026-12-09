@@ -1,8 +1,8 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { FilmConfig, Output } from "../config";
-import { T } from "../timing";
-import { project } from "../camera";
+import { useTiming } from "../timing";
+import { project, useCameraKeys } from "../camera";
 import { CARD_SIZE, cardPosition } from "../layout";
 import { prog, easeOut } from "../anim";
 import { arabic, latin, mono, text } from "../fonts";
@@ -97,6 +97,8 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
 /** card content, mapped onto each 3D glass card with the shared projection */
 export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const frame = useCurrentFrame();
+  const T = useTiming();
+  const camKeys = useCameraKeys();
   const { width, height } = useVideoConfig();
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
@@ -110,7 +112,7 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
         if (appear <= 0) return null;
         const p = cardPosition(i, n);
         const lift = (1 - prog(frame, start, start + 22, easeOut)) * 0.5;
-        const pr = project([p[0], p[1] - lift, p[2]], frame, width, height);
+        const pr = project([p[0], p[1] - lift, p[2]], frame, width, height, camKeys);
         const k = pr.scale / BASE_PX;
         return (
           <div

@@ -3,8 +3,8 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useCurrentFrame } from "remotion";
 import { FilmConfig } from "../config";
-import { T, DURATION } from "../timing";
-import { applyCamera, cameraAt } from "../camera";
+import { useTiming } from "../timing";
+import { applyCamera, cameraAt, useCameraKeys } from "../camera";
 import { CORE_TOP, LAYER_SIZE, LAYER_Y, CARD_SIZE, cardPosition, sourcePosition } from "../layout";
 import { prog, easeOut, clamp01 } from "../anim";
 import { Stage } from "./Stage";
@@ -18,13 +18,16 @@ import { LookContext, lookFor } from "./look";
 /** drives the R3F default camera from the shared deterministic path */
 const CameraRig: React.FC = () => {
   const frame = useCurrentFrame();
+  const camKeys = useCameraKeys();
   const { camera, size } = useThree();
-  applyCamera(camera as THREE.PerspectiveCamera, cameraAt(frame), size.width / size.height);
+  applyCamera(camera as THREE.PerspectiveCamera, cameraAt(frame, camKeys), size.width / size.height);
   return null;
 };
 
-export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
+export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number) => React.ReactNode }> = ({ config, renderExtras }) => {
   const frame = useCurrentFrame();
+  const T = useTiming();
+  const camKeys = useCameraKeys();
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
   const n = config.sources.length;
@@ -53,7 +56,7 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
     [cardPos],
   );
 
-  const cam = cameraAt(frame);
+  const cam = cameraAt(frame, camKeys);
   const dim = 1 - (light ? 0.55 : 0.7) * prog(frame, T.endStart, T.endStart + 30);
   const cardsOut = 1 - prog(frame, T.endStart, T.endStart + 22);
   const coreAppear = prog(frame, 0, 40, easeOut);
@@ -84,7 +87,7 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
       })}
 
       {inbound.map((curve, i) => (
-        <LightPath key={i} curve={curve} color={c.raw} progress={prog(frame, T.pathsDraw + i * 4, T.pathsDraw + i * 4 + 40)} opacity={0.55 * dim * (1 - 0.5 * prog(frame, T.flowEnd, T.flowEnd + 30))} />
+        <LightPath key={i} curve={curve} color={c.raw} progress={prog(frame, T.pathsDraw + i * 4, T.pathsDraw + i * 4 + 40)} opacity={0.55 * dim * (1 - (T.pathsFade ?? 0.5) * prog(frame, T.flowEnd, T.flowEnd + 30))} />
       ))}
       <ParticleFlow curves={inbound} perCurve={46} frame={frame} start={T.flowStart} end={T.flowEnd} travel={58} color={c.raw} size={0.2} intensity={dim} />
 
@@ -97,11 +100,12 @@ export const Scene3D: React.FC<{ config: FilmConfig }> = ({ config }) => {
       {outbound.map((curve, i) => (
         <LightPath key={i} curve={curve} color={c.insight} progress={prog(frame, T.refineStart + i * 6, T.refineStart + i * 6 + 24)} opacity={0.7 * dim} />
       ))}
-      <ParticleFlow curves={outbound} perCurve={26} frame={frame} start={T.refineStart} end={DURATION} travel={30} color={c.insight} size={0.17} intensity={dim} seed={90} />
+      <ParticleFlow curves={outbound} perCurve={26} frame={frame} start={T.refineStart} end={T.duration} travel={30} color={c.insight} size={0.17} intensity={dim} seed={90} />
 
       {cardPos.map((p, i) => (
         <InsightCard key={i} position={p} camPos={cam.pos} appear={clamp01(prog(frame, T.cardsIn + i * T.cardStagger, T.cardsIn + i * T.cardStagger + 22, easeOut)) * cardsOut} color={c.insight} />
       ))}
+      {renderExtras?.(dim)}
     </LookContext.Provider>
   );
 };
