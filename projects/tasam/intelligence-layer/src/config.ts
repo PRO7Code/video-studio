@@ -31,6 +31,8 @@ export type FilmConfig = {
     taglineAr: string;
     /** optional logo, path inside public/ (e.g. "brand/logo.svg"); replaces the wordmark on the end card */
     logo: string | null;
+    /** optional backing for the logo on the end card: keeps the original ink-on-paper H2 untouched on a dark film */
+    logoPlate?: "paper" | "glass";
     colors: {
       background: string;
       /** raw data (cool) */
@@ -146,5 +148,5 @@ export const explainerSources: DataSource[] = [
 export const explainerOutputs: Output[] = [
   { kind: "decision", icon: "alert", titleAr: "الملاحظة", titleEn: "Signal", actionAr: "انخفاض ربحية أحد الفروع", detailAr: "مقارنة بأداء الفروع الأخرى", status: "concept", badgeAr: "مثال توضيحي" },
   { kind: "decision", icon: "spark", titleAr: "نتيجة التحليل", titleEn: "Insight", actionAr: "فرصة لتحسين الأداء وتقليل التكاليف", detailAr: "تكاليف تشغيل أعلى من بقية الفروع", status: "concept", badgeAr: "مثال توضيحي" },
-  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "إعادة جدولة الورديات ومراجعة عقود التوريد", detailAr: "خطوات واضحة قابلة للتنفيذ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
+  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "إعادة التفاوض مع المورد الرئيسي للفرع", detailAr: "بناءً على مقارنة تكاليف التوريد بين الفروع", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
 ];
