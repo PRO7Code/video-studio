@@ -28,6 +28,10 @@ export type Timing = {
   cardsStack?: boolean;
   /** compress the world horizontally (portrait / mobile) */
   narrow?: boolean;
+  /** layer-name windows [in, out]; default: from layerTitle until the end card */
+  titleWindows?: [number, number][];
+  /** layer folds away at [0] (out of the way of the data scenes) and re-forms with a second impact at [1] */
+  layerRest?: [number, number];
   endStart: number; // camera pulls back, scene dims
   endTitle: number;
   endTagline: number;

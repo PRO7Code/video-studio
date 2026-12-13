@@ -21,7 +21,11 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
         return (
           <div key={ch.num} style={{ position: "absolute", right: portrait ? 72 : 110, top: portrait ? 150 : 86, width: portrait ? 936 : 620, direction: "rtl", color: c.text }}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, opacity: a }}>
-              <div style={{ fontFamily: mono, fontSize: 15, letterSpacing: 3, color: light ? "#8A5A00" : c.insight }}>{ch.num}</div>
+              {ch.kickerAr ? (
+                <div style={{ fontFamily: text, fontSize: portrait ? 30 : 22, fontWeight: 500, color: light ? "#8A5A00" : c.insight }}>{ch.kickerAr}</div>
+              ) : (
+                <div style={{ fontFamily: mono, fontSize: 15, letterSpacing: 3, color: light ? "#8A5A00" : c.insight }}>{ch.num}</div>
+              )}
               <div style={{ height: 3, width: 46 * a, background: c.insight, clipPath: "polygon(0 0,100% 0,100% 100%,3px 100%,0 0)" }} />
             </div>
             <div
@@ -39,11 +43,12 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
             >
               {ch.titleAr}
             </div>
+            {ch.bodyAr && (
             <div
               style={{
                 fontFamily: text,
                 fontWeight: 400,
-                fontSize: portrait ? 33 : 24,
+                fontSize: portrait ? 34 : 26,
                 lineHeight: 1.6,
                 marginTop: 10,
                 opacity: b * 0.85,
@@ -53,6 +58,7 @@ export const Captions: React.FC<{ config: FilmConfig; story: Story }> = ({ confi
             >
               {ch.bodyAr}
             </div>
+            )}
           </div>
         );
       })}

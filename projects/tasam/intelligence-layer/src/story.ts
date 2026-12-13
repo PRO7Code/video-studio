@@ -7,7 +7,7 @@ import type { Key } from "./camera";
  */
 export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "trend" | "campaign" | "pastCampaign";
 export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
-export type Chapter = { num: string; titleAr: string; bodyAr: string; from: number; to: number };
+export type Chapter = { num: string; kickerAr?: string; titleAr: string; bodyAr: string; from: number; to: number };
 export type Story = {
   chapters: Chapter[];
   events: StoryEvent[]; // chronological (earliest first); drawn right → left (RTL)
@@ -29,6 +29,11 @@ export type ExplainerTiming = Timing & {
   patternCallout: number;
   fileIn: number;
   fileOut: number;
+  /** knowledge-base labels leave here */
+  graphOut: number;
+  /** "your systems stay, TAWSAM sits above them" diagram */
+  systemsIn: number;
+  systemsOut: number;
 };
 
 export const E: ExplainerTiming = {
@@ -44,10 +49,16 @@ export const E: ExplainerTiming = {
   eventStagger: 22,
   graphStart: 585,
   graphFull: 830,
-  coreCharge: 600,
-  layerForm: 905,
-  layerImpact: 915,
-  layerTitle: 930,
+  // the layer now forms in the "solution" beat, right after the problem, and stays over everything
+  coreCharge: 130,
+  layerForm: 190,
+  layerImpact: 200,
+  layerTitle: 214,
+  titleWindows: [[935, 1062]],
+  layerRest: [338, 905],
+  systemsIn: 222,
+  systemsOut: 334,
+  graphOut: 905,
   scan: 940,
   patternStart: 965,
   patternCallout: 985,
@@ -65,25 +76,27 @@ export const E: ExplainerTiming = {
 /** one continuous camera move through the whole story */
 export const EXPLAINER_CAMERA: Key[] = [
   { f: 0, pos: [0.0, 1.5, 19.5], target: [0, 0.5, 0], fov: 30 },
-  { f: 170, pos: [3.4, 2.4, 15.4], target: [0, 0.6, 0], fov: 30 },
-  { f: 330, pos: [0.9, 2.9, 16.0], target: [0, 0.0, 1.9], fov: 30 },
-  { f: 470, pos: [-0.9, 2.5, 14.6], target: [0, -0.1, 2.2], fov: 30 },
+  { f: 170, pos: [3.4, 2.6, 15.8], target: [0, 0.8, 0], fov: 30 },
+  { f: 265, pos: [2.0, 3.4, 17.6], target: [0, 1.25, 0.4], fov: 30 },
+  { f: 330, pos: [0.9, 2.9, 16.0], target: [0, 0.35, 1.9], fov: 30 },
+  { f: 470, pos: [-0.9, 2.5, 14.6], target: [0, 0.25, 2.2], fov: 30 },
   { f: 580, pos: [-2.4, 3.6, 12.0], target: [0, 0.6, 0.8], fov: 30 },
   { f: 720, pos: [-4.6, 3.4, 9.6], target: [0, 1.0, 0], fov: 30 },
   { f: 850, pos: [3.6, 3.6, 10.4], target: [0, 1.1, 0], fov: 30 },
   { f: 960, pos: [3.0, 4.8, 13.4], target: [0, 1.6, 0], fov: 30 },
-  { f: 1080, pos: [1.5, 5.6, 12.8], target: [0, 2.7, 0], fov: 30 },
-  { f: 1230, pos: [1.0, 5.4, 12.9], target: [0, 2.9, 0], fov: 30 },
+  { f: 1080, pos: [1.5, 6.0, 13.2], target: [0, 3.35, 0], fov: 30 },
+  { f: 1230, pos: [1.0, 5.8, 13.3], target: [0, 3.5, 0], fov: 30 },
   { f: 1380, pos: [0.0, 6.2, 17.5], target: [0, 4.6, 0], fov: 30 },
 ];
 
 export const tawsamStory: Story = {
   chapters: [
-    { num: "01", titleAr: "إشارات متفرقة", bodyAr: "مبيعاتك، منافسوك وأسعارهم، أسعارك في أمازون والمنصات، حملاتك، والكلمات المفتاحية… بيانات مبعثرة في أماكن كثيرة.", from: 46, to: 320 },
-    { num: "02", titleAr: "استخبارات تنافسية", bodyAr: "يراقب توسام منافسيك باستمرار: أسعارهم وعروضهم ومنتجاتهم وحملاتهم، مع أسعارك في أمازون والمنصات، والكلمات المفتاحية الجديدة وتصدّرها — كل حدث بتاريخه.", from: 345, to: 570 },
-    { num: "03", titleAr: "قاعدة معرفة لأعمالك", bodyAr: "يجمع بيانات منافسيك وكل إشارة أخرى، ويحفظها ويربطها ببعضها، فتتراكم المعرفة وتزداد دقتها مع الوقت.", from: 595, to: 890 },
-    { num: "04", titleAr: "تحليل يكشف الأنماط", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
-    { num: "05", titleAr: "توصية… ثم قرار", bodyAr: "في النهاية، يحوّل توسام كل ذلك إلى توصيات واضحة ومبرّرة… لتتخذ قرارك بثقة، قبل منافسيك.", from: 1066, to: 1232 },
+    { num: "01", kickerAr: "المشكلة", titleAr: "بيانات كثيرة. أنظمة متفرقة. فرص غير مكتشفة.", bodyAr: "", from: 40, to: 186 },
+    { num: "02", kickerAr: "الحل", titleAr: "توسام يربط بيانات أعمالك في طبقة ذكاء واحدة.", bodyAr: "يعمل فوق أنظمتك الحالية… دون أن يستبدلها.", from: 200, to: 332 },
+    { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يربط البيانات", bodyAr: "أسعار المنافسين وعروضهم، أسعارك في أمازون والمنصات، والكلمات المفتاحية — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "04", kickerAr: "كيف يعمل؟ (٢ من ٣)", titleAr: "يحلل الأداء والسوق والمنافسين", bodyAr: "قاعدة معرفة تحفظ بيانات أعمالك ومنافسيك، وتزداد دقتها مع الوقت.", from: 595, to: 890 },
+    { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف الأنماط والفرص", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
+    { num: "06", kickerAr: "الفائدة", titleAr: "من البيانات… إلى توصية قابلة للتنفيذ", bodyAr: "توسام لا يعرض البيانات فقط، بل يحوّلها إلى فرص وتوصيات تساعد الإدارة على قرار أفضل.", from: 1066, to: 1232 },
   ],
   events: [
     { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },
@@ -106,7 +119,7 @@ export const tawsamStory: Story = {
       { labelAr: "منتجات جديدة", value: 5 },
       { labelAr: "كلمات مفتاحية يستهدفها", value: 32 },
     ],
-    footAr: "محفوظ ومؤرَّخ · ١٨ شهرًا من البيانات",
+    footAr: "مثال توضيحي · محفوظ ومؤرَّخ",
   },
   kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
 };
@@ -136,8 +149,8 @@ const pull = (k: Key, factor: number, fov: number): Key => ({
   pos: [0, 1, 2].map((j) => k.target[j] + (k.pos[j] - k.target[j]) * factor + (j === 1 ? 0.9 : 0)) as Key["pos"],
 });
 export const EXPLAINER_CAMERA_PORTRAIT: Key[] = EXPLAINER_CAMERA.map((k) => {
-  if (k.f === 1080) return { f: 1080, pos: [1.1, 6.7, 10.9], target: [0, 5.5, 0.6], fov: 52 };
-  if (k.f === 1230) return { f: 1230, pos: [0.7, 6.5, 11.2], target: [0, 5.5, 0.6], fov: 52 };
+  if (k.f === 1080) return { f: 1080, pos: [0.9, 6.8, 9.9], target: [0, 6.05, 0.6], fov: 52 };
+  if (k.f === 1230) return { f: 1230, pos: [0.6, 6.6, 10.2], target: [0, 6.05, 0.6], fov: 52 };
   return pull(k, 1.08, 52);
 });
 export const E_PORTRAIT: ExplainerTiming = { ...E, cardsStack: true, narrow: true };

@@ -61,13 +61,17 @@ export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number
   const cardsOut = 1 - prog(frame, T.endStart, T.endStart + 22);
   const coreAppear = prog(frame, 0, 40, easeOut);
   const charge = prog(frame, T.coreCharge, T.layerForm + 10);
-  const coreFlash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 10);
+  const rest = T.layerRest;
+  const reImpact = rest ? rest[1] + 10 : -999;
+  const coreFlash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 10, 1 - Math.abs(frame - reImpact) / 10);
+  // restK: 1 = layer present; folds to 0 during the rest window, then re-forms
+  const restK = rest ? Math.min(1, 1 - prog(frame, rest[0], rest[0] + 22, easeOut) + prog(frame, rest[1], rest[1] + 26, easeOut)) : 1;
 
-  const layerForm = prog(frame, T.layerForm, T.layerForm + 26, easeOut);
-  const edge = prog(frame, T.layerForm + 4, T.layerForm + 34);
-  const grid = prog(frame, T.layerImpact, T.layerImpact + 24);
+  const layerForm = prog(frame, T.layerForm, T.layerForm + 26, easeOut) * restK;
+  const edge = prog(frame, T.layerForm + 4, T.layerForm + 34) * (rest && frame >= rest[1] ? prog(frame, rest[1] + 4, rest[1] + 34) : 1);
+  const grid = prog(frame, T.layerImpact, T.layerImpact + 24) * (rest && frame >= rest[1] ? prog(frame, reImpact, reImpact + 24) : 1);
   const scan = prog(frame, T.scan, T.scan + 30);
-  const flash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 12) ** 2;
+  const flash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 12, 1 - Math.abs(frame - reImpact) / 12) ** 2;
 
   const look = useMemo(() => lookFor(light, c.background), [light, c.background]);
   return (
@@ -93,7 +97,7 @@ export const Scene3D: React.FC<{ config: FilmConfig; renderExtras?: (dim: number
 
       <Core frame={frame} appear={coreAppear} charge={charge} pulse={coreFlash} raw={light ? c.insight : c.raw} primary={c.primary} />
 
-      <ParticleFlow curves={feed} perCurve={22} frame={frame} start={T.layerForm + 6} end={T.endStart + 20} travel={34} color={c.primary} size={0.16} intensity={dim} seed={50} />
+      <ParticleFlow curves={feed} perCurve={22} frame={frame} start={T.layerForm + 6} end={T.endStart + 20} travel={34} color={c.primary} size={0.16} intensity={dim * restK} seed={50} />
 
       <Layer form={layerForm} edge={edge} grid={grid} scan={scan} flash={flash} primary={c.primary} insight={c.insight} />
 

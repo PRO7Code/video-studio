@@ -18,7 +18,7 @@ export type OutputStatus = "live" | "concept";
 export type Output =
   | { kind: "kpi"; titleAr: string; titleEn: string; value: number; decimals: number; prefix: string; suffix: string; captionAr: string; series: number[]; status: OutputStatus }
   | { kind: "bars"; titleAr: string; titleEn: string; captionAr: string; bars: { label: string; value: number; highlight?: boolean }[]; status: OutputStatus }
-  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string };
+  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string; icon?: "check" | "alert" | "spark"; badgeAr?: string };
 
 export type FilmConfig = {
   brand: {
@@ -57,7 +57,7 @@ export const tasamConfig: FilmConfig = {
     theme: "light",
     name: "TAWSAM",
     layerName: "TAWSAM Intelligence Layer",
-    taglineAr: "طبقة الذكاء فوق أعمالك.",
+    taglineAr: "طبقة ذكاء فوق أعمالك",
     // Approved H2 logo, unchanged (PRO7Code/Tawsam-edu/assets/brand/tawsam-h2.svg): ink on paper.
     logo: "brand/tawsam-h2.svg",
     // TAWSAM tokens, paper theme (Tawsam-edu/tokens/tokens.css · theme.paper):
@@ -142,9 +142,9 @@ export const explainerSources: DataSource[] = [
   tasamConfig.sources[4], // أنظمة التشغيل
 ];
 
-/** explainer outputs, read right → left: indicator → recommendation → decision (all values illustrative) */
+/** explainer outputs, read right → left: signal → analysis → actionable recommendation (an illustrative example, labelled as such) */
 export const explainerOutputs: Output[] = [
-  { ...(tasamConfig.outputs[0] as Extract<Output, { kind: "kpi" }>), titleAr: "المؤشر", captionAr: "نمو المبيعات المتوقع" },
-  { kind: "decision", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "أطلق عرضًا مضادًا قبل حملة المنافس", detailAr: "مبنية على النمط المكتشف · ٤ أيام", status: "concept" },
-  { kind: "decision", titleAr: "القرار", titleEn: "Decision", actionAr: "الإطلاق يوم ٨ ديسمبر", detailAr: "بميزانية من القناة الأعلى عائدًا", status: "concept", stampAr: "تم اتخاذ القرار" },
+  { kind: "decision", icon: "alert", titleAr: "الملاحظة", titleEn: "Signal", actionAr: "انخفاض ربحية أحد الفروع", detailAr: "مقارنة بأداء الفروع الأخرى", status: "concept", badgeAr: "مثال توضيحي" },
+  { kind: "decision", icon: "spark", titleAr: "نتيجة التحليل", titleEn: "Insight", actionAr: "فرصة لتحسين الأداء وتقليل التكاليف", detailAr: "تكاليف تشغيل أعلى من بقية الفروع", status: "concept", badgeAr: "مثال توضيحي" },
+  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "إعادة جدولة الورديات ومراجعة عقود التوريد", detailAr: "خطوات واضحة قابلة للتنفيذ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
 ];

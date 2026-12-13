@@ -35,7 +35,7 @@ export const ConceptNote: React.FC<{ config: FilmConfig }> = ({ config }) => {
       <AbsoluteFill style={{ pointerEvents: "none" }}>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 220, opacity: o, background: config.brand.theme === "light" ? `linear-gradient(0deg, ${config.brand.colors.background}, transparent)` : "linear-gradient(0deg, rgba(0,0,0,0.7), transparent)" }} />
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 70, opacity: o, color: config.brand.colors.text, textAlign: "center" }}>
-          <div style={{ fontFamily: text, fontSize: 22, opacity: 0.6, direction: "rtl" }}>{config.conceptNoteAr}</div>
+          <div style={{ fontFamily: text, fontSize: 26, opacity: 0.7, direction: "rtl" }}>{config.conceptNoteAr}</div>
           <div style={{ fontFamily: mono, fontSize: 14, letterSpacing: 3, opacity: 0.5, textTransform: "uppercase", marginTop: 10 }}>{config.conceptNoteEn}</div>
         </div>
       </AbsoluteFill>
@@ -47,7 +47,7 @@ export const ConceptNote: React.FC<{ config: FilmConfig }> = ({ config }) => {
         <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: 3, opacity: 0.6, textTransform: "uppercase" }}>{config.conceptNoteEn}</div>
       </div>
       <div style={{ position: "absolute", right: 64, bottom: 44, opacity: o, color: config.brand.colors.text, direction: "rtl" }}>
-        <div style={{ fontFamily: text, fontSize: 15, opacity: 0.6 }}>{config.conceptNoteAr}</div>
+        <div style={{ fontFamily: text, fontSize: 19, opacity: 0.7 }}>{config.conceptNoteAr}</div>
       </div>
     </AbsoluteFill>
   );

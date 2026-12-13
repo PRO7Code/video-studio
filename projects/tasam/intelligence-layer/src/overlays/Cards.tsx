@@ -17,7 +17,7 @@ const Header: React.FC<{ o: Output; c: Colors }> = ({ o, c }) => (
     <div style={{ fontFamily: arabic, fontSize: 25, fontWeight: 500, color: c.text }}>{o.titleAr}</div>
     <div style={{ display: "flex", gap: 8, alignItems: "center", direction: "ltr" }}>
       {o.status === "concept" && (
-        <div style={{ fontFamily: text, fontSize: 12, color: "#0B0C0F", background: c.insight, padding: "2px 12px 2px 16px", clipPath: "polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 10px))" }}>تصوّر مستقبلي</div>
+        <div style={{ fontFamily: text, fontSize: 14, color: "#0B0C0F", background: c.insight, padding: "2px 12px 2px 16px", clipPath: "polygon(0 0,100% 0,100% 100%,8px 100%,0 calc(100% - 10px))" }}>{(o.kind === "decision" && o.badgeAr) || "تصوّر مستقبلي"}</div>
       )}
       <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: 2.5, color: c.text, opacity: 0.5, textTransform: "uppercase" }}>{o.titleEn}</div>
     </div>
@@ -74,21 +74,25 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
   const check = prog(t, 22, 40);
   return (
     <>
-      <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 24 }}>
+      <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 20 }}>
         <svg width={44} height={44} style={{ flexShrink: 0 }}>
           <circle cx={22} cy={22} r={19} fill="none" stroke={c.insight} strokeWidth={2} strokeDasharray={120} strokeDashoffset={120 * (1 - prog(t, 6, 30))} />
-          <path d="M13 23 l6 6 l12 -13" fill="none" stroke={c.insight} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={30} strokeDashoffset={30 * (1 - check)} />
+          {(o.icon ?? "check") === "check" && <path d="M13 23 l6 6 l12 -13" fill="none" stroke={c.insight} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={30} strokeDashoffset={30 * (1 - check)} />}
+          {o.icon === "alert" && (
+            <g opacity={check}>
+              <path d="M22 12 v13" stroke={c.insight} strokeWidth={3.2} strokeLinecap="round" />
+              <circle cx={22} cy={31} r={2.2} fill={c.insight} />
+            </g>
+          )}
+          {o.icon === "spark" && <path d="M22 31 v-17 M15 20 l7 -7 l7 7" fill="none" stroke={c.insight} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={40} strokeDashoffset={40 * (1 - check)} />}
         </svg>
         <div>
-          <div style={{ fontFamily: text, fontSize: 21, fontWeight: 500, color: c.text, opacity: prog(t, 10, 26) }}>{o.actionAr}</div>
-          <div style={{ fontFamily: text, fontSize: 17, color: c.text === "#14161A" ? "#8A5A00" : c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
+          <div style={{ fontFamily: text, fontSize: 24, fontWeight: 500, lineHeight: 1.35, color: c.text, opacity: prog(t, 10, 26) }}>{o.actionAr}</div>
+          <div style={{ fontFamily: text, fontSize: 19, marginTop: 4, color: c.text === "#14161A" ? "#8A5A00" : c.insight, opacity: prog(t, 18, 34) }}>{o.detailAr}</div>
         </div>
       </div>
-      <div style={{ marginTop: 26, height: 3, borderRadius: 2, background: `${c.text}18`, overflow: "hidden", direction: "ltr" }}>
+      <div style={{ marginTop: 18, height: 3, borderRadius: 2, background: `${c.text}18`, overflow: "hidden", direction: "ltr" }}>
         <div style={{ height: "100%", width: `${prog(t, 10, 44) * 100}%`, background: `linear-gradient(90deg, ${c.insight}22, ${c.insight})` }} />
-      </div>
-      <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: 2, color: c.text, opacity: 0.45 * prog(t, 30, 44), marginTop: 8, direction: "ltr" }}>
-        SIMULATED SCENARIO
       </div>
       {o.stampAr && (
         <div
@@ -97,7 +101,7 @@ const Body: React.FC<{ o: Output; t: number; c: Colors }> = ({ o, t, c }) => {
             left: 22,
             bottom: 20,
             fontFamily: text,
-            fontSize: 17,
+            fontSize: 19,
             fontWeight: 600,
             color: "#0B0C0F",
             background: c.insight,
