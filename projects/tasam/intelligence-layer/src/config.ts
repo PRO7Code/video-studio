@@ -152,3 +152,7 @@ export const explainerOutputs: Output[] = [
   { kind: "decision", icon: "check", titleAr: "توصية · المتجر", titleEn: "", actionAr: "تحديث الأسعار تلقائيًا كل ساعة", detailAr: "أسعارك صحيحة في كل المنصات", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("المتجر", "أسعارك في المنصات لن تتحدّث الليلة", "احتمال مرتفع · قبل خسارة مبيعات") },
   { kind: "decision", icon: "check", titleAr: "توصية · التسويق", titleEn: "", actionAr: "إيقاف الإعلان تلقائيًا عند نفاد المخزون", detailAr: "الميزانية للمنتجات المتاحة فقط", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("التسويق", "منتج مُعلَن سينفد خلال ٣ أيام", "احتمال مرتفع · والإعلان مستمر بالصرف") },
 ];
+
+/** the explainer ends on its own line; the intro film keeps the brand tagline */
+export const EXPLAINER_TAGLINE_AR = "يشوف المشكلة قبل ما تشوفك";
+export const forExplainer = (c: FilmConfig): FilmConfig => ({ ...c, brand: { ...c.brand, taglineAr: EXPLAINER_TAGLINE_AR } });
