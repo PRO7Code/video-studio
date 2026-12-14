@@ -148,9 +148,9 @@ export const explainerSources: DataSource[] = [
 // each card opens as an early warning, then flips to its recommendation (all illustrative)
 const warn = (role: string, actionAr: string, detailAr: string) => ({ titleAr: `تنبيه مبكر · ${role}`, titleEn: "", actionAr, detailAr });
 export const explainerOutputs: Output[] = [
-  { kind: "decision", icon: "check", titleAr: "توصية · العمليات", titleEn: "", actionAr: "مزامنة كل ساعة وتنبيه فوري عند التأخر", detailAr: "يمنع توقف فريق التنفيذ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("العمليات", "خلل مزامنة متوقع خلال ساعتين", "احتمال مرتفع · قبل توقف الطلبات") },
-  { kind: "decision", icon: "check", titleAr: "توصية · المتجر", titleEn: "", actionAr: "تحديث الأسعار تلقائيًا كل ساعة", detailAr: "أسعارك صحيحة في كل المنصات", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("المتجر", "أسعارك في المنصات لن تتحدّث الليلة", "احتمال مرتفع · قبل خسارة مبيعات") },
-  { kind: "decision", icon: "check", titleAr: "توصية · التسويق", titleEn: "", actionAr: "إيقاف الإعلان تلقائيًا عند نفاد المخزون", detailAr: "الميزانية للمنتجات المتاحة فقط", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("التسويق", "منتج مُعلَن سينفد خلال ٣ أيام", "احتمال مرتفع · والإعلان مستمر بالصرف") },
+  { kind: "decision", icon: "check", titleAr: "توصية · المتجر", titleEn: "", actionAr: "تحويل الدفع إلى بوابة احتياطية فورًا", detailAr: "المبيعات تستمر بلا انقطاع", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("المتجر", "معدّل رفض الدفع يرتفع الآن", "احتمال مرتفع · قبل خسارة مبيعات اليوم") },
+  { kind: "decision", icon: "check", titleAr: "توصية · المبيعات", titleEn: "", actionAr: "تواصل معه هذا الأسبوع بعرض مخصّص", detailAr: "قبل أن يذهب إلى المنافس", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("المبيعات", "عميل رئيسي قد يتوقف خلال شهر", "احتمال مرتفع · طلباته تتراجع بهدوء") },
+  { kind: "decision", icon: "check", titleAr: "توصية · التسويق", titleEn: "", actionAr: "عرض مضاد محدود على المنتج نفسه", detailAr: "تحافظ على حصتك دون حرب أسعار", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("التسويق", "تخفيض المنافس يهدد مبيعاتك خلال ٣ أيام", "احتمال مرتفع · على منتجك الأبرز") },
 ];
 
 /** the explainer ends on its own line; the intro film keeps the brand tagline */

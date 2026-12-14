@@ -14,9 +14,9 @@ export const FAULT_RED = "#C8473D"; // used only for faults; everything healthy 
 /** the incidents behind the film: links between two systems that break, one after another */
 export type Fault = { roleAr: string; from: number; to: number; labelAr: string; subAr: string; at: number /** label point along the arc */; delay: number; depth: number };
 export const faultsFor = (n: number): Fault[] => [
-  { roleAr: "مدير العمليات", from: 0, to: n - 1, labelAr: "الطلبات متوقفة… والفريق ينتظر", subAr: "المخزون لم يتزامن مع المتجر", at: 0.36, delay: 0, depth: 3.1 },
-  { roleAr: "مدير المتجر الإلكتروني", from: 1, to: 2, labelAr: "سعرك في أمازون خطأ… ولم ينتبه أحد", subAr: "تحديث الأسعار متعطّل", at: 0.5, delay: 26, depth: 2.2 },
-  { roleAr: "مدير التسويق", from: 3, to: n - 1, labelAr: "الإعلان يصرف… والمنتج نفد", subAr: "الإعلانات لا ترى المخزون", at: 0.62, delay: 52, depth: 2.6 },
+  { roleAr: "مدير المتجر", from: 0, to: n - 1, labelAr: "الدفع يُرفض من الصباح… والكل يظن اليوم هادئ", subAr: "بوابة الدفع تفشل بصمت", at: 0.36, delay: 0, depth: 3.1 },
+  { roleAr: "مدير المبيعات", from: 0, to: 2, labelAr: "أكبر عميل يقلّل طلباته… ولم ينتبه أحد", subAr: "تراجع هادئ منذ أسابيع", at: 0.5, delay: 26, depth: 2.4 },
+  { roleAr: "مدير التسويق", from: 4, to: 2, labelAr: "المنافس خفّض سعره أمس… وعملاؤك عرفوا قبلك", subAr: "سعرك لم يتغيّر", at: 0.62, delay: 52, depth: 2.6 },
 ];
 
 export const faultCurve = (f: Fault, n: number, narrow?: boolean) => {

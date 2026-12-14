@@ -51,7 +51,7 @@ export const FaultLabel: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const y = portrait ? height * (0.655 + i * 0.088) : height * 0.74;
         return tag(`f${i}`, x, y, `⚠ ${f.labelAr}`, f.subAr, FAULT_RED, a * (0.85 + 0.15 * Math.sin(frame / 5 + i * 2)), f.roleAr);
       })}
-      {r > 0 && tag("ok", width / 2, height * (portrait ? 0.8 : 0.83), "✓ الأنظمة مستقرة", "العمل مستمر بلا توقف", light ? "#8A5A00" : c.insight, r)}
+      {r > 0 && tag("ok", width / 2, height * (portrait ? 0.8 : 0.83), "✓ سبقتَ المشكلة", "حُلّت قبل أن تقع", light ? "#8A5A00" : c.insight, r)}
     </AbsoluteFill>
   );
 };
