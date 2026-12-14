@@ -9,38 +9,49 @@ import { LightPath } from "./Streams";
 import { Glow } from "./Glow";
 
 type V3 = [number, number, number];
-export const FAULT_RED = "#C8473D"; // used only for the fault; everything healthy stays in the brand palette
+export const FAULT_RED = "#C8473D"; // used only for faults; everything healthy stays in the brand palette
 
-/** the sync link between two systems (store ↔ inventory): sweeps low in front of the core */
-export const faultCurve = (n: number, narrow?: boolean) => {
-  const a = sourcePosition(0, n, narrow), b = sourcePosition(n - 1, n, narrow);
-  const pts: V3[] = [a, [a[0] * 0.55, 0.15, 2.4], [0, -0.05, 3.1], [b[0] * 0.55, 0.15, 2.4], b];
+/** the incidents behind the film: links between two systems that break, one after another */
+export type Fault = { roleAr: string; from: number; to: number; labelAr: string; subAr: string; at: number /** label point along the arc */; delay: number; depth: number };
+export const faultsFor = (n: number): Fault[] => [
+  { roleAr: "مدير العمليات", from: 0, to: n - 1, labelAr: "الطلبات متوقفة… والفريق ينتظر", subAr: "المخزون لم يتزامن مع المتجر", at: 0.36, delay: 0, depth: 3.1 },
+  { roleAr: "مدير المتجر الإلكتروني", from: 1, to: 2, labelAr: "سعرك في أمازون خطأ… ولم ينتبه أحد", subAr: "تحديث الأسعار متعطّل", at: 0.5, delay: 26, depth: 2.2 },
+  { roleAr: "مدير التسويق", from: 3, to: n - 1, labelAr: "الإعلان يصرف… والمنتج نفد", subAr: "الإعلانات لا ترى المخزون", at: 0.62, delay: 52, depth: 2.6 },
+];
+
+export const faultCurve = (f: Fault, n: number, narrow?: boolean) => {
+  const a = sourcePosition(f.from, n, narrow), b = sourcePosition(f.to, n, narrow);
+  const mx = (a[0] + b[0]) / 2;
+  const pts: V3[] = [a, [a[0] * 0.6 + mx * 0.4, 0.15, f.depth * 0.75], [mx, -0.05, f.depth], [b[0] * 0.6 + mx * 0.4, 0.15, f.depth * 0.75], b];
   return new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "centripetal");
 };
 
-/**
- * The incident behind the film: the nightly sync between the store and inventory keeps failing.
- * Red and flickering while broken (problem beat), back as a steady amber line once the recommendation lands.
- */
+/** red and stuttering while broken (problem beat), steady amber once the recommendations land */
 export const FaultLink: React.FC<{ n: number; accent: string; dim: number }> = ({ n, accent, dim }) => {
   const frame = useCurrentFrame();
   const T = useTiming() as ExplainerTiming;
-  const curve = useMemo(() => faultCurve(n, T.narrow), [n, T.narrow]);
-  const broken = prog(frame, T.faultIn, T.faultIn + 30) * (1 - prog(frame, T.faultOut - 20, T.faultOut));
-  const fixed = prog(frame, T.resolveIn, T.resolveIn + 30);
-  if (broken <= 0 && fixed <= 0) return null;
-  // stutter: the line drops out at irregular moments, like a link that keeps failing
-  const flicker = 0.35 + 0.65 * (rand(Math.floor(frame / 3) + 11) > 0.3 ? 1 : 0.15);
-  const mid = curve.getPoint(0.5);
+  const faults = useMemo(() => faultsFor(n).map((f) => ({ f, curve: faultCurve(f, n, T.narrow) })), [n, T.narrow]);
   return (
     <group>
-      {broken > 0 && (
-        <>
-          <LightPath curve={curve} color={FAULT_RED} progress={prog(frame, T.faultIn, T.faultIn + 34)} opacity={0.9 * broken * flicker * dim} />
-          <Glow position={[mid.x, mid.y + 0.05, mid.z]} color={FAULT_RED} size={1.6 + 0.6 * Math.sin(frame / 4)} opacity={0.45 * broken * flicker * dim} />
-        </>
-      )}
-      {fixed > 0 && <LightPath curve={curve} color={accent} progress={fixed} opacity={0.85 * dim} />}
+      {faults.map(({ f, curve }, i) => {
+        const s = T.faultIn + f.delay;
+        const broken = prog(frame, s, s + 24) * (1 - prog(frame, T.faultOut - 20, T.faultOut));
+        const fixed = prog(frame, T.resolveIn + i * 8, T.resolveIn + i * 8 + 26);
+        if (broken <= 0 && fixed <= 0) return null;
+        const flicker = 0.35 + 0.65 * (rand(Math.floor(frame / 3) + 11 + i * 37) > 0.3 ? 1 : 0.15);
+        const mid = curve.getPoint(f.at);
+        return (
+          <group key={i}>
+            {broken > 0 && (
+              <>
+                <LightPath curve={curve} color={FAULT_RED} progress={prog(frame, s, s + 28)} opacity={0.9 * broken * flicker * dim} />
+                <Glow position={[mid.x, mid.y + 0.05, mid.z]} color={FAULT_RED} size={1.3 + 0.5 * Math.sin(frame / 4 + i)} opacity={0.4 * broken * flicker * dim} />
+              </>
+            )}
+            {fixed > 0 && <LightPath curve={curve} color={accent} progress={fixed} opacity={0.85 * dim} />}
+          </group>
+        );
+      })}
     </group>
   );
 };

@@ -28,7 +28,7 @@ export type ExplainerProps = FilmConfig & { story: Story };
 const storyCues = (story: Story): Cue[] => [
   ...story.events.map((_, i) => ({ at: E.timelineIn + i * E.eventStagger + 2, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
   // the incident flickers in, and is fixed at the end
-  { at: E.faultIn + 24, file: "tick", volume: 0.32, frames: 15 },
+  ...[0, 26, 52].map((d) => ({ at: E.faultIn + 24 + d, file: "tick", volume: 0.3, frames: 15 })),
   { at: E.faultIn + 30, file: "scan", volume: 0.14, frames: 33 },
   { at: E.resolveIn + 20, file: "chime3", volume: 0.16, frames: 66 },
   { at: E.graphStart, file: "data", volume: 0.1, frames: 195 },
@@ -41,8 +41,9 @@ const storyCues = (story: Story): Cue[] => [
   { at: E.patternCallout, file: "tick", volume: 0.3, frames: 15 },
   { at: E.patternCallout + 4, file: "chime6", volume: 0.12, frames: 60 },
   // the decision is taken: stamp hit on the third card
-  { at: E.cardsIn + 2 * E.cardStagger + 6 + 46, file: "impact", volume: 0.32, frames: 60 },
-  { at: E.cardsIn + 2 * E.cardStagger + 6 + 46, file: "tick", volume: 0.34, frames: 15 },
+  ...[0, 1, 2].map((i) => ({ at: E.cardsIn + i * E.cardStagger + 8, file: "tick", volume: 0.26, frames: 15 })),
+  { at: E.cardsFlip + 2 * E.cardStagger + 10, file: "impact", volume: 0.32, frames: 60 },
+  ...[0, 1, 2].map((i) => ({ at: E.cardsFlip + i * E.cardStagger + 10, file: "tick", volume: 0.3, frames: 15 })),
 ];
 
 /**

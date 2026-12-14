@@ -18,7 +18,7 @@ export type OutputStatus = "live" | "concept";
 export type Output =
   | { kind: "kpi"; titleAr: string; titleEn: string; value: number; decimals: number; prefix: string; suffix: string; captionAr: string; series: number[]; status: OutputStatus }
   | { kind: "bars"; titleAr: string; titleEn: string; captionAr: string; bars: { label: string; value: number; highlight?: boolean }[]; status: OutputStatus }
-  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string; icon?: "check" | "alert" | "spark"; badgeAr?: string };
+  | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string; icon?: "check" | "alert" | "spark"; badgeAr?: string; alert?: { titleAr: string; titleEn: string; actionAr: string; detailAr: string } };
 
 export type FilmConfig = {
   brand: {
@@ -145,8 +145,10 @@ export const explainerSources: DataSource[] = [
 ];
 
 /** explainer outputs, read right → left: signal → analysis → actionable recommendation (an illustrative example, labelled as such) */
+// each card opens as an early warning, then flips to its recommendation (all illustrative)
+const warn = (role: string, actionAr: string, detailAr: string) => ({ titleAr: `تنبيه مبكر · ${role}`, titleEn: "", actionAr, detailAr });
 export const explainerOutputs: Output[] = [
-  { kind: "decision", icon: "alert", titleAr: "تنبيه مبكر", titleEn: "Early warning", actionAr: "خلل مزامنة متوقع خلال ساعتين", detailAr: "قبل أن يتوقف فريق التنفيذ", status: "concept", badgeAr: "مثال توضيحي" },
-  { kind: "decision", icon: "spark", titleAr: "نتيجة التحليل", titleEn: "Root cause", actionAr: "السبب: تأخر مزامنة المخزون مع المتجر", detailAr: "النمط نفسه سبق كل توقف", status: "concept", badgeAr: "مثال توضيحي" },
-  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "مزامنة كل ساعة وتنبيه فوري عند أي تأخر", detailAr: "يمنع التوقف قبل أن يبدأ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
+  { kind: "decision", icon: "check", titleAr: "توصية · العمليات", titleEn: "", actionAr: "مزامنة كل ساعة وتنبيه فوري عند التأخر", detailAr: "يمنع توقف فريق التنفيذ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("العمليات", "خلل مزامنة متوقع خلال ساعتين", "احتمال مرتفع · قبل توقف الطلبات") },
+  { kind: "decision", icon: "check", titleAr: "توصية · المتجر", titleEn: "", actionAr: "تحديث الأسعار تلقائيًا كل ساعة", detailAr: "أسعارك صحيحة في كل المنصات", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("المتجر", "أسعارك في المنصات لن تتحدّث الليلة", "احتمال مرتفع · قبل خسارة مبيعات") },
+  { kind: "decision", icon: "check", titleAr: "توصية · التسويق", titleEn: "", actionAr: "إيقاف الإعلان تلقائيًا عند نفاد المخزون", detailAr: "الميزانية للمنتجات المتاحة فقط", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ", alert: warn("التسويق", "منتج مُعلَن سينفد خلال ٣ أيام", "احتمال مرتفع · والإعلان مستمر بالصرف") },
 ];

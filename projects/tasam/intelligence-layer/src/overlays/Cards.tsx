@@ -139,6 +139,13 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const lift = (1 - prog(frame, start, start + 22, easeOut)) * 0.5;
         const pr = project([p[0], p[1] - lift, p[2]], frame, width, height, camKeys);
         const k = pr.scale / BASE_PX;
+        // early warning first, then a quick flip to the recommendation
+        const flipAt = o.kind === "decision" && o.alert && T.cardsFlip !== undefined ? T.cardsFlip + i * T.cardStagger : undefined;
+        const f = flipAt === undefined ? 1 : prog(frame, flipAt, flipAt + 12);
+        const warnPhase = flipAt !== undefined && f < 0.5;
+        const shown: Output = warnPhase && o.kind === "decision" && o.alert ? { ...o, ...o.alert, icon: "alert", stampAr: undefined } : o;
+        const swap = flipAt === undefined ? 1 : f < 0.5 ? 1 - 2 * f : 2 * f - 1;
+        const tLocal = flipAt !== undefined && !warnPhase ? frame - flipAt - 6 : frame - start - 6;
         return (
           <div
             key={i}
@@ -159,10 +166,13 @@ export const InsightCards: React.FC<{ config: FilmConfig }> = ({ config }) => {
               backdropFilter: "blur(14px) saturate(1.2)",
               boxShadow: light ? "0 18px 40px rgba(20,22,26,0.12), inset 0 1px 0 rgba(255,255,255,0.9)" : "inset 0 1px 0 rgba(255,255,255,0.14)",
               filter: `blur(${interpolate(appear, [0, 1], [8, 0])}px)`,
+              borderTop: warnPhase ? "3px solid #C8473D" : flipAt !== undefined ? `3px solid ${c.insight}` : undefined,
             }}
           >
-            <Header o={o} c={c} />
-            <Body o={o} t={frame - start - 6} c={c} />
+            <div style={{ opacity: swap }}>
+              <Header o={shown} c={c} />
+              <Body o={shown} t={tLocal} c={c} />
+            </div>
           </div>
         );
       })}

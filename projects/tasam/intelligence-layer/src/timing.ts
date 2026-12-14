@@ -22,6 +22,8 @@ export type Timing = {
   refineStart: number; // refined particles leave the layer
   cardsIn: number;
   cardStagger: number;
+  /** decision cards with an `alert` show it first, then flip to the recommendation here */
+  cardsFlip?: number;
   /** place card 0 on the right (Arabic reading order) */
   cardsRtl?: boolean;
   /** stack cards vertically (portrait / mobile) */

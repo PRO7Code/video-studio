@@ -38,6 +38,8 @@ export type ExplainerTiming = Timing & {
   faultIn: number;
   faultOut: number;
   resolveIn: number;
+  /** cards switch from early warning to recommendation here (staggered like cardsIn) */
+  cardsFlip: number;
 };
 
 export const E: ExplainerTiming = {
@@ -63,7 +65,7 @@ export const E: ExplainerTiming = {
   systemsIn: 222,
   systemsOut: 334,
   graphOut: 905,
-  faultIn: 70,
+  faultIn: 40,
   faultOut: 340,
   resolveIn: 1150,
   scan: 940,
@@ -73,7 +75,8 @@ export const E: ExplainerTiming = {
   fileOut: 872,
   refineStart: 1060,
   cardsIn: 1068,
-  cardStagger: 16,
+  cardStagger: 9,
+  cardsFlip: 1132,
   cardsRtl: true,
   endStart: 1240,
   endTitle: 1254,
@@ -98,12 +101,12 @@ export const EXPLAINER_CAMERA: Key[] = [
 
 export const tawsamStory: Story = {
   chapters: [
-    { num: "01", kickerAr: "المشكلة", titleAr: "بيانات كثيرة. أنظمة متفرقة. فرص غير مكتشفة.", bodyAr: "وخلل صغير بين نظامين… يكفي لإيقاف فريق كامل.", from: 40, to: 186 },
+    { num: "01", kickerAr: "المشكلة", titleAr: "بيانات كثيرة. أنظمة متفرقة. فرص غير مكتشفة.", bodyAr: "هل يحدث هذا عندك؟ خلل صغير بين نظامين… يوقف فريقًا كاملًا.", from: 40, to: 186 },
     { num: "02", kickerAr: "الحل", titleAr: "توسام يربط بيانات أعمالك في طبقة ذكاء واحدة.", bodyAr: "يعمل فوق أنظمتك الحالية… دون أن يستبدلها.", from: 200, to: 332 },
     { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يربط البيانات", bodyAr: "سجلات أنظمتك، أسعار المنافسين، أسعارك في أمازون والمنصات، والكلمات المفتاحية — كل حدث بتاريخه.", from: 345, to: 570 },
     { num: "04", kickerAr: "كيف يعمل؟ (٢ من ٣)", titleAr: "يحلل الأداء والسوق والمنافسين", bodyAr: "قاعدة معرفة تحفظ بيانات أعمالك ومنافسيك، وتزداد دقتها مع الوقت.", from: 595, to: 890 },
     { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف الأنماط والفرص", bodyAr: "يربط الأحداث بالنتائج، ويكشف السبب قبل أن يتكرر.", from: 925, to: 1050 },
-    { num: "06", kickerAr: "الفائدة", titleAr: "يرصد المشكلة قبل أن تُوقف فريقك", bodyAr: "ينبّهك مبكرًا، ويحوّل البيانات إلى توصية واضحة قابلة للتنفيذ… لتقرر بثقة.", from: 1066, to: 1232 },
+    { num: "06", kickerAr: "الفائدة", titleAr: "يعرف قبل أن تقع المشكلة", bodyAr: "يرصد عدة مشاكل في وقت واحد، ويتوقّعها قبل وقوعها… ثم يقدّم لكل منها توصية جاهزة.", from: 1066, to: 1232 },
   ],
   events: [
     { dateAr: "٨ نوفمبر", titleAr: "تأخر مزامنة المخزون · توقف الطلبات ساعتين", kind: "system" },
