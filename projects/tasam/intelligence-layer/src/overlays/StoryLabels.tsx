@@ -26,7 +26,7 @@ export const EventLabels: React.FC<{ config: FilmConfig; story: Story }> = ({ co
         if (a <= 0) return null;
         const p = eventPosition(i, n, T.narrow);
         const pr = project([p[0], p[1] + eventLift(i, T.narrow), p[2]], frame, width, height, camKeys);
-        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "marketplace" || e.kind === "campaign";
+        const hot = e.kind === "competitor" || e.kind === "price" || e.kind === "marketplace" || e.kind === "system" || e.kind === "campaign";
         const k = T.narrow ? 0.9 : Math.max(0.95, Math.min(1.3, pr.scale / 80));
         return (
           <div key={i} style={{ position: "absolute", left: pr.x, top: pr.y, transform: `translate(-50%, -100%) translateY(${(1 - a) * 12}px) scale(${k})`, transformOrigin: "50% 100%", opacity: a, direction: "rtl", textAlign: "center", width: T.narrow ? 200 : 230, ...(T.narrow ? { background: light ? "rgba(243,243,239,0.78)" : "rgba(11,12,15,0.62)", padding: "6px 8px 8px", borderRadius: 6, backdropFilter: "blur(6px)" } : {}) }}>

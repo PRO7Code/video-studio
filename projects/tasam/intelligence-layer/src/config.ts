@@ -141,12 +141,12 @@ export const explainerSources: DataSource[] = [
   tasamConfig.sources[2], // الإعلانات
   tasamConfig.sources[1], // المنافسون
   { id: "keywords", labelAr: "الكلمات المفتاحية", labelEn: "Keywords", shape: "octahedron" },
-  tasamConfig.sources[4], // أنظمة التشغيل
+  { id: "inventory", labelAr: "المخزون", labelEn: "Inventory", shape: "box" },
 ];
 
 /** explainer outputs, read right → left: signal → analysis → actionable recommendation (an illustrative example, labelled as such) */
 export const explainerOutputs: Output[] = [
-  { kind: "decision", icon: "alert", titleAr: "الملاحظة", titleEn: "Signal", actionAr: "انخفاض ربحية أحد الفروع", detailAr: "مقارنة بأداء الفروع الأخرى", status: "concept", badgeAr: "مثال توضيحي" },
-  { kind: "decision", icon: "spark", titleAr: "نتيجة التحليل", titleEn: "Insight", actionAr: "فرصة لتحسين الأداء وتقليل التكاليف", detailAr: "تكاليف تشغيل أعلى من بقية الفروع", status: "concept", badgeAr: "مثال توضيحي" },
-  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "إعادة التفاوض مع المورد الرئيسي للفرع", detailAr: "بناءً على مقارنة تكاليف التوريد بين الفروع", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
+  { kind: "decision", icon: "alert", titleAr: "تنبيه مبكر", titleEn: "Early warning", actionAr: "خلل مزامنة متوقع خلال ساعتين", detailAr: "قبل أن يتوقف فريق التنفيذ", status: "concept", badgeAr: "مثال توضيحي" },
+  { kind: "decision", icon: "spark", titleAr: "نتيجة التحليل", titleEn: "Root cause", actionAr: "السبب: تأخر مزامنة المخزون مع المتجر", detailAr: "النمط نفسه سبق كل توقف", status: "concept", badgeAr: "مثال توضيحي" },
+  { kind: "decision", icon: "check", titleAr: "التوصية", titleEn: "Recommendation", actionAr: "مزامنة كل ساعة وتنبيه فوري عند أي تأخر", detailAr: "يمنع التوقف قبل أن يبدأ", status: "concept", badgeAr: "مثال توضيحي", stampAr: "جاهزة للتنفيذ" },
 ];

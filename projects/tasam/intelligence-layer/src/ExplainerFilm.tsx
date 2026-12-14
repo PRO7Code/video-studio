@@ -18,6 +18,8 @@ import { Captions } from "./overlays/Captions";
 import { EventLabels, GraphLabels } from "./overlays/StoryLabels";
 import { CompetitorFile } from "./overlays/CompetitorFile";
 import { SystemsNote } from "./overlays/SystemsNote";
+import { FaultLabel } from "./overlays/FaultLabel";
+import { FaultLink } from "./three/FaultLink";
 import { Cue, Sound } from "./Sound";
 
 export type ExplainerProps = FilmConfig & { story: Story };
@@ -25,6 +27,10 @@ export type ExplainerProps = FilmConfig & { story: Story };
 /** extra sound cues for the explainer chapters (timeline events, graph build, pattern found) */
 const storyCues = (story: Story): Cue[] => [
   ...story.events.map((_, i) => ({ at: E.timelineIn + i * E.eventStagger + 2, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
+  // the incident flickers in, and is fixed at the end
+  { at: E.faultIn + 24, file: "tick", volume: 0.32, frames: 15 },
+  { at: E.faultIn + 30, file: "scan", volume: 0.14, frames: 33 },
+  { at: E.resolveIn + 20, file: "chime3", volume: 0.16, frames: 66 },
   { at: E.graphStart, file: "data", volume: 0.1, frames: 195 },
   // competitor file fills up, one tick per stored row
   ...(story.dossier?.rows ?? []).map((_, i) => ({ at: E.fileIn + 18 + i * 14, file: "tick", volume: 0.16, frames: 15 })),
@@ -65,6 +71,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
                     <>
                       <EventTimeline story={story} ink={c.primary} accent={c.insight} raw={c.raw} dim={dim} />
                       <KnowledgeGraph story={story} ink={c.primary} raw={c.raw} accent={c.insight} dim={dim} />
+                      <FaultLink n={config.sources.length} accent={c.insight} dim={dim} />
                     </>
                   )}
                 />
@@ -77,6 +84,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
           <CompetitorFile config={config} story={story} />
           <LayerTitle config={config} />
           <SystemsNote config={config} />
+          <FaultLabel config={config} />
           <InsightCards config={config} />
           <Captions config={config} story={story} />
           <EndCard config={config} />

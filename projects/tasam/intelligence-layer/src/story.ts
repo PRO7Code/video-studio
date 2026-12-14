@@ -5,7 +5,7 @@ import type { Key } from "./camera";
  * Explainer ("how TAWSAM works") — content model. Every event, figure and pattern here is ILLUSTRATIVE
  * (example data) and is labelled as such on screen.
  */
-export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "trend" | "campaign" | "pastCampaign";
+export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "system" | "trend" | "campaign" | "pastCampaign";
 export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
 export type Chapter = { num: string; kickerAr?: string; titleAr: string; bodyAr: string; from: number; to: number };
 export type Story = {
@@ -34,6 +34,10 @@ export type ExplainerTiming = Timing & {
   /** "your systems stay, TAWSAM sits above them" diagram */
   systemsIn: number;
   systemsOut: number;
+  /** the incident: store ↔ inventory sync link fails (faultIn → faultOut), shown fixed from resolveIn */
+  faultIn: number;
+  faultOut: number;
+  resolveIn: number;
 };
 
 export const E: ExplainerTiming = {
@@ -59,6 +63,9 @@ export const E: ExplainerTiming = {
   systemsIn: 222,
   systemsOut: 334,
   graphOut: 905,
+  faultIn: 70,
+  faultOut: 340,
+  resolveIn: 1150,
   scan: 940,
   patternStart: 965,
   patternCallout: 985,
@@ -91,24 +98,24 @@ export const EXPLAINER_CAMERA: Key[] = [
 
 export const tawsamStory: Story = {
   chapters: [
-    { num: "01", kickerAr: "المشكلة", titleAr: "بيانات كثيرة. أنظمة متفرقة. فرص غير مكتشفة.", bodyAr: "", from: 40, to: 186 },
+    { num: "01", kickerAr: "المشكلة", titleAr: "بيانات كثيرة. أنظمة متفرقة. فرص غير مكتشفة.", bodyAr: "وخلل صغير بين نظامين… يكفي لإيقاف فريق كامل.", from: 40, to: 186 },
     { num: "02", kickerAr: "الحل", titleAr: "توسام يربط بيانات أعمالك في طبقة ذكاء واحدة.", bodyAr: "يعمل فوق أنظمتك الحالية… دون أن يستبدلها.", from: 200, to: 332 },
-    { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يربط البيانات", bodyAr: "أسعار المنافسين وعروضهم، أسعارك في أمازون والمنصات، والكلمات المفتاحية — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يربط البيانات", bodyAr: "سجلات أنظمتك، أسعار المنافسين، أسعارك في أمازون والمنصات، والكلمات المفتاحية — كل حدث بتاريخه.", from: 345, to: 570 },
     { num: "04", kickerAr: "كيف يعمل؟ (٢ من ٣)", titleAr: "يحلل الأداء والسوق والمنافسين", bodyAr: "قاعدة معرفة تحفظ بيانات أعمالك ومنافسيك، وتزداد دقتها مع الوقت.", from: 595, to: 890 },
-    { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف الأنماط والفرص", bodyAr: "يربط الأحداث بالنتائج، ويكشف ما لا يُرى بالعين.", from: 925, to: 1050 },
-    { num: "06", kickerAr: "الفائدة", titleAr: "من البيانات… إلى توصية قابلة للتنفيذ", bodyAr: "توسام لا يعرض البيانات فقط، بل يحوّلها إلى فرص وتوصيات تساعد الإدارة على قرار أفضل.", from: 1066, to: 1232 },
+    { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف الأنماط والفرص", bodyAr: "يربط الأحداث بالنتائج، ويكشف السبب قبل أن يتكرر.", from: 925, to: 1050 },
+    { num: "06", kickerAr: "الفائدة", titleAr: "يرصد المشكلة قبل أن تُوقف فريقك", bodyAr: "ينبّهك مبكرًا، ويحوّل البيانات إلى توصية واضحة قابلة للتنفيذ… لتقرر بثقة.", from: 1066, to: 1232 },
   ],
   events: [
-    { dateAr: "رمضان ٢٠٢٦", titleAr: "حملتك السابقة: أعلى مبيعات في العام", kind: "pastCampaign" },
+    { dateAr: "٨ نوفمبر", titleAr: "تأخر مزامنة المخزون · توقف الطلبات ساعتين", kind: "system" },
     { dateAr: "١٢ نوفمبر", titleAr: "المنافس أ يطلق خصم ٣٠٪", kind: "competitor" },
     { dateAr: "١٨ نوفمبر", titleAr: "كلمة «هدايا الشتاء» تتصدّر البحث · ترتيبك ١٢", kind: "keyword" },
     { dateAr: "٢٤ نوفمبر", titleAr: "المنافس أ يخفض سعر منتجه الأبرز ١٥٪", kind: "price" },
     { dateAr: "٢٦ نوفمبر", titleAr: "سعر منتجك في أمازون أعلى من المنافس بـ ٨٪", kind: "marketplace" },
-    { dateAr: "٢٨ نوفمبر", titleAr: "المنافس ب يضيف منتجًا جديدًا", kind: "competitor" },
+    { dateAr: "٢٩ نوفمبر", titleAr: "فشل المزامنة مجددًا · فريق التنفيذ متوقف", kind: "system" },
     { dateAr: "٣ ديسمبر", titleAr: "حملتك الحالية «الجمعة البيضاء»", kind: "campaign" },
   ],
   clusters: ["ملفات المنافسين", "الأسعار", "الحملات", "الترندات", "العملاء", "المبيعات", "العمليات", "المنصات", "الكلمات المفتاحية"],
-  pattern: { from: 0, to: 5, textAr: "نمط مكتشف: حملات المنافس أ تسبق تراجع مبيعاتك بـ ٤ أيام" },
+  pattern: { from: 6, to: 5, textAr: "نمط مكتشف: كل تأخر في مزامنة المخزون يسبق توقف الطلبات بساعتين" },
   dossier: {
     tagAr: "ملف منافس",
     titleAr: "المنافس أ",
@@ -121,7 +128,7 @@ export const tawsamStory: Story = {
     ],
     footAr: "مثال توضيحي · محفوظ ومؤرَّخ",
   },
-  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", system: "عطل تقني", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
 };
 
 /** layout of the explainer-only objects */
