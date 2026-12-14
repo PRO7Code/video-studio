@@ -33,7 +33,7 @@ import { Story } from "./story";
 type V3 = [number, number, number];
 export const COMPETITOR_V2_DURATION = 690;
 
-type VT = Timing & {
+export type VT = Timing & {
   collectIn: number;
   chipStagger: number;
   chartIn: number;
@@ -46,7 +46,7 @@ type VT = Timing & {
   impactIn: number;
   impactOut: number;
 };
-const V: VT = {
+export const V: VT = {
   duration: COMPETITOR_V2_DURATION,
   sourcesIn: 4,
   sourceStagger: 8,
@@ -80,7 +80,7 @@ const V: VT = {
 
 /** two copy decks: formal executive (investors, CEOs) and short Saudi marketing */
 export type CopyVariant = "exec" | "saudi";
-type Deck = {
+export type Deck = {
   chapters: { kickerAr: string; titleAr: string }[];
   chips: string[];
   stages: string[];
@@ -94,7 +94,7 @@ type Deck = {
   you: string;
   rival: string;
 };
-const DECKS: Record<CopyVariant, Deck> = {
+export const DECKS: Record<CopyVariant, Deck> = {
   exec: {
     chapters: [
       { kickerAr: "ذكاء تنافسي", titleAr: "اعرف منافسك… قبل أن يتحرك." },
@@ -145,13 +145,13 @@ const DECKS: Record<CopyVariant, Deck> = {
   },
 };
 
-const NODE: Record<"rival" | "you", V3> = { rival: [4.9, 0.55, 0.6], you: [-4.9, 0.55, 0.6] };
+export const NODE: Record<"rival" | "you", V3> = { rival: [4.9, 0.55, 0.6], you: [-4.9, 0.55, 0.6] };
 const UNDER = LAYER_Y - LAYER_SIZE.h / 2;
-const inCurve = (o: number) =>
+export const inCurve = (o: number) =>
   new THREE.CatmullRomCurve3([new THREE.Vector3(NODE.rival[0], NODE.rival[1] + 0.4, NODE.rival[2] + o), new THREE.Vector3(NODE.rival[0] * 0.6, 1.9, o * 2), new THREE.Vector3(NODE.rival[0] * 0.2, UNDER, o * 2.5)]);
-const outCurve = (o: number) =>
+export const outCurve = (o: number) =>
   new THREE.CatmullRomCurve3([new THREE.Vector3(NODE.you[0] * 0.2, UNDER, o * 2.5), new THREE.Vector3(NODE.you[0] * 0.6, 1.9, o * 2), new THREE.Vector3(NODE.you[0], NODE.you[1] + 0.4, NODE.you[2] + o)]);
-const CHIP_CURVE = inCurve(0);
+export const CHIP_CURVE = inCurve(0);
 
 /** one slow, continuous move: a wide establishing view that drifts closer, then cranes up for the reveal */
 const CAM: Key[] = [
@@ -215,7 +215,7 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
   );
 };
 
-const plate = (light: boolean): React.CSSProperties => ({
+export const plate = (light: boolean): React.CSSProperties => ({
   background: light ? "rgba(255,255,255,0.92)" : "linear-gradient(160deg, rgba(255,255,255,0.08), rgba(8,12,20,0.82))",
   backdropFilter: "blur(14px)",
   borderRadius: 10,
@@ -223,10 +223,10 @@ const plate = (light: boolean): React.CSSProperties => ({
   direction: "rtl",
 });
 
-type OverlayProps = { config: FilmConfig; deck: Deck };
+export type OverlayProps = { config: FilmConfig; deck: Deck };
 
 /** node names: short, Arabic only */
-const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
+export const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const keys = useCameraKeys();
@@ -237,7 +237,7 @@ const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {(["rival", "you"] as const).map((k, i) => {
         const p = NODE[k];
-        const pr = project([p[0], p[1] - 0.95, p[2]], frame, width, height, keys);
+        const pr = project([p[0], p[1] - 0.8, p[2]], frame, width, height, keys);
         const o = prog(frame, T.sourcesIn + i * T.sourceStagger + 12, T.sourcesIn + i * T.sourceStagger + 32, easeOut) * out;
         return (
           <div key={k} style={{ position: "absolute", left: pr.x, top: pr.y, transform: "translate(-50%,0)", opacity: o, whiteSpace: "nowrap", fontFamily: arabic, fontSize: 32, fontWeight: 500, color: k === "you" ? c.insight : c.text, textShadow: "0 0 20px rgba(0,0,0,0.9)" }}>
@@ -250,7 +250,7 @@ const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
 };
 
 /** what the engine does, read as a pipeline under the layer; the current stage lights up (gold = executive output) */
-const EngineStrip: React.FC<OverlayProps> = ({ config, deck }) => {
+export const EngineStrip: React.FC<OverlayProps> = ({ config, deck }) => {
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const keys = useCameraKeys();
@@ -380,7 +380,7 @@ const Chart: React.FC<OverlayProps> = ({ config, deck }) => {
   );
 };
 
-const Icon: React.FC<{ kind: number; color: string; t: number }> = ({ kind, color, t }) => (
+export const Icon: React.FC<{ kind: number; color: string; t: number }> = ({ kind, color, t }) => (
   <svg width={46} height={46} style={{ flexShrink: 0 }}>
     <circle cx={23} cy={23} r={20} fill="none" stroke={color} strokeWidth={2} strokeDasharray={126} strokeDashoffset={126 * (1 - prog(t, 4, 26))} />
     {kind === 0 && (
@@ -476,7 +476,7 @@ const Impact: React.FC<OverlayProps> = ({ config, deck }) => {
   );
 };
 
-const storyFor = (deck: Deck): Story => {
+export const storyFor = (deck: Deck): Story => {
   const spans: [number, number][] = [
     [6, 90],
     [96, 180],
@@ -494,7 +494,7 @@ const storyFor = (deck: Deck): Story => {
 };
 
 /** sound follows the information: data landing, pattern found, forecast, decision, value, reveal */
-const cues: Cue[] = [
+export const cuesV2: Cue[] = [
   ...[0, 1, 2, 3, 4].map((i) => ({ at: V.collectIn + i * V.chipStagger + 40, file: "tick", volume: 0.2, frames: 15 })),
   { at: V.collectIn, file: "data", volume: 0.09, frames: 90 },
   { at: V.chartIn + 10, file: "data", volume: 0.07, frames: 50 },
@@ -537,7 +537,7 @@ export const CompetitorV2Film: React.FC<CompetitorV2Props> = ({ copy, ...config 
           <EndCard config={config} />
           <Finish light={config.brand.theme === "light"} background={c.background} />
           <ConceptNote config={config} />
-          <Sound config={config} extra={cues} bed="bed-long" />
+          <Sound config={config} extra={cuesV2} bed="bed-long" />
         </AbsoluteFill>
       </CameraContext.Provider>
     </TimingContext.Provider>

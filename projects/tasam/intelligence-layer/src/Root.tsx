@@ -7,6 +7,7 @@ import { EXPLAINER_DURATION } from "./story";
 import { LayersFilm, LAYERS_DURATION, layersSources } from "./LayersFilm";
 import { CompetitorFilm, COMPETITOR_DURATION, competitorSources } from "./CompetitorFilm";
 import { CompetitorV2Film, COMPETITOR_V2_DURATION } from "./CompetitorV2Film";
+import { CompetitorV3Film, COMPETITOR_V3_DURATION } from "./CompetitorV3Film";
 import { DURATION, FPS } from "./timing";
 import exampleClient from "../configs/example-client.json";
 import type { FilmConfig } from "./config";
@@ -34,6 +35,9 @@ export const RemotionRoot: React.FC = () => (
     {/* V2 (23 s, 1920×1080): engine pipeline, historical vs forecast, three-step decision, value without claims */}
     <Composition id="TAWSAM-Competitor-V2" component={CompetitorV2Film} width={1920} height={1080} fps={FPS} durationInFrames={COMPETITOR_V2_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "exec" as const }} />
     <Composition id="TAWSAM-Competitor-V2-Saudi" component={CompetitorV2Film} width={1920} height={1080} fps={FPS} durationInFrames={COMPETITOR_V2_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "saudi" as const }} />
+    {/* V3: same story, everything on glass in one 3D world + mirror floor */}
+    <Composition id="TAWSAM-Competitor-V3" component={CompetitorV3Film} width={1920} height={1080} fps={FPS} durationInFrames={COMPETITOR_V3_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "exec" as const }} />
+    <Composition id="TAWSAM-Competitor-V3-Saudi" component={CompetitorV3Film} width={1920} height={1080} fps={FPS} durationInFrames={COMPETITOR_V3_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "saudi" as const }} />
     {/* same scene, another client: only the JSON changes (brand, sources, outputs, copy) */}
     <Composition id="IntelligenceScene-Example" component={IntelligenceFilm} width={1920} height={1080} fps={FPS} durationInFrames={DURATION} defaultProps={exampleClient as FilmConfig} />
   </>
