@@ -109,7 +109,9 @@ const LAYER_INFO = [
   { nameAr: "المعرفة", descAr: "بياناتك محفوظة ومؤرّخة" },
   { nameAr: "الذكاء", descAr: "أنماط · تنبيهات · توصيات" },
 ];
-const OPTIONS = ["خادم داخلي", "سحابة داخل المملكة", "هجين: البيانات عندك"];
+/** protection layers for the data TAWSAM holds (concept) */
+const OPTIONS = ["صلاحية قراءة فقط", "تشفير كامل", "سجل لكل وصول"];
+const OPT_STAGGER = 16;
 
 const ringCurve = (y: number) =>
   new THREE.CatmullRomCurve3(
@@ -316,11 +318,12 @@ const SecureOverlay: React.FC<{ config: FilmConfig }> = ({ config }) => {
           <div style={{ fontFamily: text, fontSize: portrait ? 24 : 20, fontWeight: 600, color: amberText }}>بيئتك · بياناتك</div>
         </div>
       )}
-        <div style={{ fontFamily: text, fontSize: portrait ? 22 : 17, color: c.text, opacity: 0.7 * prog(frame, T.optionsIn, T.optionsIn + 16) * out, marginInlineEnd: portrait ? 0 : 6 }}>أين تُحفظ بياناتك؟ أنت تختار</div>
+        <div style={{ fontFamily: text, fontSize: portrait ? 22 : 17, color: c.text, opacity: 0.7 * prog(frame, T.optionsIn, T.optionsIn + 16) * out, marginInlineEnd: portrait ? 0 : 6 }}>طبقات حماية لبياناتك</div>
         {OPTIONS.map((o, i) => {
-          const a = prog(frame, T.optionsIn + 10 + i * 9, T.optionsIn + 28 + i * 9, easeOut) * out;
+          const a = prog(frame, T.optionsIn + 10 + i * OPT_STAGGER, T.optionsIn + 28 + i * OPT_STAGGER, easeOut) * out;
           return (
-            <div key={o} style={{ opacity: a, transform: `translateY(${(1 - a) * 12}px)`, fontFamily: text, fontSize: portrait ? 26 : 20, fontWeight: 500, color: c.text, padding: portrait ? "10px 26px" : "8px 20px", background: plate, border: `1px solid ${i === 2 ? c.insight : `${c.text}40`}`, clipPath: "polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 14px))", whiteSpace: "nowrap" }}>
+            <div key={o} style={{ opacity: a, transform: `translateY(${(1 - a) * 12}px)`, fontFamily: text, fontSize: portrait ? 26 : 20, fontWeight: 500, color: c.text, padding: portrait ? "10px 26px" : "8px 20px", background: plate, border: `1px solid ${c.insight}`, clipPath: "polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 14px))", whiteSpace: "nowrap" }}>
+              <span style={{ color: amberText, marginInlineEnd: 8 }}>✓</span>
               {o}
             </div>
           );
@@ -337,7 +340,7 @@ const cues: Cue[] = [
   { at: L.domeIn - 20, file: "swell", volume: 0.26, frames: 30 },
   { at: L.domeIn + 40, file: "impact", volume: 0.4, frames: 90 },
   { at: L.alertOut + 22, file: "chime3", volume: 0.16, frames: 66 },
-  ...OPTIONS.map((_, i) => ({ at: L.optionsIn + 12 + i * 9, file: "tick", volume: 0.2, frames: 15 })),
+  ...OPTIONS.map((_, i) => ({ at: L.optionsIn + 12 + i * OPT_STAGGER, file: "tick", volume: 0.2, frames: 15 })),
 ];
 
 export const LayersFilm: React.FC<FilmConfig> = (config) => {
