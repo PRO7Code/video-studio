@@ -81,11 +81,22 @@ const rowsOf = (p: StepDecodeProps, m: Measured = null): Rows => {
   const scaleFor = (r: Rows) => (SAFE.bottom - 6 - block(r) - 20 - CARD_TOP) / card; // card scale that lets this tier fit
   const at = (r: Rows, sc: number): Rows => ({ ...r, cardScale: sc, top: Math.round(CARD_TOP + card * sc + 20) }); // rows always follow the card (no dead space)
   const tiers: Rows[] = [M_ROWS, { ...M_ROWS, step: rowStep(124, 40), font: 72, badge: 88, row: 124, why: 40 }, { ...M_ROWS, step: rowStep(112, 38), font: 64, badge: 80, row: 112, why: 38 }, { ...M_ROWS, step: rowStep(96, 34), font: 54, badge: 70, row: 96, why: 34 }];
-  for (const r of tiers) if (scaleFor(r) >= 1) return at(r, 1);
-  // tall cards (passage / prompt): the card eases down a little when the options arrive — never below ≈ v5 type size
-  for (const r of tiers) if (scaleFor(r) >= 0.9) return at(r, Math.min(1, scaleFor(r)));
-  const last = tiers[tiers.length - 1];
-  return at(last, Math.max(0.8, Math.min(1, scaleFor(last))));
+  const pick = (): Rows => {
+    for (const r of tiers) if (scaleFor(r) >= 1) return at(r, 1);
+    // tall cards (passage / prompt): the card eases down a little when the options arrive — never below ≈ v5 type size
+    for (const r of tiers) if (scaleFor(r) >= 0.9) return at(r, Math.min(1, scaleFor(r)));
+    const last = tiers[tiers.length - 1];
+    return at(last, Math.max(0.8, Math.min(1, scaleFor(last))));
+  };
+  const r = pick();
+  return { ...r, font: Math.min(r.font, optionFitFont(p, r)) };
+};
+/** largest option size at which the longest option stays clear of the ✗ icon (Space Grotesk 600 ≈ 0.58 em per char incl. spaces) */
+const optionFitFont = (p: StepDecodeProps, r: Rows) => {
+  const longest = Math.max(...p.options.map((o) => o.text.length));
+  const icon = (r.font >= 72 ? 74 : 58) + 26 + 14;
+  const avail = 1080 - SIDE.left - SIDE.right - 60 - r.badge - Math.round(r.badge * 0.341) - icon;
+  return Math.floor(avail / (longest * 0.58));
 };
 /** the one fixed character position (bottom-left, above TikTok's caption zone, clear of the centred practice label) */
 export const CHAR_SLOT = { d: 160, left: SAFE.left - 16, top: SAFE.bottom - 160 };
@@ -199,9 +210,9 @@ const Stem: React.FC<{ p: StepDecodeProps; t: number; ev: StepEvents; think: Pha
           const rest = w.replace(marker, "");
           return (
             <span key={i} style={wordStyle}>
-              <span style={{ display: "inline-block", minWidth: Math.round(size * 2.325), textAlign: "center", position: "relative", perspective: 400 }}>
-                <span style={{ display: "inline-block", opacity: 1 - flip, color: b.colors.secondary, transform: `rotateX(${flip * 90}deg)`, letterSpacing: 2 }}>_____</span>
-                <span style={{ position: "absolute", left: 0, right: 0, top: 0, opacity: flip, color: b.colors.primary, fontWeight: 700, transform: `rotateX(${(1 - flip) * -90}deg)` }}>{answer}</span>
+              <span style={{ display: "inline-block", minWidth: flip < 0.5 ? Math.round(size * 2.325) : undefined, textAlign: "center", position: "relative", perspective: 400 }}>
+                <span style={{ display: "inline-block", ...(flip >= 0.5 ? { position: "absolute", left: 0, right: 0, top: 0 } : {}), opacity: 1 - flip, color: b.colors.secondary, transform: `rotateX(${flip * 90}deg)`, letterSpacing: 2 }}>_____</span>
+                <span style={{ ...(flip < 0.5 ? { position: "absolute", left: 0, right: 0, top: 0 } : { display: "inline-block" }), opacity: flip, color: b.colors.primary, fontWeight: 700, transform: `rotateX(${(1 - flip) * -90}deg)` }}>{answer}</span>
                 <span style={{ position: "absolute", left: 8, right: 8, bottom: 2, height: 6, borderRadius: 3, background: b.colors.secondary, opacity: Math.max(on, 0.25 + 0.6 * pulse) * (1 - flip) }} />
               </span>
               {rest}
