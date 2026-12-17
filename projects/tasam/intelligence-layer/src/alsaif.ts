@@ -4,7 +4,7 @@ import { Story } from "./story";
 /**
  * Personalised example for Alsaif Gallery (السيف جاليري), told with the full explainer engine.
  * Competitor names are real (eXtra, SACO, Amazon, Noon, Trendyol: public market players in KSA home appliances &
- * kitchenware); every price, offer, ranking, date and count below is ILLUSTRATIVE and is labelled so on screen.
+ * kitchenware); every price, offer, ranking, social post, date and count below is ILLUSTRATIVE and is labelled so on screen.
  * The client's name is shown as text only (no logo).
  */
 export const ALSAIF = "السيف جاليري";
@@ -17,7 +17,7 @@ export const alsaifSources: DataSource[] = [
   { id: "extra", labelAr: "إكسترا", labelEn: "eXtra", shape: "dodecahedron" },
   { id: "saco", labelAr: "ساكو", labelEn: "SACO", shape: "torus" },
   { id: "trendyol", labelAr: "ترينديول", labelEn: "Trendyol", shape: "octahedron" },
-  { id: "keywords", labelAr: "كلمات البحث", labelEn: "Search", shape: "knot" },
+  { id: "search-social", labelAr: "البحث والسوشال", labelEn: "Search & social", shape: "knot" },
   { id: "app", labelAr: "تطبيق السيف", labelEn: "Alsaif app", shape: "box" },
 ];
 
@@ -25,10 +25,10 @@ export const alsaifStory: Story = {
   chapters: [
     { num: "01", kickerAr: `مثال حي · ${ALSAIF}`, titleAr: "منتجاتك أرخص عند غيرك… وآخر من يعرف أنت.", bodyAr: "أسعار تتغيّر كل ساعة، عروض تبدأ وتنتهي، ومنافس يسبقك في البحث… والمتابعة يدوية.", from: 40, to: 186 },
     { num: "02", kickerAr: "الحل", titleAr: "توسام يجمع السوق كله في طبقة ذكاء واحدة.", bodyAr: "فوق موقعك وتطبيقك الحاليين… دون أن يستبدلهم.", from: 200, to: 332 },
-    { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يرصد كل حركة", bodyAr: "الأسعار والعروض والمنتجات الجديدة في أمازون ونون وإكسترا وساكو وترينديول، وكلمات البحث — كل حدث بتاريخه.", from: 345, to: 570 },
-    { num: "04", kickerAr: "كيف يعمل؟ (٢ من ٣)", titleAr: "يبني ملفًا لكل منافس", bodyAr: "أسعاره وعروضه وحملاته ومنتجاته الجديدة… وتزداد دقته مع الوقت.", from: 595, to: 890 },
-    { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف النمط", bodyAr: "متى ينزلون الأسعار، وأي عرض يسحب عملاءك، وأي كلمة بحث تخسرها.", from: 925, to: 1050 },
-    { num: "06", kickerAr: "الفائدة", titleAr: "تنبيه قبل الخسارة… وتوصية جاهزة", bodyAr: "لكل فرق سعر وكل عرض منافس وكل كلمة بحث: تنبيه فوري، ثم قرار جاهز للتنفيذ.", from: 1066, to: 1232 },
+    { num: "03", kickerAr: "كيف يعمل؟ (١ من ٣)", titleAr: "يرصد كل حركة", bodyAr: "الأسعار والعروض والمنتجات الجديدة في أمازون ونون وإكسترا وساكو وترينديول، وكلمات البحث، وأقوى حساباتهم ومنشوراتهم — كل حدث بتاريخه.", from: 345, to: 570 },
+    { num: "04", kickerAr: "كيف يعمل؟ (٢ من ٣)", titleAr: "يبني ملفًا لكل منافس", bodyAr: "أسعاره وعروضه وحملاته، ومنشوراته الأكثر تفاعلًا… وتزداد دقته مع الوقت.", from: 595, to: 890 },
+    { num: "05", kickerAr: "كيف يعمل؟ (٣ من ٣)", titleAr: "يكتشف النمط", bodyAr: "متى ينزلون الأسعار، وأي عرض يسحب عملاءك، وأي منشور وأي كلمة بحث تخسرها.", from: 925, to: 1050 },
+    { num: "06", kickerAr: "الفائدة", titleAr: "تنبيه قبل الخسارة… وتوصية جاهزة", bodyAr: "لكل فرق سعر وعرض منافس وكلمة بحث ومنشور قوي: تنبيه فوري، ثم قرار جاهز للتنفيذ.", from: 1066, to: 1232 },
   ],
   events: [
     { dateAr: "٨ ديسمبر", titleAr: "قلاية هوائية في أمازون أقل من سعرك بـ ١٠ ر.س", kind: "marketplace" },
@@ -36,10 +36,10 @@ export const alsaifStory: Story = {
     { dateAr: "١٠ ديسمبر", titleAr: "«قلاية هوائية» ترتفع في البحث · ترتيبك ١١", kind: "keyword" },
     { dateAr: "١١ ديسمبر", titleAr: "ساكو تضيف تشكيلة أواني طبخ جديدة", kind: "trend" },
     { dateAr: "١٢ ديسمبر", titleAr: "ثلاجة ١٨ قدم في تطبيق نون أقل بـ ٢٠٠ ر.س", kind: "marketplace" },
-    { dateAr: "١٣ ديسمبر", titleAr: "ماكينة قهوة في ترينديول أقل بـ ٢٠ ر.س", kind: "price" },
+    { dateAr: "١٣ ديسمبر", titleAr: "منشور إكسترا عن الثلاجات · الأكثر تعليقًا هذا الأسبوع", kind: "social" },
     { dateAr: "١٤ ديسمبر", titleAr: "حملتك الحالية «عروض الشتاء»", kind: "campaign" },
   ],
-  clusters: ["ملفات المنافسين", "الأسعار", "العروض", "المنتجات الجديدة", "العملاء", "المبيعات", "المخزون", "المنصات", "كلمات البحث"],
+  clusters: ["ملفات المنافسين", "الأسعار", "العروض", "المنتجات الجديدة", "العملاء", "المبيعات", "السوشال", "المنصات", "كلمات البحث"],
   pattern: { from: 7, to: 1, textAr: "نمط مكتشف: أمازون ينزل تحت سعرك كل نهاية أسبوع" },
   dossier: {
     tagAr: "ملف منافس",
@@ -47,13 +47,13 @@ export const alsaifStory: Story = {
     rows: [
       { labelAr: "تغييرات الأسعار", value: 31 },
       { labelAr: "العروض والخصومات", value: 14 },
-      { labelAr: "الحملات الحالية والسابقة", value: 9 },
+      { labelAr: "منشورات الأكثر تفاعلًا", value: 12 },
       { labelAr: "منتجات جديدة", value: 6 },
       { labelAr: "كلمات بحث يستهدفها", value: 27 },
     ],
     footAr: "مثال توضيحي · محفوظ ومؤرَّخ",
   },
-  kindLabelAr: { competitor: "عرض منافس", price: "فرق سعر", marketplace: "سعرك في المنصات", keyword: "كلمة بحث", system: "عطل تقني", trend: "منتج جديد", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+  kindLabelAr: { competitor: "عرض منافس", price: "فرق سعر", marketplace: "سعرك في المنصات", keyword: "كلمة بحث", system: "عطل تقني", trend: "منتج جديد", campaign: "حملة حالية", pastCampaign: "حملة سابقة", social: "سوشال" },
 };
 
 const warn = (role: string, actionAr: string, detailAr: string) => ({ titleAr: `تنبيه مبكر · ${role}`, titleEn: "", actionAr, detailAr });

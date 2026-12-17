@@ -5,7 +5,7 @@ import type { Key } from "./camera";
  * Explainer ("how TAWSAM works") — content model. Every event, figure and pattern here is ILLUSTRATIVE
  * (example data) and is labelled as such on screen.
  */
-export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "system" | "trend" | "campaign" | "pastCampaign";
+export type EventKind = "competitor" | "price" | "marketplace" | "keyword" | "system" | "trend" | "campaign" | "pastCampaign" | "social";
 export type StoryEvent = { dateAr: string; titleAr: string; kind: EventKind };
 export type Chapter = { num: string; kickerAr?: string; titleAr: string; bodyAr: string; from: number; to: number };
 export type Story = {
@@ -131,7 +131,7 @@ export const tawsamStory: Story = {
     ],
     footAr: "مثال توضيحي · محفوظ ومؤرَّخ",
   },
-  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", system: "عطل تقني", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة" },
+  kindLabelAr: { competitor: "منافس", price: "تغيّر سعر", marketplace: "سعرك في المنصات", keyword: "كلمة مفتاحية", system: "عطل تقني", trend: "ترند", campaign: "حملة حالية", pastCampaign: "حملة سابقة", social: "سوشال" },
 };
 
 /** layout of the explainer-only objects */
