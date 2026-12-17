@@ -9,13 +9,14 @@ import { rand } from "../anim";
  * rendered once — no HDR download — and gives the glass its reflections.
  * light = paper set: bright cyclorama, soft contact shadows, ink-grey dust; dark = void set.
  */
-export const Stage: React.FC<{ background: string; primary: string; raw: string; insight: string; dim: number; light: boolean }> = ({
+export const Stage: React.FC<{ background: string; primary: string; raw: string; insight: string; dim: number; light: boolean; coreLight?: boolean }> = ({
   background,
   primary,
   raw,
   insight,
   dim,
   light,
+  coreLight = true,
 }) => {
   const floorDots = useMemo(() => {
     const pts: number[] = [];
@@ -41,7 +42,7 @@ export const Stage: React.FC<{ background: string; primary: string; raw: string;
       <hemisphereLight args={[light ? "#ffffff" : "#000000", light ? "#d9d9d2" : "#000000", light ? 0.6 * lk : 0]} />
       <directionalLight position={[4, 9, 6]} intensity={(light ? 1.6 : 1.1) * lk} color={light ? "#ffffff" : "#dfeaff"} />
       <directionalLight position={[-6, 3, -8]} intensity={(light ? 0.8 : 1.2) * lk} color={light ? "#fff4dd" : primary} />
-      <pointLight position={[0, 0.8, 0]} intensity={(light ? 3 : 6) * lk} distance={9} color={light ? insight : raw} />
+      {coreLight && <pointLight position={[0, 0.8, 0]} intensity={(light ? 3 : 6) * lk} distance={9} color={light ? insight : raw} />}
       <Environment resolution={256} frames={1}>
         <color attach="background" args={[light ? "#8d8f8c" : "#000000"]} />
         <Lightformer form="rect" intensity={light ? 3 : 2.4} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[12, 3, 1]} />

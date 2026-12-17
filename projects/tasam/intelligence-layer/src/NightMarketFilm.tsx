@@ -1,0 +1,480 @@
+import React, { useMemo } from "react";
+import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import "./fonts";
+import { FilmConfig } from "./config";
+import { Timing, TimingContext, useTiming } from "./timing";
+import { CameraContext, Key, applyCamera, cameraAt, project, useCameraKeys } from "./camera";
+import { LAYER_Y } from "./layout";
+import { prog, easeOut } from "./anim";
+import { arabic, mono, text } from "./fonts";
+import { Stage } from "./three/Stage";
+import { LightPath, ParticleFlow } from "./three/Streams";
+import { Layer } from "./three/Layer";
+import { Glow } from "./three/Glow";
+import { LookContext, lookFor } from "./three/look";
+import { Captions } from "./overlays/Captions";
+import { EndCard } from "./overlays/EndCard";
+import { ConceptNote, Finish } from "./overlays/Finish";
+import { Cue, Sound } from "./Sound";
+import { Story } from "./story";
+import { SAUDI_OUTLINE } from "./geo/saudi";
+
+/**
+ * "ليلة في السوق" — one night in the Saudi market, for Alsaif Gallery.
+ * A glass map of Saudi Arabia at night, branches glowing gold. While the stores are closed, competitors move
+ * (red pulses, each with a clock time). TAWSAM descends over the map like a glass sky and catches every move.
+ * 6:00 am: the manager's phone already holds the alerts and the recommendations. 9:00 am: the counter-offer
+ * goes live across every branch (a gold wave). Map outline: real; branch cities: illustrative; every event,
+ * price and time: illustrative (labelled on screen).
+ */
+type V3 = [number, number, number];
+export const NIGHT_DURATION = 1200; // 40 s
+
+type NT = Timing & { phoneIn: number; phoneOut: number; approve: number; offerIn: number; offerOut: number; eventsOut: number };
+export const N: NT = {
+  duration: NIGHT_DURATION,
+  sourcesIn: 0,
+  sourceStagger: 0,
+  labelsOut: 9999,
+  pathsDraw: 9999,
+  flowStart: 9999,
+  flowEnd: 9999,
+  coreCharge: 9999,
+  layerForm: 440,
+  layerImpact: 486,
+  layerTitle: 9999,
+  scan: 520,
+  refineStart: 9999,
+  cardsIn: 9999,
+  cardStagger: 0,
+  eventsOut: 640,
+  phoneIn: 652,
+  approve: 812,
+  phoneOut: 862,
+  offerIn: 876,
+  offerOut: 1040,
+  endStart: 1046,
+  endTitle: 1060,
+  endTagline: 1080,
+};
+
+// ── geography: lon/lat → world (map lies on the floor, north away from camera) ─────────────────────────────
+const K = 0.55, LON0 = 45.1, LAT0 = 24.0, MAP_H = 0.28;
+const geo = (lat: number, lon: number, y = MAP_H): V3 => [(lon - LON0) * K, y, (LAT0 - lat) * K];
+
+/** cities that light up as branches: positions are real cities, the branch set is illustrative */
+const CITIES: { ar: string; lat: number; lon: number; label?: boolean }[] = [
+  { ar: "الرياض", lat: 24.71, lon: 46.68, label: true },
+  { ar: "جدة", lat: 21.54, lon: 39.17, label: true },
+  { ar: "الدمام", lat: 26.43, lon: 50.1, label: true },
+  { ar: "مكة", lat: 21.39, lon: 39.86 },
+  { ar: "المدينة", lat: 24.47, lon: 39.61 },
+  { ar: "الخبر", lat: 26.28, lon: 50.21 },
+  { ar: "الأحساء", lat: 25.38, lon: 49.59 },
+  { ar: "الجبيل", lat: 27.01, lon: 49.66 },
+  { ar: "بريدة", lat: 26.33, lon: 43.97 },
+  { ar: "حائل", lat: 27.52, lon: 41.69 },
+  { ar: "تبوك", lat: 28.38, lon: 36.57 },
+  { ar: "أبها", lat: 18.22, lon: 42.5 },
+  { ar: "خميس مشيط", lat: 18.3, lon: 42.73 },
+  { ar: "جازان", lat: 16.89, lon: 42.57 },
+  { ar: "نجران", lat: 17.49, lon: 44.13 },
+  { ar: "الطائف", lat: 21.27, lon: 40.42 },
+  { ar: "ينبع", lat: 24.09, lon: 38.06 },
+  { ar: "الخرج", lat: 24.15, lon: 47.31 },
+  { ar: "حفر الباطن", lat: 28.43, lon: 45.97 },
+  { ar: "سكاكا", lat: 29.97, lon: 40.21 },
+  { ar: "الباحة", lat: 20.01, lon: 41.47 },
+  { ar: "عنيزة", lat: 26.08, lon: 43.99 },
+];
+const RIYADH = geo(24.71, 46.68);
+const ONLINE: V3 = [1.6, 2.0, -4.6]; // the web: a node hovering over the north of the map
+
+type Ev = { at: number; clock: string; where: string; text: string; sub: string; p: V3; dx?: number };
+const EVENTS: Ev[] = [
+  { at: 150, clock: "١١:٤٠ م", where: "الرياض", text: "أمازون: القلاية أرخص بـ ١٠ ر.س", sub: "سعرك لم يتغيّر", p: geo(24.71, 46.68), dx: -190 },
+  { at: 205, clock: "١:١٥ ص", where: "جدة", text: "إكسترا: ١٥٪ على الثلاجات", sub: "العرض ينتهي الخميس", p: geo(21.54, 39.17) },
+  { at: 260, clock: "٢:٣٠ ص", where: "الدمام", text: "ساكو: تشكيلة أواني جديدة", sub: "منافسة على فئتك الأقوى", p: geo(26.43, 50.1), dx: 70 },
+  { at: 315, clock: "٣:١٠ ص", where: "أونلاين", text: "منافس يسبقك على «قلاية هوائية»", sub: "ترتيبك نزل للصفحة الثانية", p: ONLINE },
+  { at: 370, clock: "٤:٢٠ ص", where: "أونلاين", text: "منشور إكسترا · الأكثر تعليقًا", sub: "عملاؤك يتفاعلون معه", p: ONLINE },
+];
+const RED = "#FF5A4A";
+const LAYER_LIFT = 0.7; // TAWSAM sky hangs this far above its usual height
+const layerY = (frame: number) => LAYER_Y + LAYER_LIFT + (1 - prog(frame, N.layerForm, N.layerImpact, easeOut)) * 4.5;
+const LAYER_SCALE: V3 = [1.75, 1, 2.15];
+
+/** the night: 23:00 → 05:00 during the market moves, 05:00 → 06:00, then 06:00 → 06:30 (phone), 09:00 → 09:20 (offer) */
+const CLOCK_KEYS: [number, number][] = [
+  [0, 23 * 60],
+  [150, 23 * 60 + 40],
+  [205, 25 * 60 + 15],
+  [260, 26 * 60 + 30],
+  [315, 27 * 60 + 10],
+  [370, 28 * 60 + 20],
+  [440, 29 * 60],
+  [640, 29 * 60 + 58],
+  [652, 30 * 60],
+  [862, 30 * 60 + 30],
+  [876, 33 * 60],
+  [1040, 33 * 60 + 20],
+];
+const ar = (s: string) => s.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+const clockAt = (frame: number) => {
+  const xs = CLOCK_KEYS.map((k) => k[0]), ys = CLOCK_KEYS.map((k) => k[1]);
+  const m = Math.floor(interpolate(frame, xs, ys, { extrapolateLeft: "clamp", extrapolateRight: "clamp" })) % (24 * 60);
+  const h = Math.floor(m / 60), mm = m % 60;
+  const pm = h >= 12;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return { txt: ar(`${h12}:${String(mm).padStart(2, "0")}`), ampm: pm ? "م" : "ص", night: m >= 23 * 60 || m < 6 * 60 };
+};
+
+const CAM: Key[] = [
+  { f: 0, pos: [0, 10.6, 15.4], target: [0, 0, 0.2], fov: 32 },
+  { f: 140, pos: [0.8, 9.8, 13.8], target: [0.2, 0, 0.2], fov: 32 },
+  { f: 420, pos: [-0.6, 9.4, 13.4], target: [0, 0.2, 0.2], fov: 32 },
+  { f: 500, pos: [0, 13.4, 18.4], target: [0, 1.2, -0.2], fov: 32 },
+  { f: 630, pos: [0.4, 13.0, 17.8], target: [0, 1.1, -0.2], fov: 32 },
+  { f: 680, pos: [-2.3, 11.4, 15.6], target: [-2.3, 1.0, 0.4], fov: 32 },
+  { f: 850, pos: [-2.1, 11.2, 15.2], target: [-2.1, 1.0, 0.4], fov: 32 },
+  { f: 900, pos: [0, 10.8, 14.6], target: [0, 0.6, 0.3], fov: 32 },
+  { f: 1040, pos: [0.3, 11.6, 15.2], target: [0, 0.8, 0.2], fov: 32 },
+  { f: 1200, pos: [0, 15.5, 19.5], target: [0, 3.4, 0], fov: 32 },
+];
+
+const CameraRig: React.FC = () => {
+  const frame = useCurrentFrame();
+  const keys = useCameraKeys();
+  const { camera, size } = useThree();
+  applyCamera(camera as THREE.PerspectiveCamera, cameraAt(frame, keys), size.width / size.height);
+  return null;
+};
+
+/** the country as a dark glass slab with a bright rim */
+const SaudiMap: React.FC<{ appear: number; edge: string; accent: string; gold: number }> = ({ appear, edge, accent, gold }) => {
+  const { geom, rim } = useMemo(() => {
+    const shape = new THREE.Shape(SAUDI_OUTLINE.map(([lon, lat]) => new THREE.Vector2((lon - LON0) * K, (lat - LAT0) * K)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: MAP_H, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+    const r = new THREE.BufferGeometry().setFromPoints(SAUDI_OUTLINE.map(([lon, lat]) => new THREE.Vector3((lon - LON0) * K, MAP_H + 0.045, (LAT0 - lat) * K)));
+    return { geom: g, rim: r };
+  }, []);
+  const rimColor = new THREE.Color(edge).lerp(new THREE.Color(accent), gold);
+  return (
+    <group>
+      <mesh geometry={geom} rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
+        <meshPhysicalMaterial color="#1a202b" metalness={0.45} roughness={0.3} clearcoat={1} clearcoatRoughness={0.2} transparent={appear < 1} opacity={appear} />
+      </mesh>
+      {/* @ts-expect-error three line element (not svg) */}
+      <line geometry={rim}>
+        <lineBasicMaterial color={rimColor} transparent opacity={0.9 * appear} toneMapped={false} />
+      </line>
+      {/* @ts-expect-error three line element (not svg) */}
+      <line geometry={rim} position={[0, -MAP_H - 0.04, 0]}>
+        <lineBasicMaterial color={accent} transparent opacity={0.25 * appear} toneMapped={false} />
+      </line>
+    </group>
+  );
+};
+
+const Ring: React.FC<{ p: V3; t: number; color: string; size: number }> = ({ p, t, color, size }) => {
+  if (t <= 0 || t >= 1) return null;
+  const s = 0.15 + t * size;
+  return (
+    <mesh position={[p[0], p[1] + 0.02, p[2]]} rotation-x={-Math.PI / 2} scale={[s, s, s]}>
+      <ringGeometry args={[0.86, 1, 48]} />
+      <meshBasicMaterial color={color} transparent opacity={(1 - t) * 0.9} toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
+  );
+};
+
+const World: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const c = config.brand.colors;
+  const look = useMemo(() => lookFor(false, c.background), [c.background]);
+  const dim = 1 - 0.7 * prog(frame, T.endStart, T.endStart + 34);
+  const mapIn = prog(frame, 0, 40, easeOut);
+  const ly = layerY(frame);
+  const layerOn = prog(frame, T.layerForm, T.layerForm + 30, easeOut) * (1 - prog(frame, T.eventsOut - 10, T.eventsOut + 24));
+  // after capture, each event beam runs from its spot up to the TAWSAM sky
+  const beams = useMemo(() => EVENTS.map((e) => new THREE.CatmullRomCurve3([new THREE.Vector3(e.p[0], e.p[1] + 0.05, e.p[2]), new THREE.Vector3(e.p[0] * 0.85, (e.p[1] + LAYER_Y + LAYER_LIFT) / 2, e.p[2] * 0.85), new THREE.Vector3(e.p[0] * 0.6, LAYER_Y + LAYER_LIFT - 0.1, e.p[2] * 0.6)])), []);
+  const offerT = (i: number) => {
+    const d = Math.hypot(CITY_POS[i][0] - RIYADH[0], CITY_POS[i][2] - RIYADH[2]);
+    return prog(frame, T.offerIn + d * 7, T.offerIn + d * 7 + 26);
+  };
+  const flash = Math.max(0, 1 - Math.abs(frame - T.layerImpact) / 14) ** 2 * 0.7;
+  const goldMap = prog(frame, T.offerIn, T.offerIn + 90);
+  return (
+    <LookContext.Provider value={look}>
+      <CameraRig />
+      <Stage background={c.background} primary={c.primary} raw={c.raw} insight={c.insight} dim={dim} light={false} coreLight={false} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.6, 0]}>
+        <planeGeometry args={[90, 90]} />
+        <MeshReflectorMaterial resolution={512} mirror={0.6} blur={[400, 120]} mixBlur={1} mixStrength={2.4} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.2} color="#06070a" metalness={0.5} roughness={0.9} />
+      </mesh>
+      <SaudiMap appear={mapIn} edge={c.primary} accent={c.insight} gold={goldMap} />
+
+      {/* branches: gold lights; the 9 am counter-offer rolls out from Riyadh as a wave */}
+      {CITY_POS.map((p, i) => {
+        const on = prog(frame, 20 + i * 2, 44 + i * 2, easeOut);
+        const sleepy = 0.55 + 0.45 * (1 - prog(frame, 120, 200)); // stores close for the night
+        const wake = offerT(i);
+        const k = on * Math.max(sleepy, wake) * dim;
+        return (
+          <group key={i}>
+            <mesh position={[p[0], p[1] + 0.06, p[2]]}>
+              <sphereGeometry args={[0.075, 16, 16]} />
+              <meshBasicMaterial color={c.insight} transparent opacity={k} toneMapped={false} />
+            </mesh>
+            <Glow position={[p[0], p[1] + 0.1, p[2]]} color={c.insight} size={0.7 + wake * 1.2} opacity={0.35 * k} depthTest={false} />
+            <Ring p={p} t={prog(frame, T.offerIn + Math.hypot(p[0] - RIYADH[0], p[2] - RIYADH[2]) * 7, T.offerIn + Math.hypot(p[0] - RIYADH[0], p[2] - RIYADH[2]) * 7 + 40)} color={c.insight} size={1.3} />
+          </group>
+        );
+      })}
+
+      {/* the web node */}
+      {(() => {
+        const a = prog(frame, 296, 320, easeOut) * (1 - prog(frame, T.eventsOut, T.eventsOut + 20));
+        return a > 0 ? (
+          <group position={ONLINE}>
+            <mesh>
+              <icosahedronGeometry args={[0.28, 1]} />
+              <meshBasicMaterial color={c.raw} wireframe transparent opacity={0.7 * a} toneMapped={false} />
+            </mesh>
+            <Glow color={RED} size={1.4} opacity={0.25 * a} />
+          </group>
+        ) : null;
+      })()}
+
+      {/* competitor moves: red pulses + a short red pillar while unseen */}
+      {EVENTS.map((e, i) => {
+        const caught = T.layerImpact + 6 + i * 7;
+        const live = prog(frame, e.at, e.at + 10) * (1 - prog(frame, T.eventsOut, T.eventsOut + 20));
+        const isRed = frame < caught;
+        const col = isRed ? RED : c.insight;
+        const t1 = ((frame - e.at) % 40) / 40;
+        return (
+          <group key={i}>
+            {e.p !== ONLINE && live > 0 && <Ring p={e.p} t={frame >= e.at ? t1 : 0} color={col} size={1.6} />}
+            {e.p !== ONLINE && live > 0 && <Glow position={[e.p[0], e.p[1] + 0.2, e.p[2]]} color={col} size={1.6} opacity={0.45 * live} depthTest={false} />}
+            <LightPath curve={beams[i]} color={c.insight} progress={prog(frame, caught - 14, caught + 10)} opacity={0.8 * live * dim} />
+          </group>
+        );
+      })}
+      <ParticleFlow curves={beams} perCurve={10} frame={frame} start={T.layerImpact} end={T.eventsOut} travel={26} color={c.insight} size={0.16} intensity={dim} seed={30} />
+
+      {/* TAWSAM descends as a glass sky over the whole country */}
+      {layerOn > 0 && (
+        <group position={[0, ly - LAYER_Y, 0]} scale={LAYER_SCALE}>
+          <Layer form={layerOn} edge={prog(frame, T.layerForm + 6, T.layerForm + 36)} grid={prog(frame, T.layerImpact, T.layerImpact + 24)} scan={prog(frame, T.scan, T.scan + 40)} flash={flash} primary={c.primary} insight={c.insight} />
+        </group>
+      )}
+    </LookContext.Provider>
+  );
+};
+const CITY_POS: V3[] = CITIES.map((ct) => geo(ct.lat, ct.lon));
+
+// ── overlays ───────────────────────────────────────────────────────────────────────────────────────────────
+const Clock: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const c = config.brand.colors;
+  // the phone carries the time during its beat
+  const a = prog(frame, 10, 30) * (1 - prog(frame, T.endStart - 10, T.endStart + 6)) * (portrait ? 1 : 1 - prog(frame, T.phoneIn - 6, T.phoneIn + 8) * (1 - prog(frame, T.phoneOut - 4, T.phoneOut + 10)));
+  const { txt, ampm, night } = clockAt(frame);
+  const jump = Math.max(0, 1 - Math.abs(frame - T.offerIn) / 10);
+  return (
+    <div style={{ position: "absolute", left: 0, right: portrait ? 0 : "auto", width: portrait ? "auto" : 520, top: portrait ? 60 : 70, paddingLeft: portrait ? 0 : 96, textAlign: portrait ? "center" : "right", opacity: a, direction: "rtl", color: c.text }}>
+      <div style={{ fontFamily: mono, fontSize: portrait ? 18 : 15, letterSpacing: 3, opacity: 0.6 }}>{night ? "LIVE · NIGHT" : "LIVE · MORNING"}</div>
+      <div style={{ display: "flex", justifyContent: portrait ? "center" : "flex-start", alignItems: "baseline", gap: 12, marginTop: 4, transform: `scale(${1 + jump * 0.08})`, transformOrigin: "100% 50%" }}>
+        <span style={{ fontFamily: text, fontSize: portrait ? 76 : 64, fontWeight: 500, color: night ? c.text : c.insight, fontVariantNumeric: "tabular-nums" }}>{txt}</span>
+        <span style={{ fontFamily: arabic, fontSize: portrait ? 34 : 28, opacity: 0.8 }}>{ampm}</span>
+      </div>
+      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, opacity: 0.55, marginTop: 2 }}>
+        <span style={{ color: c.insight }}>●</span> فروع السيف · مواقع توضيحية
+      </div>
+    </div>
+  );
+};
+
+const EventTags: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const keys = useCameraKeys();
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const c = config.brand.colors;
+  // the two web events stack above the web node
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      {EVENTS.map((e, i) => {
+        const a = prog(frame, e.at + 4, e.at + 18, easeOut) * (1 - prog(frame, T.eventsOut - 14, T.eventsOut));
+        if (a <= 0) return null;
+        const caught = prog(frame, T.layerImpact + 6 + i * 7, T.layerImpact + 14 + i * 7);
+        const web = e.p === ONLINE;
+        const stackUp = web ? (i === 3 ? 1 : 0) : 0;
+        const pr = project([e.p[0], e.p[1] + (web ? 0.35 : 0.5), e.p[2]], frame, width, height, keys);
+        const col = caught > 0.5 ? c.insight : RED;
+        const W = portrait ? 380 : 330;
+        return (
+          <div key={i} style={{ position: "absolute", left: pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), top: pr.y - (portrait ? 150 : 128) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: portrait ? 19 : 16, opacity: 0.85, color: col }}>
+              <span>{e.where}</span>
+              <span style={{ fontVariantNumeric: "tabular-nums" }}>{e.clock}</span>
+            </div>
+            <div style={{ fontFamily: text, fontSize: portrait ? 25 : 21, fontWeight: 600, color: c.text, marginTop: 3 }}>{e.text}</div>
+            <div style={{ fontFamily: text, fontSize: portrait ? 18 : 15, color: c.text, opacity: 0.65, marginTop: 2 }}>{caught > 0.5 ? "✓ رصده توسام لحظتها" : e.sub}</div>
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+/** 6:00 am: the alerts and the ready recommendations, on the manager's phone */
+const Phone: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const c = config.brand.colors;
+  const a = prog(frame, T.phoneIn, T.phoneIn + 22, easeOut) * (1 - prog(frame, T.phoneOut - 12, T.phoneOut + 4));
+  if (a <= 0) return null;
+  const items = [
+    { alert: "القلاية أرخص في أمازون", act: "راجع التسعير مع البائع اليوم" },
+    { alert: "إكسترا: ١٥٪ على الثلاجات", act: "عرض مضاد: توصيل وتركيب مجاني" },
+    { alert: "منافس يسبقك على «قلاية هوائية»", act: "حملة بحث + صفحة مقارنة" },
+  ];
+  const ok = prog(frame, T.approve, T.approve + 10, easeOut);
+  const tap = prog(frame, T.approve - 8, T.approve + 14);
+  const PW = portrait ? 560 : 470, PH = portrait ? 1000 : 860;
+  return (
+    <div style={{ position: "absolute", left: portrait ? (width - PW) / 2 : 170, top: portrait ? 560 : (height - PH) / 2 + 30, width: PW, height: PH, opacity: a, transform: `translateY(${(1 - a) * 40}px) scale(${0.96 + 0.04 * a})`, borderRadius: 54, background: "linear-gradient(160deg,#1a1d24,#0b0d11)", border: "2px solid rgba(255,255,255,0.18)", boxShadow: `0 30px 80px rgba(0,0,0,0.7), 0 0 60px ${c.insight}22`, padding: 22, boxSizing: "border-box", direction: "rtl" }}>
+      <div style={{ height: "100%", borderRadius: 38, background: "linear-gradient(180deg,#121722 0%,#0c0f15 100%)", overflow: "hidden", position: "relative", padding: "26px 26px", boxSizing: "border-box", color: c.text }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: 20, opacity: 0.7 }}>
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>٦:٠٠</span>
+          <span>مدير المتجر · السيف</span>
+        </div>
+        <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: c.insight, color: "#0B0C0F", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: arabic, fontWeight: 700, fontSize: 24 }}>ت</div>
+          <div>
+            <div style={{ fontFamily: arabic, fontSize: 26, fontWeight: 600 }}>توسام</div>
+            <div style={{ fontFamily: text, fontSize: 18, opacity: 0.65 }}>رُصد الليلة · قبل افتتاح الفروع</div>
+          </div>
+        </div>
+        <div style={{ fontFamily: text, fontSize: 30, fontWeight: 600, marginTop: 22 }}>٣ تنبيهات… والتوصيات جاهزة</div>
+        {items.map((it, i) => {
+          const s = T.phoneIn + 26 + i * 22;
+          const ia = prog(frame, s, s + 14, easeOut);
+          return (
+            <div key={i} style={{ marginTop: 16, padding: "14px 16px", borderRadius: 16, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", opacity: ia, transform: `translateX(${(1 - ia) * -24}px)` }}>
+              <div style={{ fontFamily: text, fontSize: 18, color: RED, opacity: 0.95 }}>⚠ {it.alert}</div>
+              <div style={{ fontFamily: text, fontSize: 22, fontWeight: 600, marginTop: 4, display: "flex", gap: 8, alignItems: "center" }}>
+                <span style={{ color: c.insight }}>↳</span>
+                {it.act}
+              </div>
+            </div>
+          );
+        })}
+        <div style={{ position: "absolute", left: 26, right: 26, bottom: 30, height: 70, borderRadius: 18, background: ok > 0.5 ? "rgba(226,162,29,0.18)" : c.insight, border: `2px solid ${c.insight}`, color: ok > 0.5 ? c.insight : "#0B0C0F", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: text, fontSize: 26, fontWeight: 700, opacity: prog(frame, T.phoneIn + 96, T.phoneIn + 110), transform: `scale(${1 - 0.04 * Math.sin(Math.PI * tap)})` }}>
+          {ok > 0.5 ? "✓ اعتُمدت · تبدأ ٩:٠٠ ص" : "اعتمد التوصيات"}
+        </div>
+        <div style={{ position: "absolute", left: "50%", bottom: 50, width: 70, height: 70, marginLeft: -35, borderRadius: 35, background: "rgba(255,255,255,0.35)", opacity: tap > 0 && tap < 1 ? (1 - tap) * 0.8 : 0, transform: `scale(${0.4 + tap * 1.4})` }} />
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontFamily: text, fontSize: 15, opacity: 0.45 }}>مثال توضيحي</div>
+      </div>
+    </div>
+  );
+};
+
+/** 9:00 am: the counter-offer goes live everywhere */
+const OfferTag: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const keys = useCameraKeys();
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const c = config.brand.colors;
+  const a = prog(frame, T.offerIn + 10, T.offerIn + 28, easeOut) * (1 - prog(frame, T.offerOut - 12, T.offerOut + 4));
+  if (a <= 0) return null;
+  const pr = project([RIYADH[0], RIYADH[1] + 0.5, RIYADH[2]], frame, width, height, keys);
+  const W = portrait ? 520 : 440;
+  return (
+    <div style={{ position: "absolute", left: pr.x - W / 2, top: pr.y - (portrait ? 190 : 160), width: W, opacity: a, direction: "rtl", background: "rgba(10,12,16,0.88)", borderTop: `3px solid ${c.insight}`, padding: portrait ? "14px 20px" : "12px 18px", boxShadow: `0 10px 40px rgba(0,0,0,0.5), 0 0 40px ${c.insight}22` }}>
+      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.insight }}>٩:٠٠ ص · مباشر</div>
+      <div style={{ fontFamily: text, fontSize: portrait ? 30 : 26, fontWeight: 700, color: c.text, marginTop: 2 }}>عرض الثلاجات: توصيل وتركيب مجاني</div>
+      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.text, opacity: 0.7, marginTop: 2 }}>الفروع · الموقع · التطبيق — قبل عرض المنافس</div>
+    </div>
+  );
+};
+
+/** night → dawn: a warm horizon glow from 5 am */
+const Dawn: React.FC = () => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const a = prog(frame, 560, 700) * (1 - prog(frame, T.endStart, T.endStart + 40));
+  const day = prog(frame, T.offerIn - 10, T.offerIn + 40);
+  return <AbsoluteFill style={{ pointerEvents: "none", background: `radial-gradient(ellipse 90% 45% at 50% 0%, rgba(226,162,29,${0.1 * a + 0.06 * day}) 0%, transparent 70%)`, mixBlendMode: "screen" }} />;
+};
+
+const story: Story = {
+  chapters: [
+    { num: "01", kickerAr: "السيف جاليري · ليلة عادية", titleAr: "الساعة ١١ بالليل… فروعك سكّرت.", bodyAr: "", from: 30, to: 140 },
+    { num: "02", kickerAr: "وأنت نايم", titleAr: "السوق ما نام.", bodyAr: "", from: 148, to: 432 },
+    { num: "03", kickerAr: "توسام", titleAr: "توسام صاحي… ولقط كل حركة.", bodyAr: "", from: 442, to: 640 },
+    { num: "04", kickerAr: "٦:٠٠ الصبح", titleAr: "قبل ما تفتح… القرار جاهز.", bodyAr: "", from: 652, to: 862 },
+    { num: "05", kickerAr: "٩:٠٠ الصبح", titleAr: "وأنت تفتح… عرضك سابقهم.", bodyAr: "", from: 876, to: 1040 },
+  ],
+  events: [],
+  clusters: [],
+  pattern: { from: 0, to: 0, textAr: "" },
+  kindLabelAr: {} as Story["kindLabelAr"],
+};
+
+const cues: Cue[] = [
+  ...EVENTS.flatMap((e) => [
+    { at: e.at, file: "tick", volume: 0.32, frames: 15 },
+    { at: e.at + 2, file: "scan", volume: 0.1, frames: 33 },
+  ]),
+  ...EVENTS.map((_, i) => ({ at: N.layerImpact + 6 + i * 7, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
+  { at: N.phoneIn, file: "chime3", volume: 0.18, frames: 66 },
+  ...[0, 1, 2].map((i) => ({ at: N.phoneIn + 26 + i * 22, file: "tick", volume: 0.24, frames: 15 })),
+  { at: N.approve, file: "tick", volume: 0.34, frames: 15 },
+  { at: N.offerIn - 30, file: "swell", volume: 0.26, frames: 30 },
+  { at: N.offerIn, file: "impact", volume: 0.4, frames: 90 },
+  { at: N.offerIn + 10, file: "data", volume: 0.1, frames: 120 },
+];
+
+export const NightMarketFilm: React.FC<FilmConfig> = (config) => {
+  const { width, height } = useVideoConfig();
+  const c = config.brand.colors;
+  return (
+    <TimingContext.Provider value={N}>
+      <CameraContext.Provider value={CAM}>
+        <AbsoluteFill style={{ backgroundColor: c.background }}>
+          <ThreeCanvas width={width} height={height} dpr={1} gl={{ antialias: true, powerPreference: "high-performance" }}>
+            <TimingContext.Provider value={N}>
+              <CameraContext.Provider value={CAM}>
+                <World config={config} />
+              </CameraContext.Provider>
+            </TimingContext.Provider>
+          </ThreeCanvas>
+          <Dawn />
+          <EventTags config={config} />
+          <OfferTag config={config} />
+          <Phone config={config} />
+          <Clock config={config} />
+          <Captions config={config} story={story} />
+          <EndCard config={config} />
+          <Finish light={false} background={c.background} />
+          <ConceptNote config={config} />
+          <Sound config={config} extra={cues} bed="bed-long" />
+        </AbsoluteFill>
+      </CameraContext.Provider>
+    </TimingContext.Provider>
+  );
+};
