@@ -79,7 +79,7 @@ export const V: VT = {
 };
 
 /** two copy decks: formal executive (investors, CEOs) and short Saudi marketing */
-export type CopyVariant = "exec" | "saudi" | "price";
+export type CopyVariant = "exec" | "saudi" | "price" | "priceSaif";
 export type Deck = {
   chapters: { kickerAr: string; titleAr: string }[];
   chips: string[];
@@ -108,6 +108,7 @@ export const shiftTiming = (t: VT, from: number, d: number): VT => {
 };
 
 export const DECKS: Record<CopyVariant, Deck> = {
+  priceSaif: undefined as unknown as Deck,
   exec: {
     chapters: [
       { kickerAr: "ذكاء تنافسي", titleAr: "اعرف منافسك… قبل أن يتحرك." },
@@ -216,6 +217,14 @@ export const DECKS: Record<CopyVariant, Deck> = {
     ],
   },
 };
+
+/** the price-watch example personalised for one client: their name replaces "your store" */
+const forClient = (d: Deck, name: string): Deck => ({
+  ...d,
+  you: name,
+  pages: d.pages?.map((pg) => (pg.kind === "grid" ? { ...pg, channels: [name, ...pg.channels.slice(1)] } : pg)),
+});
+DECKS.priceSaif = forClient(DECKS.price, "سيف جاليري");
 
 export const NODE: Record<"rival" | "you", V3> = { rival: [4.9, 0.55, 0.6], you: [-4.9, 0.55, 0.6] };
 const UNDER = LAYER_Y - LAYER_SIZE.h / 2;
