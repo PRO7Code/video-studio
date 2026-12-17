@@ -12,7 +12,7 @@
   "defaults": {
     "template": "StepDecodeV54",
     "brand": "lef-step",
-    "thinkSeconds": 3,
+    "thinkSeconds": 5,
     "ctaAr": "*STEP_DECODE* — نفك شفرة السؤال، مو نضيّع وقتك بالتأسيس.",
     "ctaSubAr": "تابع LEF.one لتحليل أسئلة STEP خطوة بخطوة.",
     "handle": null,
@@ -36,6 +36,7 @@
         "volume": 1.0,
         "read": [
           "stem",
+          "options",
           "answer"
         ],
         "timing": {
@@ -58,7 +59,17 @@
     },
     "RD": {
       "skill": "Reading",
-      "skillAr": "فهم المقروء"
+      "skillAr": "فهم المقروء",
+      "audio": {
+        "en": {
+          "read": [
+            "passage",
+            "stem",
+            "options",
+            "answer"
+          ]
+        }
+      }
     },
     "VC": {
       "skill": "Vocabulary",

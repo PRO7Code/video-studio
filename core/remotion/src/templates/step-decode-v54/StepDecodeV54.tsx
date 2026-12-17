@@ -75,12 +75,16 @@ const Inner: React.FC<V54Props> = (p) => {
   const noPassage = { ...p, question: { ...p.question, passage: undefined, prompt: undefined, _stemSize: stemSizeOf(p.question) } };
 
   // ── karaoke word timings of the English read-aloud
-  const segQ = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "question" && sg.words?.length);
+  type Seg = VoSegment & { role?: string; accent?: string };
+  const segs = (p.voiceover?.segments ?? []) as Seg[];
+  const segQ = segs.find((sg) => sg.phase === "question" && sg.words?.length && sg.role !== "passage");
+  const segP = segs.find((sg) => sg.phase === "question" && sg.words?.length && sg.role === "passage");
   const segA = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "reveal" && sg.words?.length);
   const segL = (p.voiceover?.segments ?? []).find((sg) => sg.phase === "question" && sg.lines?.length);
   const st = (sg?: VoSegment) => (sg ? segmentStart(ph, sg, p.perOption) : 0);
   const spoken: Spoken = {
     q: segQ ? segQ.words!.map((w) => st(segQ) + w) : undefined, qEnd: segQ ? st(segQ) + segQ.frames : undefined,
+    p: segP ? segP.words!.map((w) => st(segP) + w) : undefined, pEnd: segP ? st(segP) + segP.frames : undefined,
     a: segA ? segA.words!.map((w) => st(segA) + w) : undefined, aEnd: segA ? st(segA) + segA.frames : undefined,
   };
 
@@ -111,7 +115,7 @@ const Inner: React.FC<V54Props> = (p) => {
       ) : null}
       <Countdown t={t} think={think} rowsBottom={compactEnd} header={headerTimer} cardScale={L.cardScale} />
       {segL ? <ListenBadge t={t} from={st(segL)} to={Math.min(st(segL) + segL.frames, opts.from - 2)} lines={segL.lines} y={listenY} />
-        : spoken.q && spoken.qEnd !== undefined ? <ListenBadge t={t} from={spoken.q[0]} to={Math.min(spoken.qEnd, opts.from - 2)} accent={(segQ as VoSegment & { accent?: string })?.accent} y={listenY} /> : null}
+        : spoken.q && spoken.qEnd !== undefined ? <ListenBadge t={t} from={spoken.p?.[0] ?? spoken.q[0]} to={Math.min(spoken.qEnd, opts.from - 2)} accent={segQ?.accent} y={listenY} label={spoken.p ? "استمع للنص والسؤال" : undefined} /> : null}
       <RevealBurst t={t} at={ev.reveal} y={rows.tops[p.correct] + Math.round(L.row * 0.45)} />
       {between(rule.from - 4, outro.from + 2) ? <div style={{ opacity: cardOut }}><Analysis p={p} t={t} ev={ev} rule={rule} top={anTop} k={anK} fit={anFit} /></div> : null}
       <div ref={mRef} aria-hidden data-audit-skip style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 0, overflow: "hidden", visibility: "hidden", pointerEvents: "none" }}>

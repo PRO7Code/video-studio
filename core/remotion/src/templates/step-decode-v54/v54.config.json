@@ -26,13 +26,14 @@
       "outro": 96
     },
     "reading": {
-      "_note": "analysis steps get the time a learner needs to read them: animation lead + words / wordsPerSecond, never less than minStep",
-      "wordsPerSecond": 2.5,
+      "_note": "every on-screen Arabic text gets lead + words / wordsPerSecond (learners, not fluent readers): analysis steps and each elimination reason",
+      "wordsPerSecond": 2.0,
       "chipWords": 0.6,
       "lead": 24,
       "minStep": 66,
       "tail": 20,
-      "minRule": 270
+      "minRule": 270,
+      "reasonLead": 16
     },
     "translationLead": -6,
     "_translation_note": "the Arabic translation replaces the hook line in the card header as the card makes room for the explanation (frames relative to the rule phase), so it never costs the options any space"

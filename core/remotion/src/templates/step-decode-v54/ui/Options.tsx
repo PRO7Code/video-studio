@@ -161,7 +161,7 @@ export const Countdown: React.FC<{ t: number; think: Phase; rowsBottom: number; 
 
 const ACCENT_LABEL: Record<string, string> = { "en-US": "US English", "en-GB": "UK English" };
 /** "listen" pill with live sound bars while the English line is spoken */
-export const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: string; y: number; lines?: { at: number; label: string }[] }> = ({ t, from, to, accent, y, lines }) => {
+export const ListenBadge: React.FC<{ t: number; from: number; to: number; accent?: string; y: number; lines?: { at: number; label: string }[]; label?: string }> = ({ t, from, to, accent, y, lines, label }) => {
   const b = useBrand();
   const cur = lines ? [...lines].reverse().find((l) => t >= from + l.at - 1) : undefined;
   const a = springT(t, from - 4, { damping: 15, stiffness: 200 }) * (1 - ease(t, to + 4, to + 12));
@@ -176,7 +176,7 @@ export const ListenBadge: React.FC<{ t: number; from: number; to: number; accent
             return <span key={i} style={{ width: 7, height: h, borderRadius: 4, background: i % 2 ? b.colors.secondary : b.colors.primary }} />;
           })}
         </div>
-        <span style={{ fontFamily: arabic, fontWeight: 700, fontSize: 38, color: b.colors.text }}>{lines ? "استمع للحوار" : "استمع للجملة"}</span>
+        <span style={{ fontFamily: arabic, fontWeight: 700, fontSize: 38, color: b.colors.text }}>{label ?? (lines ? "استمع للحوار" : "استمع للجملة")}</span>
         {cur ? <span style={{ fontFamily: latin, fontWeight: 700, fontSize: 28, color: b.colors.surface, background: lines!.indexOf(cur) % 2 ? b.colors.secondary : b.colors.primary, borderRadius: 12, padding: "4px 14px", direction: "ltr", minWidth: 96, textAlign: "center" }}>{cur.label}</span> : null}
         {!lines && accent ? <span style={{ fontFamily: latin, fontWeight: 700, fontSize: 24, color: b.colors.primary, background: withAlpha(b.colors.primary, 0.1), borderRadius: 10, padding: "4px 10px", direction: "ltr" }}>{ACCENT_LABEL[accent] ?? accent}</span> : null}
       </div>

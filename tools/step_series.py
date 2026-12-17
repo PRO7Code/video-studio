@@ -192,10 +192,15 @@ def verify(eid, props, prev_dir, version, template="StepDecode", final=False):
     out = os.path.join(prev_dir, final_name(eid, version) if final else f"STEP-DECODE-{eid}-preview-{version}-540x960-60fps.mp4")
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", out, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True).stdout
     audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
-    node = subprocess.run(["node", "--experimental-strip-types", "-e", f"""
+    node = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "-e", f"""
 const {{ stepPhases, phaseAt, TEMPLATE_TIMING }} = await import('./src/templates/stepDecodeTiming.ts');
+const fs = await import('node:fs');
 const p = {json.dumps(p)};
-const ph = stepPhases({{ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, overrides: {{ ...(TEMPLATE_TIMING[{json.dumps(template)}] ?? {{}}), ...p.timing }}, perOption: p.perOption }});
+let ph;
+if ({json.dumps(template)} === "StepDecodeV54") {{  // v5.4 computes its own phases (reading time, reason time)
+  const {{ v54Phases }} = await import('./src/templates/step-decode-v54/model.ts');
+  ph = v54Phases(p, JSON.parse(fs.readFileSync('./src/templates/step-decode-v54/v54.config.json', 'utf8')));
+}} else ph = stepPhases({{ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, overrides: {{ ...(TEMPLATE_TIMING[{json.dumps(template)}] ?? {{}}), ...p.timing }}, perOption: p.perOption }});
 console.log(JSON.stringify((p.voiceover?.segments ?? []).map(s => phaseAt(ph, s.phase).from + (s.offset ?? 6))));
 """], cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
     starts = json.loads(node.stdout.strip().splitlines()[-1])
@@ -211,7 +216,11 @@ console.log(JSON.stringify((p.voiceover?.segments ?? []).map(s => phaseAt(ph, s.
     print(f"── {eid}")
     for phase, t0, seg in expected:
         # the line we generated for this segment, recovered from the episode
-        if seg.get("lines"):
+        if seg.get("role") == "passage":
+            want = ep["question"]["passage"]
+        elif seg.get("role") == "options" or phase == "options":
+            want = " ".join(o["text"] for o in ep["options"])
+        elif seg.get("lines"):
             want = " ".join(d["text"] for d in en["dialogue"])
         elif phase == "question":
             want = ep["question"]["stem"].replace(ep["question"].get("blank", "@@"), "blank")

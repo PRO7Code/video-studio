@@ -2,7 +2,6 @@
   "episodeId": "RD-001",
   "hookAr": "الجواب ^مكتوب^ في النص… تلقاه؟",
   "hookType": "evidence",
-  "thinkSeconds": 4,
   "timing": {
     "question": 240
   },

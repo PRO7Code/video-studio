@@ -36,7 +36,9 @@
   },
   "audio": {
     "en": {
-      "read": [],
+      "read": [
+        "options"
+      ],
       "dialogue": [
         {
           "speaker": "af_heart",

@@ -83,3 +83,16 @@ test("hook kind defaults by skill and falls back to rule", () => {
   assert.equal(hookKindOf({ ...base, hookType: undefined, episodeId: "XX-001" }, CFG), "rule");
   assert.equal(hookKindOf({ ...base, hookType: "trap" }, CFG), "trap");
 });
+
+for (const p of episodes) {
+  test(`${p.episodeId}: each elimination reason stays long enough to read before the next strike`, () => {
+    const ph = v54Phases(p, CFG);
+    const ev = v54Events(p, CFG, ph);
+    const r = CFG.timing.reading;
+    const wrong = p.options.filter((_, i) => i !== p.correct);
+    ev.strike.forEach((s, k) => {
+      const next = ev.strike[k + 1] ?? ev.reveal;
+      assert.ok(next - s >= (30 * readWords(wrong[k].whyAr)) / r.wordsPerSecond, `reason ${k + 1}: ${next - s} f`);
+    });
+  });
+}

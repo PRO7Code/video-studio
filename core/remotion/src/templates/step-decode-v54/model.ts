@@ -34,15 +34,24 @@ export const ruleFrames = (rule: V54Props["rule"], cfg: V54Config) => {
   return Math.max(cfg.timing.reading.minRule, 8 + n[0] + n[1] + n[2] + cfg.timing.reading.tail);
 };
 
+/** frames per eliminated option: long enough to read the longest reason (lead + words / wordsPerSecond), never below the props' value */
+export const perOptionOf = (p: V54Props, cfg: V54Config) => {
+  const r = cfg.timing.reading;
+  const longest = Math.max(0, ...p.options.filter((_, i) => i !== p.correct).map((o) => readWords(o.whyAr)));
+  return Math.max(p.perOption ?? ELIMINATE_PER_OPTION, Math.round(r.reasonLead + (30 * longest) / r.wordsPerSecond));
+};
 export const v54Phases = (p: V54Props, cfg: V54Config): Phase[] => {
   const rule = Math.max(ruleFrames(p.rule, cfg), p.timing?.rule ?? 0);
-  return stepPhases({ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, perOption: p.perOption, overrides: { ...cfg.timing.phases, ...p.timing, rule } });
+  return stepPhases({ wrongCount: p.options.length - 1, thinkSeconds: p.thinkSeconds, perOption: perOptionOf(p, cfg), overrides: { ...cfg.timing.phases, ...p.timing, rule } });
 };
 export const v54Total = (p: V54Props, cfg: V54Config) => stepTotal(v54Phases(p, cfg));
 
 /** v5.4 events: the shared event model, with analysis steps placed by reading time (not by proportion) */
 export const v54Events = (p: V54Props, cfg: V54Config, ph = v54Phases(p, cfg)): StepEvents & { translationIn: number } => {
-  const ev = stepEvents(ph, p.options.length, p.perOption ?? ELIMINATE_PER_OPTION);
+  const ev = stepEvents(ph, p.options.length, perOptionOf(p, cfg));
+  // options read aloud: each option pops in just before its letter is spoken
+  const read = (p.voiceover?.segments ?? []).find((s) => s.phase === "options" && (s as { marks?: number[] }).marks?.length) as { offset?: number; marks: number[] } | undefined;
+  if (read && read.marks.length === p.options.length) ev.optionIn = read.marks.map((m) => phaseAt(ph, "options").from + (read.offset ?? 6) + Math.round(m) - 3);
   const rule = phaseAt(ph, "rule");
   const n = ruleNeeds(p.rule, cfg);
   const a = rule.from + 8;

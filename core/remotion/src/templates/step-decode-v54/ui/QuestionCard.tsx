@@ -10,7 +10,7 @@ import type { V54Props } from "../model";
 import { depth } from "./primitives";
 
 export type Ev = StepEvents & { translationIn: number };
-export type Spoken = { q?: number[]; qEnd?: number; a?: number[]; aEnd?: number }; // absolute base frames per stem word
+export type Spoken = { q?: number[]; qEnd?: number; a?: number[]; aEnd?: number; p?: number[]; pEnd?: number }; // absolute base frames per word (stem · answer · passage)
 type Q = V54Props["question"] & { _stemSize?: number };
 
 const norm = (w: string) => w.replace(/[^A-Za-z']/g, "").toLowerCase();
@@ -90,8 +90,8 @@ export const Stem: React.FC<{ p: V54Props; t: number; ev: Ev; think: Phase; spok
 };
 
 const PASSAGE = { size: 42, lh: 1.4 };
-/** reading passage: fades in with the card, evidence marked from the reveal, collapses before the analysis. openH = measured height */
-export const Passage: React.FC<{ p: V54Props; t: number; ev: Ev; ruleFrom: number; openH?: number }> = ({ p, t, ev, ruleFrom, openH }) => {
+/** reading passage: fades in with the card, read aloud word by word (karaoke), evidence marked from the reveal, collapses before the analysis. openH = measured height */
+export const Passage: React.FC<{ p: V54Props; t: number; ev: Ev; ruleFrom: number; openH?: number; spoken?: Spoken }> = ({ p, t, ev, ruleFrom, openH, spoken }) => {
   const b = useBrand();
   const q = p.question;
   if (!q.passage) return null;
@@ -99,18 +99,28 @@ export const Passage: React.FC<{ p: V54Props; t: number; ev: Ev; ruleFrom: numbe
   const gone = ease(t, ruleFrom - 12, ruleFrom + 4);
   const mark = ease(t, ev.reveal + 8, ev.reveal + 20);
   const i = q.evidence ? q.passage.indexOf(q.evidence) : -1;
+  const act = activeIdx(spoken?.p, spoken?.pEnd, t);
+  // words with their character offsets, so the evidence and the spoken word can both be marked
+  const words: { w: string; at: number }[] = [];
+  q.passage.replace(/\S+/g, (w, at: number) => { words.push({ w, at }); return w; });
+  const inEv = (at: number) => i >= 0 && at >= i && at < i + (q.evidence?.length ?? 0);
   return (
     <div data-m="passage" data-clip={gone < 0.01 ? "passage" : undefined} style={{ maxHeight: openH === undefined ? undefined : openH * (1 - gone), overflow: "hidden", opacity: a * (1 - gone) }}>
       <div style={{ direction: "ltr", fontFamily: latin, fontWeight: 500, fontSize: PASSAGE.size, lineHeight: PASSAGE.lh, color: withAlpha(b.colors.text, 0.86),
         borderLeft: `6px solid ${withAlpha(b.colors.primary, 0.5)}`, paddingLeft: 22, marginBottom: 22, transform: `translateY(${(1 - a) * 16}px)` }}>
-        {i < 0 ? q.passage : (
-          <>
-            {q.passage.slice(0, i)}
-            <span style={{ borderRadius: 8, padding: "0 4px", margin: "0 -4px", color: mark > 0.5 ? b.colors.text : undefined,
-              background: withAlpha(b.colors.secondary, 0.3 * mark), boxShadow: `inset 0 -5px 0 ${withAlpha(b.colors.secondary, 0.8 * mark)}` }}>{q.evidence}</span>
-            {q.passage.slice(i + (q.evidence?.length ?? 0))}
-          </>
-        )}
+        {words.map(({ w, at }, k) => {
+          const ev2 = inEv(at) ? mark : 0;
+          const on = k === act ? 1 : 0;
+          const next = words[k + 1];
+          const evGap = ev2 > 0 && next && inEv(next.at); // keep the evidence highlight continuous across spaces
+          return (
+            <React.Fragment key={k}>
+              <span style={{ borderRadius: 6, color: on ? b.colors.primary : ev2 > 0.5 ? b.colors.text : undefined,
+                background: on ? withAlpha(b.colors.primary, 0.12) : withAlpha(b.colors.secondary, 0.3 * ev2), boxShadow: ev2 > 0 ? `inset 0 -5px 0 ${withAlpha(b.colors.secondary, 0.8 * ev2)}` : undefined }}>{w}</span>
+              {k < words.length - 1 ? <span style={{ background: evGap ? withAlpha(b.colors.secondary, 0.3 * ev2) : undefined, boxShadow: evGap ? `inset 0 -5px 0 ${withAlpha(b.colors.secondary, 0.8 * ev2)}` : undefined }}> </span> : null}
+            </React.Fragment>
+          );
+        })}
       </div>
     </div>
   );
@@ -156,7 +166,7 @@ export const CardHeader: React.FC<{ p: V54Props; t: number; ev: Ev; hideIcon?: b
 export const CardBody: React.FC<{ p: V54Props; t: number; ev: Ev; think: Phase; spoken: Spoken; ruleFrom: number; hideIcon?: boolean; still?: boolean; passageH?: number }> = ({ p, t, ev, think, spoken, ruleFrom, hideIcon, still, passageH }) => (
   <>
     <CardHeader p={p} t={t} ev={ev} hideIcon={hideIcon} still={still} />
-    <Passage p={p} t={t} ev={ev} ruleFrom={ruleFrom} openH={still ? undefined : passageH} />
+    <Passage p={p} t={t} ev={ev} ruleFrom={ruleFrom} openH={still ? undefined : passageH} spoken={spoken} />
     <Stem p={p} t={t} ev={ev} think={think} spoken={spoken} />
     <Prompt p={p} t={t} ruleFrom={ruleFrom} at={ev.questionIn + 8} />
   </>

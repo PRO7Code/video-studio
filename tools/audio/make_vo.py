@@ -20,6 +20,9 @@ LEAD, TAIL = 6, {"hook": 18, "question": 24, "options": 12, "think": 12, "reveal
 FPS = 30
 
 
+PASSAGE_GAP = 18  # frames (30-f base) between the end of the passage and the question
+
+
 def run(cmd, **kw):
     r = subprocess.run(cmd, capture_output=True, **kw)
     if r.returncode:
@@ -79,13 +82,18 @@ def english_lines(ep, en):
     t = en.get("timing", {})
     out = []
     for what in en.get("read", ["stem", "answer"]):
-        if what == "stem":
+        if what == "passage" and ep["question"].get("passage"):  # reading: the passage first, then the question right after it
+            p = ep["question"]["passage"]
+            out.append({**base, "phase": "question", "offset": t.get("passageOffset", 10), "stretch": True, "role": "passage",
+                        "align": p.split(), "text": p})
+        elif what == "stem":
             out.append({**base, "phase": "question", "offset": t.get("stemOffset", 18), "stretch": "question" in en.get("stretch", ["question", "reveal"]),
                         "align": [("blank" if blank in w else w) for w in stem.split(" ")],
                         "text": __import__("re").sub(r"\s*" + __import__("re").escape(blank) + r"\s*", ", blank, ", stem)})
         elif what == "options":
-            out.append({**base, "phase": "options", "offset": t.get("optionsOffset", 10),
-                        "text": ". ".join(f"{'ABCDE'[i]}: {o['text']}" for i, o in enumerate(ep["options"])) + "."})
+            txt = ". ".join(f"{'ABCDE'[i]}: {o['text']}" for i, o in enumerate(ep["options"])) + "."
+            out.append({**base, "phase": "options", "offset": t.get("optionsOffset", 10), "stretch": True, "role": "options",
+                        "align": txt.split(), "marks": [k for k, w in enumerate(txt.split()) if __import__("re").fullmatch(r"[A-E]:", w)], "text": txt})
         elif what == "answer":
             if en.get("answerText"):  # reading / vocabulary: a spoken explanation line, not the stem → no karaoke
                 out.append({**base, "phase": "reveal", "offset": t.get("answerOffset", 14), "stretch": "reveal" in en.get("stretch", ["question", "reveal"]),
@@ -173,6 +181,11 @@ def main():
             os.remove(raw)
         frames = math.ceil(duration(wav) * FPS)
         seg = {"src": f"{rel}/vo{i:02d}.wav", "phase": item["phase"], "frames": frames}
+        prev = next((x for x in reversed(segs) if x["phase"] == item["phase"] and x.get("role") == "passage"), None)
+        if prev and item.get("role") != "passage":  # the question line starts after the passage has been read (+0.6 s)
+            item["offset"] = prev["offset"] + prev["frames"] + int(PASSAGE_GAP)
+        if item.get("role"):
+            seg["role"] = item["role"]
         if item["phase"] == "eliminate":
             seg["option"] = int(item["option"]); seg["offset"] = int(item.get("offset", 2))
             per_opt = max(per_opt, frames + seg["offset"] + 14)
@@ -184,7 +197,9 @@ def main():
                 seg["accent"] = item["accent"]
             if item.get("_lines"):
                 seg["lines"] = item["_lines"]
-            if item.get("_words"):
+            if item.get("_words") and item.get("marks"):  # options read aloud: frame at which each letter is spoken → the option pops in then
+                seg["marks"] = [round(item["_words"][k] * FPS, 1) for k in item["marks"]]
+            elif item.get("_words"):
                 seg["words"] = [round(x * FPS, 1) for x in item["_words"]]  # frames (30-f base) from segment start, one per stem word
             if item.get("stretch", True):
                 need[item["phase"]] = max(need.get(item["phase"], 0), seg["offset"] + frames + TAIL.get(item["phase"], 18))
