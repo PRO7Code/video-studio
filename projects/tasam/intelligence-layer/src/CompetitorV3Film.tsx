@@ -22,7 +22,7 @@ import { Captions } from "./overlays/Captions";
 import { EndCard } from "./overlays/EndCard";
 import { ConceptNote, Finish } from "./overlays/Finish";
 import { Sound } from "./Sound";
-import { CHIP_CURVE, CopyVariant, DECKS, Deck, EngineStrip, Icon, NODE, NodeLabels, V, VT, cuesFor, inCurve, outCurve, shiftTiming, storyFor } from "./CompetitorV2Film";
+import { CopyVariant, DECKS, Deck, EngineStrip, Icon, NODE, NodeLabels, V, VT, cuesFor, inCurve, outCurve, shiftTiming, storyFor } from "./CompetitorV2Film";
 
 /**
  * TAWSAM — Competitor Intelligence, V3: same story and timing as V2, but everything lives in one 3D world.
@@ -34,10 +34,38 @@ type V3 = [number, number, number];
 export const COMPETITOR_V3_DURATION = V.duration;
 const BASE_PX = 200; // design pixels per world unit for content mapped onto glass
 
-const CHART = { pos: [-0.7, LAYER_Y + 1.5, 0.6] as V3, w: 5.4, h: 2.2 };
-const CARD = { y: LAYER_Y + 1.75, z: 0.6, w: 2.5, h: 1.55, xs: [2.75, 0, -2.75] };
-const PLAQUE = { y: LAYER_Y + 1.6, z: 0.6, w: 2.5, h: 0.62, xs: [2.75, 0, -2.75] };
-const TILE = { w: 2.0, h: 0.52 };
+type Lay = {
+  node: Record<"rival" | "you", V3>;
+  chart: { pos: V3; w: number; h: number };
+  cards: V3[];
+  card: { w: number; h: number };
+  plaques: V3[];
+  plaque: { w: number; h: number };
+  tile: { w: number; h: number };
+};
+const WIDE: Lay = {
+  node: NODE,
+  chart: { pos: [-0.7, LAYER_Y + 1.5, 0.6], w: 5.4, h: 2.2 },
+  cards: [2.75, 0, -2.75].map((x) => [x, LAYER_Y + 1.75, 0.6] as V3),
+  card: { w: 2.5, h: 1.55 },
+  plaques: [2.75, 0, -2.75].map((x) => [x, LAYER_Y + 1.6, 0.6] as V3),
+  plaque: { w: 2.5, h: 0.62 },
+  tile: { w: 2.0, h: 0.52 },
+};
+/** portrait (1080×1920): same world, closer camera; cards and plaques stack vertically above the engine */
+const TALL: Lay = {
+  node: { rival: [2.55, 0.75, 1.4], you: [-2.55, 0.75, 1.4] },
+  chart: { pos: [0, LAYER_Y + 2.8, 2.6], w: 5.4, h: 2.2 },
+  cards: [7.05, 5.38, 3.71].map((y) => [0, y, 1.0] as V3),
+  card: { w: 2.5, h: 1.55 },
+  plaques: [5.75, 4.95, 4.15].map((y) => [0, y, 0.6] as V3),
+  plaque: { w: 2.5, h: 0.62 },
+  tile: { w: 2.0, h: 0.52 },
+};
+const useLay = () => {
+  const { width, height } = useVideoConfig();
+  return height > width ? TALL : WIDE;
+};
 
 const CAM_BASE: Key[] = [
   { f: 0, pos: [0, 5.0, 19.5], target: [0, 1.25, 0], fov: 30 },
@@ -58,9 +86,20 @@ export const PRICE_T: VT = (() => {
   return t;
 })();
 export const PRICE_DURATION = PRICE_T.duration;
-const camFor = (shift: number): Key[] => CAM_BASE.map((k) => (k.f >= 300 ? { ...k, f: k.f + shift } : k));
+const CAM_TALL_BASE: Key[] = [
+  { f: 0, pos: [0, 6.6, 15.6], target: [0, 3.4, 0], fov: 50 },
+  { f: 96, pos: [0.6, 6.8, 14.7], target: [0, 3.8, 0], fov: 50 },
+  { f: 196, pos: [0.3, 7.2, 14.4], target: [0, 4.4, 0], fov: 50 },
+  { f: 340, pos: [-0.3, 7.4, 14.2], target: [0, 4.7, 0], fov: 50 },
+  { f: 520, pos: [0.2, 7.2, 14.4], target: [0, 4.6, 0], fov: 50 },
+  { f: 604, pos: [0, 8.0, 16.0], target: [0, 4.6, 0], fov: 50 },
+  { f: 690, pos: [0, 9.2, 18.6], target: [0, 6.2, 0], fov: 50 },
+];
+const camFor = (shift: number, base: Key[] = CAM_BASE): Key[] => base.map((k) => (k.f >= 300 ? { ...k, f: k.f + shift } : k));
 const CAM = camFor(0);
 const CAM_PRICE = camFor(PRICE_EXTRA);
+const CAM_TALL = camFor(0, CAM_TALL_BASE);
+const CAM_TALL_PRICE = camFor(PRICE_EXTRA, CAM_TALL_BASE);
 const priceCues = (T: VT) => {
   const L = (T.chartOut - T.chartIn) / 3;
   return [1, 2].flatMap((k) => [
@@ -109,8 +148,10 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const T = useTiming() as VT;
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
-  const ins = useMemo(() => [-0.3, 0, 0.3].map(inCurve), []);
-  const outs = useMemo(() => [-0.3, 0, 0.3].map(outCurve), []);
+  const lay = useLay();
+  const ins = useMemo(() => [-0.3, 0, 0.3].map((o) => inCurve(o, lay.node)), [lay]);
+  const outs = useMemo(() => [-0.3, 0, 0.3].map((o) => outCurve(o, lay.node)), [lay]);
+  const chipCurve = ins[1];
   const dim = 1 - (light ? 0.55 : 0.72) * prog(frame, T.endStart, T.endStart + 34);
   const look = useMemo(() => lookFor(light, c.background), [light, c.background]);
   const landings = [0, 1, 2, 3, 4].map((i) => T.collectIn + i * T.chipStagger + 40);
@@ -120,10 +161,14 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const youGlow = prog(frame, T.impactIn, T.impactIn + 24);
   // beams: engine → each decision card (gold), engine → chart (white)
   const beams = useMemo(
-    () => CARD.xs.map((x) => new THREE.CatmullRomCurve3([new THREE.Vector3(x * 0.3, LAYER_Y + 0.08, 0.3), new THREE.Vector3(x * 0.75, LAYER_Y + 0.6, 0.5), new THREE.Vector3(x, CARD.y - CARD.h / 2, CARD.z)])),
+    () => lay.cards.map(([x, y, z]) =>
+        lay === TALL
+          ? new THREE.CatmullRomCurve3([new THREE.Vector3(0.6, LAYER_Y + 0.08, 0.3), new THREE.Vector3(1.85, (LAYER_Y + y) / 2, z), new THREE.Vector3(lay.card.w / 2, y, z)])
+          : new THREE.CatmullRomCurve3([new THREE.Vector3(x * 0.3, LAYER_Y + 0.08, 0.3), new THREE.Vector3(x * 0.75, LAYER_Y + 0.6, 0.5), new THREE.Vector3(x, y - lay.card.h / 2, z)]),
+      ),
     [],
   );
-  const chartBeam = useMemo(() => [-1.6, 0, 1.6].map((x) => new THREE.CatmullRomCurve3([new THREE.Vector3(x * 0.5, LAYER_Y + 0.08, 0.3), new THREE.Vector3(x * 0.8, LAYER_Y + 0.35, 0.5), new THREE.Vector3(x, CHART.pos[1] - CHART.h / 2, CHART.pos[2])])), []);
+  const chartBeam = useMemo(() => [-1.6, 0, 1.6].map((x) => new THREE.CatmullRomCurve3([new THREE.Vector3(x * 0.5, LAYER_Y + 0.08, 0.3), new THREE.Vector3(x * 0.8, LAYER_Y + 0.35, 0.5), new THREE.Vector3(x, lay.chart.pos[1] - lay.chart.h / 2, lay.chart.pos[2])])), []);
   const chartA = prog(frame, T.chartIn, T.chartIn + 22, easeOut) * (1 - prog(frame, T.chartOut - 16, T.chartOut));
   const decOut = 1 - prog(frame, T.decideOut - 16, T.decideOut);
   const plaqueOut = 1 - prog(frame, T.impactOut - 14, T.impactOut + 4);
@@ -136,8 +181,8 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
         <planeGeometry args={[80, 80]} />
         <MeshReflectorMaterial resolution={512} mirror={0.55} blur={[400, 120]} mixBlur={1} mixStrength={light ? 0.6 : 2.2} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.2} color={light ? c.background : "#07080b"} metalness={0.5} roughness={0.9} />
       </mesh>
-      <DataSourceNode position={NODE.rival} shape="icosahedron" color={c.raw} appear={prog(frame, T.sourcesIn, T.sourcesIn + 26, easeOut)} pulse={0} frame={frame} seed={0.4} />
-      <DataSourceNode position={NODE.you} shape="box" color={c.insight} appear={prog(frame, T.sourcesIn + T.sourceStagger, T.sourcesIn + T.sourceStagger + 26, easeOut)} pulse={0.7 * youGlow * dim} frame={frame} seed={2.1} />
+      <DataSourceNode position={lay.node.rival} shape="icosahedron" color={c.raw} appear={prog(frame, T.sourcesIn, T.sourcesIn + 26, easeOut)} pulse={0} frame={frame} seed={0.4} />
+      <DataSourceNode position={lay.node.you} shape="box" color={c.insight} appear={prog(frame, T.sourcesIn + T.sourceStagger, T.sourcesIn + T.sourceStagger + 26, easeOut)} pulse={0.7 * youGlow * dim} frame={frame} seed={2.1} />
       {ins.map((cv, i) => (
         <LightPath key={i} curve={cv} color={c.raw} progress={prog(frame, T.pathsDraw + i * 5, T.pathsDraw + 34 + i * 5)} opacity={0.4 * dim * (1 - 0.5 * prog(frame, T.chartOut, T.chartOut + 30))} />
       ))}
@@ -150,16 +195,16 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const s = T.collectIn + i * T.chipStagger;
         const t = prog(frame, s, s + 44);
         if (t <= 0 || t >= 1) return null;
-        const p = CHIP_CURVE.getPoint(Math.min(0.97, t));
+        const p = chipCurve.getPoint(Math.min(0.97, t));
         const o = prog(t, 0, 0.15) * (1 - prog(t, 0.78, 1));
-        return <GlassPanel key={i} pos={[p.x, p.y + 0.45, p.z]} w={TILE.w} h={TILE.h} appear={o} edge={c.primary} edgeK={0.45} rise={0} />;
+        return <GlassPanel key={i} pos={[p.x, p.y + 0.45, p.z]} w={lay.tile.w} h={lay.tile.h} appear={o} edge={c.primary} edgeK={0.45} rise={0} />;
       })}
 
       {/* analysis: the chart rises out of the engine */}
       {chartBeam.map((cv, i) => (
         <LightPath key={i} curve={cv} color={c.primary} progress={prog(frame, T.chartIn + i * 3, T.chartIn + 20 + i * 3)} opacity={0.35 * chartA * dim} />
       ))}
-      <GlassPanel pos={CHART.pos} w={CHART.w} h={CHART.h} appear={chartA} edge={prog(frame, T.stages[2], T.stages[2] + 20) > 0.5 ? c.insight : c.primary} edgeK={0.5} rise={1.1} />
+      <GlassPanel pos={lay.chart.pos} w={lay.chart.w} h={lay.chart.h} appear={chartA} edge={prog(frame, T.stages[2], T.stages[2] + 20) > 0.5 ? c.insight : c.primary} edgeK={0.5} rise={1.1} />
 
       {/* decision: three glass cards fed by gold beams */}
       {beams.map((cv, i) => {
@@ -167,16 +212,16 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
         return <LightPath key={i} curve={cv} color={c.insight} progress={prog(frame, s - 6, s + 14)} opacity={0.75 * decOut * dim} />;
       })}
       <ParticleFlow curves={beams} perCurve={10} frame={frame} start={T.decideIn} end={T.decideOut - 10} travel={22} color={c.insight} size={0.16} intensity={dim * decOut} seed={140} />
-      {CARD.xs.map((x, i) => {
+      {lay.cards.map((pos, i) => {
         const s = T.decideIn + i * T.stepStagger;
         const a = prog(frame, s, s + 20, easeOut) * decOut;
-        return <GlassPanel key={i} pos={[x, CARD.y, CARD.z]} w={CARD.w} h={CARD.h} appear={a} edge={i === 2 ? c.insight : c.primary} edgeK={i === 2 ? 0.85 : 0.45} />;
+        return <GlassPanel key={i} pos={pos} w={lay.card.w} h={lay.card.h} appear={a} edge={i === 2 ? c.insight : c.primary} edgeK={i === 2 ? 0.85 : 0.45} />;
       })}
 
       {/* value plaques */}
-      {PLAQUE.xs.map((x, i) => {
+      {lay.plaques.map((pos, i) => {
         const a = prog(frame, T.impactIn + 6 + i * 10, T.impactIn + 26 + i * 10, easeOut) * plaqueOut;
-        return <GlassPanel key={i} pos={[x, PLAQUE.y, PLAQUE.z]} w={PLAQUE.w} h={PLAQUE.h} appear={a} edge={c.insight} edgeK={0.8} rise={0.4} />;
+        return <GlassPanel key={i} pos={pos} w={lay.plaque.w} h={lay.plaque.h} appear={a} edge={c.insight} edgeK={0.8} rise={0.4} />;
       })}
 
       {outs.map((cv, i) => (
@@ -207,6 +252,8 @@ type P = { config: FilmConfig; deck: Deck };
 const glassTint = (light: boolean) => (light ? "linear-gradient(160deg, rgba(255,255,255,0.55), rgba(255,255,255,0.25))" : "linear-gradient(160deg, rgba(255,255,255,0.05), rgba(6,10,18,0.55))");
 
 const ChipText: React.FC<P> = ({ config, deck }) => {
+  const lay = useLay();
+  const chipCurve = useMemo(() => inCurve(0, lay.node), [lay]);
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const c = config.brand.colors;
@@ -216,10 +263,10 @@ const ChipText: React.FC<P> = ({ config, deck }) => {
         const s = T.collectIn + i * T.chipStagger;
         const t = prog(frame, s, s + 44);
         if (t <= 0 || t >= 1) return null;
-        const p = CHIP_CURVE.getPoint(Math.min(0.97, t));
+        const p = chipCurve.getPoint(Math.min(0.97, t));
         const o = prog(t, 0, 0.15) * (1 - prog(t, 0.78, 1));
         return (
-          <OnGlass key={label} pos={[p.x, p.y + 0.45, p.z]} w={TILE.w} h={TILE.h} appear={o} rise={0}>
+          <OnGlass key={label} pos={[p.x, p.y + 0.45, p.z]} w={lay.tile.w} h={lay.tile.h} appear={o} rise={0}>
             <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: text, fontSize: 44, fontWeight: 500, color: c.text, background: glassTint(config.brand.theme === "light") }}>{label}</div>
           </OnGlass>
         );
@@ -233,6 +280,7 @@ const BELOW = "#FF7A6B";
 
 /** price-watch variant: pages (website prices, app prices, live competitor offers) shown in turn on the analysis glass */
 const PagesOnGlass: React.FC<P> = ({ config, deck }) => {
+  const lay = useLay();
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const c = config.brand.colors;
@@ -244,7 +292,7 @@ const PagesOnGlass: React.FC<P> = ({ config, deck }) => {
   const rule = light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.1)";
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <OnGlass pos={CHART.pos} w={CHART.w} h={CHART.h} appear={a} rise={1.1}>
+      <OnGlass pos={lay.chart.pos} w={lay.chart.w} h={lay.chart.h} appear={a} rise={1.1}>
         <div style={{ height: "100%", position: "relative", background: glassTint(light), color: c.text, fontFamily: text }}>
           {pages.map((pg, k) => {
             const p0 = T.chartIn + k * L;
@@ -313,13 +361,14 @@ const PagesOnGlass: React.FC<P> = ({ config, deck }) => {
 };
 
 const ChartOnGlass: React.FC<P> = ({ config, deck }) => {
+  const lay = useLay();
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
   const amber = light ? "#8A5A00" : c.insight;
   const a = prog(frame, T.chartIn, T.chartIn + 22, easeOut) * (1 - prog(frame, T.chartOut - 16, T.chartOut));
-  const W = CHART.w * BASE_PX, H = 300;
+  const W = lay.chart.w * BASE_PX, H = 300;
   const weeks = 16, dips = [3, 7, 11];
   const price = (w: number) => (dips.includes(w) || w === 15 ? 0.3 : 0.8 + 0.035 * Math.sin(w * 1.7));
   const x = (w: number) => 50 + (w / (weeks - 1)) * (W - 150);
@@ -332,7 +381,7 @@ const ChartOnGlass: React.FC<P> = ({ config, deck }) => {
   const len = 3000;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <OnGlass pos={CHART.pos} w={CHART.w} h={CHART.h} appear={a} rise={1.1}>
+      <OnGlass pos={lay.chart.pos} w={lay.chart.w} h={lay.chart.h} appear={a} rise={1.1}>
         <div style={{ height: "100%", padding: "26px 0 0", boxSizing: "border-box", background: glassTint(light), color: c.text }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 40px" }}>
             <span style={{ fontFamily: text, fontSize: 36, fontWeight: 500 }}>{deck.chartTitle}</span>
@@ -374,6 +423,7 @@ const ChartOnGlass: React.FC<P> = ({ config, deck }) => {
 };
 
 const CardsOnGlass: React.FC<P> = ({ config, deck }) => {
+  const lay = useLay();
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const c = config.brand.colors;
@@ -388,7 +438,7 @@ const CardsOnGlass: React.FC<P> = ({ config, deck }) => {
         const t = frame - s;
         const gold = i === 2;
         return (
-          <OnGlass key={i} pos={[CARD.xs[i], CARD.y, CARD.z]} w={CARD.w} h={CARD.h} appear={a}>
+          <OnGlass key={i} pos={lay.cards[i]} w={lay.card.w} h={lay.card.h} appear={a}>
             <div style={{ height: "100%", padding: "26px 32px", boxSizing: "border-box", background: glassTint(light), color: c.text, position: "relative" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ fontFamily: arabic, fontSize: 36, fontWeight: 500, color: gold ? amber : c.text }}>
@@ -420,6 +470,7 @@ const CardsOnGlass: React.FC<P> = ({ config, deck }) => {
 };
 
 const PlaquesOnGlass: React.FC<P> = ({ config, deck }) => {
+  const lay = useLay();
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const c = config.brand.colors;
@@ -430,7 +481,7 @@ const PlaquesOnGlass: React.FC<P> = ({ config, deck }) => {
       {deck.impact.map((v, i) => {
         const a = prog(frame, T.impactIn + 6 + i * 10, T.impactIn + 26 + i * 10, easeOut) * out;
         return (
-          <OnGlass key={v} pos={[PLAQUE.xs[i], PLAQUE.y, PLAQUE.z]} w={PLAQUE.w} h={PLAQUE.h} appear={a} rise={0.4}>
+          <OnGlass key={v} pos={lay.plaques[i]} w={lay.plaque.w} h={lay.plaque.h} appear={a} rise={0.4}>
             <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 14, fontFamily: text, fontSize: 36, fontWeight: 500, color: c.text, background: glassTint(light) }}>
               <span style={{ color: light ? "#8A5A00" : c.insight, fontSize: 26 }}>◆</span>
               {v}
@@ -449,7 +500,8 @@ export const CompetitorV3Film: React.FC<CompetitorV3Props> = ({ copy, ...config 
   const deck = DECKS[copy] ?? DECKS.exec;
   const price = !!deck.pages;
   const T = price ? PRICE_T : V;
-  const cam = price ? CAM_PRICE : CAM;
+  const tall = height > width;
+  const cam = tall ? (price ? CAM_TALL_PRICE : CAM_TALL) : price ? CAM_PRICE : CAM;
   const story = useMemo(() => storyFor(deck, T), [deck, T]);
   const cues = useMemo(() => (price ? [...cuesFor(T).filter((q) => !(q.at > T.chartIn + 40 && q.at < T.chartOut)), ...priceCues(T)] : cuesFor(T)), [price, T]);
   const c = config.brand.colors;
@@ -464,7 +516,7 @@ export const CompetitorV3Film: React.FC<CompetitorV3Props> = ({ copy, ...config 
               </CameraContext.Provider>
             </TimingContext.Provider>
           </ThreeCanvas>
-          <NodeLabels config={config} deck={deck} />
+          <NodeLabels config={config} deck={deck} node={(height > width ? TALL : WIDE).node} />
           <EngineStrip config={config} deck={deck} />
           <ChipText config={config} deck={deck} />
           {deck.pages ? <PagesOnGlass config={config} deck={deck} /> : <ChartOnGlass config={config} deck={deck} />}

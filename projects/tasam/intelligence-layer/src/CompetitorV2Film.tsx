@@ -228,10 +228,10 @@ DECKS.priceSaif = forClient(DECKS.price, "سيف جاليري");
 
 export const NODE: Record<"rival" | "you", V3> = { rival: [4.9, 0.55, 0.6], you: [-4.9, 0.55, 0.6] };
 const UNDER = LAYER_Y - LAYER_SIZE.h / 2;
-export const inCurve = (o: number) =>
-  new THREE.CatmullRomCurve3([new THREE.Vector3(NODE.rival[0], NODE.rival[1] + 0.4, NODE.rival[2] + o), new THREE.Vector3(NODE.rival[0] * 0.6, 1.9, o * 2), new THREE.Vector3(NODE.rival[0] * 0.2, UNDER, o * 2.5)]);
-export const outCurve = (o: number) =>
-  new THREE.CatmullRomCurve3([new THREE.Vector3(NODE.you[0] * 0.2, UNDER, o * 2.5), new THREE.Vector3(NODE.you[0] * 0.6, 1.9, o * 2), new THREE.Vector3(NODE.you[0], NODE.you[1] + 0.4, NODE.you[2] + o)]);
+export const inCurve = (o: number, N: Record<"rival" | "you", V3> = NODE) =>
+  new THREE.CatmullRomCurve3([new THREE.Vector3(N.rival[0], N.rival[1] + 0.4, N.rival[2] + o), new THREE.Vector3(N.rival[0] * 0.6, 1.9, o * 2), new THREE.Vector3(N.rival[0] * 0.2, UNDER, o * 2.5)]);
+export const outCurve = (o: number, N: Record<"rival" | "you", V3> = NODE) =>
+  new THREE.CatmullRomCurve3([new THREE.Vector3(N.you[0] * 0.2, UNDER, o * 2.5), new THREE.Vector3(N.you[0] * 0.6, 1.9, o * 2), new THREE.Vector3(N.you[0], N.you[1] + 0.4, N.you[2] + o)]);
 export const CHIP_CURVE = inCurve(0);
 
 /** one slow, continuous move: a wide establishing view that drifts closer, then cranes up for the reveal */
@@ -257,8 +257,8 @@ const Engine: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const T = useTiming() as VT;
   const c = config.brand.colors;
   const light = config.brand.theme === "light";
-  const ins = useMemo(() => [-0.3, 0, 0.3].map(inCurve), []);
-  const outs = useMemo(() => [-0.3, 0, 0.3].map(outCurve), []);
+  const ins = useMemo(() => [-0.3, 0, 0.3].map((o) => inCurve(o)), []);
+  const outs = useMemo(() => [-0.3, 0, 0.3].map((o) => outCurve(o)), []);
   const dim = 1 - (light ? 0.55 : 0.72) * prog(frame, T.endStart, T.endStart + 34);
   const look = useMemo(() => lookFor(light, c.background), [light, c.background]);
   // each data chip landing gives the engine a soft pulse; the recommendation gives a stronger one
@@ -307,7 +307,7 @@ export const plate = (light: boolean): React.CSSProperties => ({
 export type OverlayProps = { config: FilmConfig; deck: Deck };
 
 /** node names: short, Arabic only */
-export const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
+export const NodeLabels: React.FC<OverlayProps & { node?: Record<"rival" | "you", V3> }> = ({ config, deck, node = NODE }) => {
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
   const keys = useCameraKeys();
@@ -317,7 +317,7 @@ export const NodeLabels: React.FC<OverlayProps> = ({ config, deck }) => {
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {(["rival", "you"] as const).map((k, i) => {
-        const p = NODE[k];
+        const p = node[k];
         const pr = project([p[0], p[1] - 0.8, p[2]], frame, width, height, keys);
         const o = prog(frame, T.sourcesIn + i * T.sourceStagger + 12, T.sourcesIn + i * T.sourceStagger + 32, easeOut) * out;
         return (

@@ -41,6 +41,7 @@ export const RemotionRoot: React.FC = () => (
     {/* live example: one product's price watched across sales channels */}
     <Composition id="TAWSAM-Competitor-PriceWatch" component={CompetitorV3Film} width={1920} height={1080} fps={FPS} durationInFrames={PRICE_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "price" as const }} />
     <Composition id="TAWSAM-Competitor-PriceWatch-SaifGallery" component={CompetitorV3Film} width={1920} height={1080} fps={FPS} durationInFrames={PRICE_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "priceSaif" as const }} />
+    <Composition id="TAWSAM-Competitor-PriceWatch-SaifGallery-Mobile" component={CompetitorV3Film} width={1080} height={1920} fps={FPS} durationInFrames={PRICE_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: competitorSources, outputs: [], copy: "priceSaif" as const }} />
     {/* same scene, another client: only the JSON changes (brand, sources, outputs, copy) */}
     <Composition id="IntelligenceScene-Example" component={IntelligenceFilm} width={1920} height={1080} fps={FPS} durationInFrames={DURATION} defaultProps={exampleClient as FilmConfig} />
   </>
