@@ -52,6 +52,8 @@ export type FilmConfig = {
   conceptNoteEn: string;
   /** sound on/off (e.g. for silent loops) */
   sound: boolean;
+  /** explainer only: wording of the three opening problems (role, headline, sub-line) */
+  faults?: { roleAr: string; labelAr: string; subAr: string }[];
 };
 
 export const tasamConfig: FilmConfig = {

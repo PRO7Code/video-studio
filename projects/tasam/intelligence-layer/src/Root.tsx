@@ -3,6 +3,7 @@ import { Composition } from "remotion";
 import { IntelligenceFilm } from "./IntelligenceFilm";
 import { tasamConfig, tasamDarkConfig, explainerOutputs, explainerSources, forExplainer } from "./config";
 import { ExplainerFilm, tawsamStory } from "./ExplainerFilm";
+import { alsaifStory, forAlsaif } from "./alsaif";
 import { EXPLAINER_DURATION } from "./story";
 import { LayersFilm, LAYERS_DURATION, layersSources } from "./LayersFilm";
 import { CompetitorFilm, COMPETITOR_DURATION, competitorSources } from "./CompetitorFilm";
@@ -22,6 +23,9 @@ export const RemotionRoot: React.FC = () => (
     {/* mobile / vertical (9:16): same film, portrait camera + stacked cards */}
     <Composition id="TawsamExplainer-Mobile" component={ExplainerFilm} width={1080} height={1920} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forExplainer(tasamConfig), sources: explainerSources, outputs: explainerOutputs, story: tawsamStory }} />
     <Composition id="TawsamExplainer-Mobile-Dark" component={ExplainerFilm} width={1080} height={1920} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: explainerSources, outputs: explainerOutputs, story: tawsamStory }} />
+    {/* live example for Alsaif Gallery on the full explainer engine (illustrative figures) */}
+    <Composition id="TawsamExplainer-AlSaif" component={ExplainerFilm} width={1920} height={1080} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forAlsaif(forExplainer(tasamDarkConfig)), story: alsaifStory }} />
+    <Composition id="TawsamExplainer-AlSaif-Mobile" component={ExplainerFilm} width={1080} height={1920} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forAlsaif(forExplainer(tasamDarkConfig)), story: alsaifStory }} />
     {/* companion clip (~20 s): layers + data security, for client meetings */}
     <Composition id="TawsamLayers" component={LayersFilm} width={1920} height={1080} fps={FPS} durationInFrames={LAYERS_DURATION} defaultProps={{ ...forExplainer(tasamConfig), sources: layersSources, outputs: [] }} />
     <Composition id="TawsamLayers-Dark" component={LayersFilm} width={1920} height={1080} fps={FPS} durationInFrames={LAYERS_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: layersSources, outputs: [] }} />

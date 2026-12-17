@@ -43,7 +43,7 @@ export const FaultLabel: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const r = prog(frame, T.resolveIn + 30, T.resolveIn + 50, easeOut) * (1 - prog(frame, T.endStart - 4, T.endStart + 14));
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      {faultsFor(n).map((f, i) => {
+      {faultsFor(n, config.faults).map((f, i) => {
         const a = prog(frame, T.faultIn + f.delay + 18, T.faultIn + f.delay + 36, easeOut) * out;
         if (a <= 0) return null;
         // fixed slots so three tags never collide: a row (wide, first on the right) or a column (portrait)

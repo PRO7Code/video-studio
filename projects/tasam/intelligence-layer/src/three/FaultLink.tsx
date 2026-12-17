@@ -13,11 +13,14 @@ export const FAULT_RED = "#C8473D"; // used only for faults; everything healthy 
 
 /** the incidents behind the film: links between two systems that break, one after another */
 export type Fault = { roleAr: string; from: number; to: number; labelAr: string; subAr: string; at: number /** label point along the arc */; delay: number; depth: number };
-export const faultsFor = (n: number): Fault[] => [
+export type FaultText = { roleAr: string; labelAr: string; subAr: string };
+const DEFAULT_FAULTS = (n: number): Fault[] => [
   { roleAr: "مدير المتجر", from: 0, to: n - 1, labelAr: "الدفع يُرفض من الصباح… والكل يظن اليوم هادئ", subAr: "بوابة الدفع تفشل بصمت", at: 0.36, delay: 0, depth: 3.1 },
   { roleAr: "مدير المبيعات", from: 0, to: 2, labelAr: "أكبر عميل يقلّل طلباته… ولم ينتبه أحد", subAr: "تراجع هادئ منذ أسابيع", at: 0.5, delay: 26, depth: 2.4 },
   { roleAr: "مدير التسويق", from: 4, to: 2, labelAr: "المنافس خفّض سعره أمس… وعملاؤك عرفوا قبلك", subAr: "سعرك لم يتغيّر", at: 0.62, delay: 52, depth: 2.6 },
 ];
+/** the three opening problems; a film can swap their wording (roles, lines) and keep the staging */
+export const faultsFor = (n: number, texts?: FaultText[]): Fault[] => DEFAULT_FAULTS(n).map((f, i) => (texts?.[i] ? { ...f, ...texts[i] } : f));
 
 export const faultCurve = (f: Fault, n: number, narrow?: boolean) => {
   const a = sourcePosition(f.from, n, narrow), b = sourcePosition(f.to, n, narrow);
