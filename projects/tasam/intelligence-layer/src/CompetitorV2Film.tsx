@@ -79,7 +79,7 @@ export const V: VT = {
 };
 
 /** two copy decks: formal executive (investors, CEOs) and short Saudi marketing */
-export type CopyVariant = "exec" | "saudi";
+export type CopyVariant = "exec" | "saudi" | "price";
 export type Deck = {
   chapters: { kickerAr: string; titleAr: string }[];
   chips: string[];
@@ -93,7 +93,20 @@ export type Deck = {
   impact: string[];
   you: string;
   rival: string;
+  /** price-watch variant: pages shown in turn on the analysis panel, replacing the trend chart */
+  pages?: Page[];
 };
+export type Page =
+  | { kind: "grid"; title: string; channels: string[]; products: { name: string; agreed: number; prices: number[] }[]; note: string }
+  | { kind: "offers"; title: string; rows: { who: string; what: string; until: string; hot?: boolean }[]; note: string };
+
+/** push every beat at or after `from` later by `d` frames (for variants that need a longer analysis beat) */
+export const shiftTiming = (t: VT, from: number, d: number): VT => {
+  const f = (v: unknown): unknown => (Array.isArray(v) ? v.map(f) : typeof v === "number" && v >= from && v < 9999 ? v + d : v);
+  const o = Object.fromEntries(Object.entries(t).map(([k, v]) => [k, k === "duration" ? (v as number) + d : f(v)]));
+  return o as unknown as VT;
+};
+
 export const DECKS: Record<CopyVariant, Deck> = {
   exec: {
     chapters: [
@@ -142,6 +155,65 @@ export const DECKS: Record<CopyVariant, Deck> = {
     impact: ["تسبق منافسك بخطوة", "تحافظ على ربحك", "قرارك مبني على بيانات"],
     you: "منشأتك",
     rival: "المنافس",
+  },
+  price: {
+    chapters: [
+      { kickerAr: "مثال حي · الأسعار والعروض", titleAr: "منتجاتك نفسها… أرخص عند غيرك؟" },
+      { kickerAr: "الرصد", titleAr: "يتابع المواقع والتطبيقات… كل ساعة." },
+      { kickerAr: "التحليل", titleAr: "يكشف فرق الأسعار… ويرصد عروضهم الحالية." },
+      { kickerAr: "القرار", titleAr: "تنبيه فوري… وعرض مضاد جاهز." },
+      { kickerAr: "الأثر", titleAr: "سعر واحد… وربح محفوظ." },
+    ],
+    chips: ["قلاية · أمازون ٢٨٩", "ثلاجة · نون ٢٢٩٩", "عرض إكسترا ١٥٪", "قهوة · نون ٥٢٩", "غسالة · ترينديول"],
+    stages: ["أسعار المنصات", "مقارنة", "عروض المنافسين", "توصية"],
+    chartTitle: "",
+    pattern: "",
+    forecast: "",
+    steps: [
+      { tag: "التنبيه", action: "٥ أسعار أقل في المواقع والتطبيقات", detail: "أعلى فرق: ثلاجة في تطبيق نون" },
+      { tag: "عرض منافس", action: "إكسترا: ١٥٪ على الثلاجات", detail: "رُصد اليوم · ينتهي الخميس" },
+      { tag: "التوصية", action: "عرض الثلاجات: توصيل وتركيب مجاني", detail: "قبل الخميس · بدون كسر سعرك" },
+    ],
+    stamp: "جاهزة للتنفيذ",
+    impactLabel: "وش تكسب",
+    impact: ["سعر موحّد في كل المنصات", "ترد على عروضهم في وقتها", "بدون متابعة يدوية"],
+    you: "متجرك",
+    rival: "المنصات",
+    pages: [
+      {
+        kind: "grid",
+        title: "المواقع · السعر اليوم",
+        channels: ["موقعك", "إكسترا", "أمازون", "نون"],
+        products: [
+          { name: "قلاية هوائية", agreed: 299, prices: [299, 299, 289, 299] },
+          { name: "ماكينة قهوة", agreed: 549, prices: [549, 549, 549, 529] },
+          { name: "مكنسة روبوت", agreed: 899, prices: [899, 899, 899, 899] },
+        ],
+        note: "فرقان تحت السعر المتفق · أمازون يتكرر كل نهاية أسبوع",
+      },
+      {
+        kind: "grid",
+        title: "التطبيقات · السعر اليوم",
+        channels: ["تطبيقك", "إكسترا", "أمازون", "نون", "ترينديول"],
+        products: [
+          { name: "ثلاجة ١٨ قدم", agreed: 2499, prices: [2499, 2499, 2499, 2299, 2499] },
+          { name: "غسالة ٩ كجم", agreed: 1899, prices: [1899, 1899, 1849, 1899, 1749] },
+          { name: "تلفزيون ٥٥ بوصة", agreed: 1999, prices: [1999, 1999, 1999, 1999, 1999] },
+        ],
+        note: "٣ فروق في التطبيقات · أكبرها ثلاجة في نون (٢٠٠ ر.س)",
+      },
+      {
+        kind: "offers",
+        title: "العروض الحالية عند المنافسين",
+        rows: [
+          { who: "إكسترا", what: "خصم ١٥٪ على الثلاجات + توصيل مجاني", until: "ينتهي الخميس", hot: true },
+          { who: "نون", what: "كوبون ١٠٪ على الأجهزة الكبيرة", until: "ينتهي السبت" },
+          { who: "أمازون", what: "تقسيط بدون فوائد على الثلاجات", until: "مستمر" },
+          { who: "ترينديول", what: "شحن مجاني على الأجهزة المنزلية", until: "مستمر" },
+        ],
+        note: "الأهم الآن: عرض إكسترا على الثلاجات",
+      },
+    ],
   },
 };
 
@@ -476,13 +548,13 @@ const Impact: React.FC<OverlayProps> = ({ config, deck }) => {
   );
 };
 
-export const storyFor = (deck: Deck): Story => {
+export const storyFor = (deck: Deck, T: VT = V): Story => {
   const spans: [number, number][] = [
     [6, 90],
     [96, 180],
-    [186, 330],
-    [338, 510],
-    [516, 598],
+    [T.chartIn, T.chartOut],
+    [T.decideIn - 2, T.decideOut],
+    [T.impactIn, T.impactOut],
   ];
   return {
     chapters: deck.chapters.map((ch, i) => ({ num: `0${i + 1}`, kickerAr: ch.kickerAr, titleAr: ch.titleAr, bodyAr: "", from: spans[i][0], to: spans[i][1] })),
@@ -494,7 +566,7 @@ export const storyFor = (deck: Deck): Story => {
 };
 
 /** sound follows the information: data landing, pattern found, forecast, decision, value, reveal */
-export const cuesV2: Cue[] = [
+export const cuesFor = (V: VT): Cue[] => [
   ...[0, 1, 2, 3, 4].map((i) => ({ at: V.collectIn + i * V.chipStagger + 40, file: "tick", volume: 0.2, frames: 15 })),
   { at: V.collectIn, file: "data", volume: 0.09, frames: 90 },
   { at: V.chartIn + 10, file: "data", volume: 0.07, frames: 50 },
@@ -508,6 +580,7 @@ export const cuesV2: Cue[] = [
   { at: V.impactIn + 4, file: "chime3", volume: 0.14, frames: 66 },
   { at: V.endTitle - 30, file: "swell", volume: 0.24, frames: 30 },
 ];
+export const cuesV2: Cue[] = cuesFor(V);
 
 export type CompetitorV2Props = FilmConfig & { copy: CopyVariant };
 

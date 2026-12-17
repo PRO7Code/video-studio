@@ -22,7 +22,7 @@ import { Captions } from "./overlays/Captions";
 import { EndCard } from "./overlays/EndCard";
 import { ConceptNote, Finish } from "./overlays/Finish";
 import { Sound } from "./Sound";
-import { CHIP_CURVE, CopyVariant, DECKS, Deck, EngineStrip, Icon, NODE, NodeLabels, V, VT, cuesV2, inCurve, outCurve, storyFor } from "./CompetitorV2Film";
+import { CHIP_CURVE, CopyVariant, DECKS, Deck, EngineStrip, Icon, NODE, NodeLabels, V, VT, cuesFor, inCurve, outCurve, shiftTiming, storyFor } from "./CompetitorV2Film";
 
 /**
  * TAWSAM — Competitor Intelligence, V3: same story and timing as V2, but everything lives in one 3D world.
@@ -39,7 +39,7 @@ const CARD = { y: LAYER_Y + 1.75, z: 0.6, w: 2.5, h: 1.55, xs: [2.75, 0, -2.75] 
 const PLAQUE = { y: LAYER_Y + 1.6, z: 0.6, w: 2.5, h: 0.62, xs: [2.75, 0, -2.75] };
 const TILE = { w: 2.0, h: 0.52 };
 
-const CAM: Key[] = [
+const CAM_BASE: Key[] = [
   { f: 0, pos: [0, 5.0, 19.5], target: [0, 1.25, 0], fov: 30 },
   { f: 96, pos: [1.4, 4.6, 16.8], target: [0.8, 1.4, 0], fov: 30 },
   { f: 196, pos: [0.4, 4.5, 14.8], target: [0, 2.5, 0], fov: 30 },
@@ -48,6 +48,26 @@ const CAM: Key[] = [
   { f: 604, pos: [0, 5.8, 17.6], target: [0, 2.6, 0], fov: 30 },
   { f: 690, pos: [0, 7.2, 20.5], target: [0, 4.8, 0], fov: 30 },
 ];
+
+/** price-watch variant: the analysis beat holds three pages, so everything after it runs 10 s later */
+const PRICE_EXTRA = 300;
+export const PRICE_T: VT = (() => {
+  const t = shiftTiming(V, 300, PRICE_EXTRA);
+  const L = (t.chartOut - t.chartIn) / 3;
+  t.stages = [t.stages[0], t.stages[1], Math.round(t.chartIn + 2 * L), t.stages[3]];
+  return t;
+})();
+export const PRICE_DURATION = PRICE_T.duration;
+const camFor = (shift: number): Key[] => CAM_BASE.map((k) => (k.f >= 300 ? { ...k, f: k.f + shift } : k));
+const CAM = camFor(0);
+const CAM_PRICE = camFor(PRICE_EXTRA);
+const priceCues = (T: VT) => {
+  const L = (T.chartOut - T.chartIn) / 3;
+  return [1, 2].flatMap((k) => [
+    { at: Math.round(T.chartIn + k * L), file: "tick", volume: 0.26, frames: 15 },
+    { at: Math.round(T.chartIn + k * L) + 4, file: "data", volume: 0.06, frames: 40 },
+  ]).concat([{ at: Math.round(T.chartIn + 2 * L) + 52, file: "chime2", volume: 0.14, frames: 60 }]);
+};
 
 const CameraRig: React.FC = () => {
   const frame = useCurrentFrame();
@@ -208,6 +228,90 @@ const ChipText: React.FC<P> = ({ config, deck }) => {
   );
 };
 
+const ar = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+const BELOW = "#FF7A6B";
+
+/** price-watch variant: pages (website prices, app prices, live competitor offers) shown in turn on the analysis glass */
+const PagesOnGlass: React.FC<P> = ({ config, deck }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as VT;
+  const c = config.brand.colors;
+  const light = config.brand.theme === "light";
+  const amber = light ? "#8A5A00" : c.insight;
+  const pages = deck.pages!;
+  const a = prog(frame, T.chartIn, T.chartIn + 22, easeOut) * (1 - prog(frame, T.chartOut - 16, T.chartOut));
+  const L = (T.chartOut - T.chartIn) / pages.length;
+  const rule = light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.1)";
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      <OnGlass pos={CHART.pos} w={CHART.w} h={CHART.h} appear={a} rise={1.1}>
+        <div style={{ height: "100%", position: "relative", background: glassTint(light), color: c.text, fontFamily: text }}>
+          {pages.map((pg, k) => {
+            const p0 = T.chartIn + k * L;
+            const vis = prog(frame, p0 + (k ? 0 : 10), p0 + (k ? 12 : 22)) * (k === pages.length - 1 ? 1 : 1 - prog(frame, p0 + L - 10, p0 + L));
+            if (vis <= 0) return null;
+            const t = frame - p0;
+            const noteA = prog(t, 70, 84, easeOut);
+            return (
+              <div key={k} style={{ position: "absolute", inset: 0, padding: "22px 40px 0", opacity: vis }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <span style={{ fontSize: 34, fontWeight: 500 }}>{pg.title}</span>
+                  <span style={{ fontSize: 22, opacity: 0.6 }}>
+                    {ar(k + 1)} / {ar(pages.length)} · أرقام توضيحية
+                  </span>
+                </div>
+                {pg.kind === "grid" ? (
+                  <>
+                    <div style={{ display: "flex", height: 44, alignItems: "flex-end", fontSize: 24, opacity: 0.75, borderBottom: `1px solid ${rule}`, paddingBottom: 6 }}>
+                      <span style={{ width: 240 }} />
+                      {pg.channels.map((ch, j) => (
+                        <span key={ch} style={{ flex: 1, textAlign: "center", color: j === 0 ? amber : c.text, fontWeight: j === 0 ? 600 : 400 }}>{ch}</span>
+                      ))}
+                    </div>
+                    {pg.products.map((p, i) => {
+                      const s = 8 + i * 10;
+                      return (
+                        <div key={p.name} style={{ display: "flex", alignItems: "center", height: 62, opacity: prog(t, s, s + 12, easeOut), borderBottom: `1px solid ${rule}` }}>
+                          <span style={{ width: 240, fontSize: 28, fontWeight: 500 }}>{p.name}</span>
+                          {p.prices.map((v, j) => {
+                            const below = v < p.agreed;
+                            const flag = below ? prog(t, s + 30 + j * 3, s + 40 + j * 3) : 0;
+                            return (
+                              <span key={j} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
+                                <span style={{ fontSize: 28, fontWeight: below || j === 0 ? 600 : 400, color: below && flag > 0.5 ? BELOW : j === 0 ? amber : c.text, opacity: below ? 1 : 0.8, padding: "0 12px", border: `1.5px solid rgba(255,122,107,${0.9 * flag})`, background: `rgba(255,122,107,${0.12 * flag})` }}>{ar(v)}</span>
+                                {below && <span style={{ fontSize: 19, fontWeight: 600, color: BELOW, opacity: flag, marginTop: 1 }}>▼ {ar(p.agreed - v)}</span>}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <div style={{ marginTop: 10 }}>
+                    {pg.rows.map((r, i) => {
+                      const s = 8 + i * 9;
+                      const hot = r.hot ? prog(t, 50, 62) : 0;
+                      return (
+                        <div key={r.who} style={{ display: "flex", alignItems: "center", height: 56, opacity: prog(t, s, s + 12, easeOut), borderBottom: `1px solid ${rule}`, background: `rgba(212,175,55,${0.1 * hot})`, boxShadow: hot ? `inset -4px 0 0 ${c.insight}` : "none", padding: "0 14px" }}>
+                          <span style={{ width: 170, fontSize: 28, fontWeight: 600, color: r.hot && hot > 0.5 ? amber : c.text }}>{r.who}</span>
+                          <span style={{ flex: 1, fontSize: 27 }}>{r.what}</span>
+                          <span style={{ fontSize: 23, opacity: 0.7 }}>{r.until}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <div style={{ position: "absolute", right: 40, left: 40, bottom: 18, fontSize: 25, fontWeight: 500, color: pg.kind === "offers" ? amber : c.text, opacity: 0.95 * noteA }}>{pg.note}</div>
+              </div>
+            );
+          })}
+        </div>
+      </OnGlass>
+    </AbsoluteFill>
+  );
+};
+
 const ChartOnGlass: React.FC<P> = ({ config, deck }) => {
   const frame = useCurrentFrame();
   const T = useTiming() as VT;
@@ -343,15 +447,19 @@ export type CompetitorV3Props = FilmConfig & { copy: CopyVariant };
 export const CompetitorV3Film: React.FC<CompetitorV3Props> = ({ copy, ...config }) => {
   const { width, height } = useVideoConfig();
   const deck = DECKS[copy] ?? DECKS.exec;
-  const story = useMemo(() => storyFor(deck), [deck]);
+  const price = !!deck.pages;
+  const T = price ? PRICE_T : V;
+  const cam = price ? CAM_PRICE : CAM;
+  const story = useMemo(() => storyFor(deck, T), [deck, T]);
+  const cues = useMemo(() => (price ? [...cuesFor(T).filter((q) => !(q.at > T.chartIn + 40 && q.at < T.chartOut)), ...priceCues(T)] : cuesFor(T)), [price, T]);
   const c = config.brand.colors;
   return (
-    <TimingContext.Provider value={V}>
-      <CameraContext.Provider value={CAM}>
+    <TimingContext.Provider value={T}>
+      <CameraContext.Provider value={cam}>
         <AbsoluteFill style={{ backgroundColor: c.background }}>
           <ThreeCanvas width={width} height={height} dpr={1} gl={{ antialias: true, powerPreference: "high-performance" }}>
-            <TimingContext.Provider value={V}>
-              <CameraContext.Provider value={CAM}>
+            <TimingContext.Provider value={T}>
+              <CameraContext.Provider value={cam}>
                 <Engine config={config} />
               </CameraContext.Provider>
             </TimingContext.Provider>
@@ -359,14 +467,14 @@ export const CompetitorV3Film: React.FC<CompetitorV3Props> = ({ copy, ...config 
           <NodeLabels config={config} deck={deck} />
           <EngineStrip config={config} deck={deck} />
           <ChipText config={config} deck={deck} />
-          <ChartOnGlass config={config} deck={deck} />
+          {deck.pages ? <PagesOnGlass config={config} deck={deck} /> : <ChartOnGlass config={config} deck={deck} />}
           <CardsOnGlass config={config} deck={deck} />
           <PlaquesOnGlass config={config} deck={deck} />
           <Captions config={config} story={story} />
           <EndCard config={config} />
           <Finish light={config.brand.theme === "light"} background={c.background} />
           <ConceptNote config={config} />
-          <Sound config={config} extra={cuesV2} bed="bed-long" />
+          <Sound config={config} extra={cues} bed="bed-long" />
         </AbsoluteFill>
       </CameraContext.Provider>
     </TimingContext.Provider>
