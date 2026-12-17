@@ -132,7 +132,7 @@ const clockAt = (frame: number) => {
   return { txt: ar(`${h12}:${String(mm).padStart(2, "0")}`), ampm: pm ? "م" : "ص", night: m >= 23 * 60 || m < 6 * 60 };
 };
 
-const CAM: Key[] = [
+const CAM_WIDE: Key[] = [
   { f: 0, pos: [0, 10.6, 15.4], target: [0, 0, 0.2], fov: 32 },
   { f: 140, pos: [0.8, 9.8, 13.8], target: [0.2, 0, 0.2], fov: 32 },
   { f: 420, pos: [-0.6, 9.4, 13.4], target: [0, 0.2, 0.2], fov: 32 },
@@ -144,6 +144,22 @@ const CAM: Key[] = [
   { f: 1040, pos: [0.3, 11.6, 15.2], target: [0, 0.8, 0.2], fov: 32 },
   { f: 1200, pos: [0, 15.5, 19.5], target: [0, 3.4, 0], fov: 32 },
 ];
+
+// portrait: higher, more top-down so the whole country fits the narrow frame
+const CAM_TALL: Key[] = [
+  { f: 0, pos: [0, 20.5, 12.0], target: [0, 0, -1.3], fov: 50 },
+  { f: 140, pos: [0.5, 19.8, 11.4], target: [0.1, 0, -1.3], fov: 50 },
+  { f: 420, pos: [-0.4, 19.4, 11.2], target: [0, 0.2, -1.3], fov: 50 },
+  { f: 500, pos: [0, 23.0, 14.6], target: [0, 1.2, -1.5], fov: 50 },
+  { f: 630, pos: [0.3, 22.6, 14.2], target: [0, 1.1, -1.5], fov: 50 },
+  { f: 680, pos: [0, 21.0, 12.6], target: [0, 0.6, -1.3], fov: 50 },
+  { f: 850, pos: [0, 20.8, 12.4], target: [0, 0.6, -1.3], fov: 50 },
+  { f: 900, pos: [0, 20.0, 12.0], target: [0, 0.4, -1.3], fov: 50 },
+  { f: 1040, pos: [0.2, 20.6, 12.6], target: [0, 0.6, -1.3], fov: 50 },
+  { f: 1200, pos: [0, 25.0, 19.5], target: [0, 3.4, 0], fov: 50 },
+];
+
+const clampX = (x: number, w: number, W: number) => Math.max(24, Math.min(W - w - 24, x));
 
 const CameraRig: React.FC = () => {
   const frame = useCurrentFrame();
@@ -289,13 +305,13 @@ const Clock: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const { txt, ampm, night } = clockAt(frame);
   const jump = Math.max(0, 1 - Math.abs(frame - T.offerIn) / 10);
   return (
-    <div style={{ position: "absolute", left: 0, right: portrait ? 0 : "auto", width: portrait ? "auto" : 520, top: portrait ? 60 : 70, paddingLeft: portrait ? 0 : 96, textAlign: portrait ? "center" : "right", opacity: a, direction: "rtl", color: c.text }}>
+    <div style={{ position: "absolute", left: 0, right: portrait ? 0 : "auto", width: portrait ? "auto" : 520, top: portrait ? 44 : 70, paddingLeft: portrait ? 0 : 96, textAlign: portrait ? "center" : "right", opacity: a, direction: "rtl", color: c.text }}>
       <div style={{ fontFamily: mono, fontSize: portrait ? 18 : 15, letterSpacing: 3, opacity: 0.6 }}>{night ? "LIVE · NIGHT" : "LIVE · MORNING"}</div>
       <div style={{ display: "flex", justifyContent: portrait ? "center" : "flex-start", alignItems: "baseline", gap: 12, marginTop: 4, transform: `scale(${1 + jump * 0.08})`, transformOrigin: "100% 50%" }}>
         <span style={{ fontFamily: text, fontSize: portrait ? 76 : 64, fontWeight: 500, color: night ? c.text : c.insight, fontVariantNumeric: "tabular-nums" }}>{txt}</span>
         <span style={{ fontFamily: arabic, fontSize: portrait ? 34 : 28, opacity: 0.8 }}>{ampm}</span>
       </div>
-      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, opacity: 0.55, marginTop: 2 }}>
+      <div style={{ display: portrait ? "none" : "block", fontFamily: text, fontSize: 17, opacity: 0.55, marginTop: 2 }}>
         <span style={{ color: c.insight }}>●</span> فروع السيف · مواقع توضيحية
       </div>
     </div>
@@ -322,7 +338,7 @@ const EventTags: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const col = caught > 0.5 ? c.insight : RED;
         const W = portrait ? 380 : 330;
         return (
-          <div key={i} style={{ position: "absolute", left: pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), top: pr.y - (portrait ? 150 : 128) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+          <div key={i} style={{ position: "absolute", left: clampX(pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), W + (portrait ? 36 : 32), width), top: pr.y - (portrait ? 150 : 128) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: portrait ? 19 : 16, opacity: 0.85, color: col }}>
               <span>{e.where}</span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{e.clock}</span>
@@ -404,7 +420,7 @@ const OfferTag: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const pr = project([RIYADH[0], RIYADH[1] + 0.5, RIYADH[2]], frame, width, height, keys);
   const W = portrait ? 520 : 440;
   return (
-    <div style={{ position: "absolute", left: pr.x - W / 2, top: pr.y - (portrait ? 190 : 160), width: W, opacity: a, direction: "rtl", background: "rgba(10,12,16,0.88)", borderTop: `3px solid ${c.insight}`, padding: portrait ? "14px 20px" : "12px 18px", boxShadow: `0 10px 40px rgba(0,0,0,0.5), 0 0 40px ${c.insight}22` }}>
+    <div style={{ position: "absolute", left: clampX(pr.x - W / 2, W + (portrait ? 40 : 36), width), top: pr.y - (portrait ? 190 : 160), width: W, opacity: a, direction: "rtl", background: "rgba(10,12,16,0.88)", borderTop: `3px solid ${c.insight}`, padding: portrait ? "14px 20px" : "12px 18px", boxShadow: `0 10px 40px rgba(0,0,0,0.5), 0 0 40px ${c.insight}22` }}>
       <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.insight }}>٩:٠٠ ص · مباشر</div>
       <div style={{ fontFamily: text, fontSize: portrait ? 30 : 26, fontWeight: 700, color: c.text, marginTop: 2 }}>عرض الثلاجات: توصيل وتركيب مجاني</div>
       <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.text, opacity: 0.7, marginTop: 2 }}>الفروع · الموقع · التطبيق — قبل عرض المنافس</div>
@@ -451,6 +467,7 @@ const cues: Cue[] = [
 
 export const NightMarketFilm: React.FC<FilmConfig> = (config) => {
   const { width, height } = useVideoConfig();
+  const CAM = height > width ? CAM_TALL : CAM_WIDE;
   const c = config.brand.colors;
   return (
     <TimingContext.Provider value={N}>
