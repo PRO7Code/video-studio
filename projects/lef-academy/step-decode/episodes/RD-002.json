@@ -1,6 +1,7 @@
 {
   "episodeId": "RD-002",
   "hookAr": "فخ *الفكرة_الرئيسية*: لا تصدّق ^أول^ سطر",
+  "hookType": "trap",
   "thinkSeconds": 4,
   "timing": {
     "question": 240
@@ -12,7 +13,9 @@
     "highlight": [
       "main",
       "idea"
-    ]
+    ],
+    "translationAr": "النحل ^مهمّ^ للغذاء الذي نأكله.",
+    "translationSrc": "bees are important for the food we eat"
   },
   "options": [
     {

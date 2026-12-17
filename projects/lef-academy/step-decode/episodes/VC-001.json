@@ -1,13 +1,16 @@
 {
   "episodeId": "VC-001",
   "hookAr": "ما تعرف *reluctant*؟ ^السياق^ يكفيك",
+  "hookType": "context",
   "question": {
     "stem": "The manager was reluctant to sign the contract until the lawyers had checked every page.",
     "target": "reluctant",
     "prompt": "“reluctant” is closest in meaning to:",
     "highlight": [
       "until"
-    ]
+    ],
+    "translationAr": "كان المدير ^متردّدًا^ في توقيع العقد حتى راجع المحامون كل صفحة.",
+    "translationSrc": "The manager was reluctant to sign the contract until the lawyers had checked every page."
   },
   "options": [
     {

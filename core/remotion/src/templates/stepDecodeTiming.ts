@@ -49,4 +49,5 @@ export const hookLandFrame = (hookAr: string, timing: keyof typeof HOOK_TIMING =
 export const TEMPLATE_TIMING: Record<string, Partial<Record<PhaseName, number>>> = {
   StepDecode: {},
   StepDecodeMaster: { hook: 24, options: 56, reveal: 48, outro: 90 },
+  StepDecodeV54: { hook: 36, options: 56, reveal: 54, outro: 96 }, // = v54.config.json timing.phases (unit-tested); rule = reading time
 };

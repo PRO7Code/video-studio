@@ -1,6 +1,7 @@
 {
   "episodeId": "RD-001",
   "hookAr": "الجواب ^مكتوب^ في النص… تلقاه؟",
+  "hookType": "evidence",
   "thinkSeconds": 4,
   "timing": {
     "question": 240
@@ -11,7 +12,9 @@
     "stem": "Why did the library stay open later?",
     "highlight": [
       "Why"
-    ]
+    ],
+    "translationAr": "لم يجد الطلاب ^مكانًا_هادئًا^ للمذاكرة.",
+    "translationSrc": "The students could not find a quiet place to study"
   },
   "options": [
     {

@@ -1,11 +1,14 @@
 {
   "episodeId": "LS-001",
   "hookAr": "اسمع مرة وحدة… وش ^بتسوي^ بعدها؟",
+  "hookType": "listen",
   "question": {
     "stem": "What will the woman probably do next?",
     "highlight": [
       "next"
-    ]
+    ],
+    "translationAr": "الباص ينطلق من ^الجهة_الأخرى^ من الشارع.",
+    "translationSrc": "It leaves from the other side of the street."
   },
   "options": [
     {

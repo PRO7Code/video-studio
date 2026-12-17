@@ -7,7 +7,10 @@ Episode files (projects/lef-academy/step-decode/episodes/<ID>.json) hold only th
   .venv/bin/python -I tools/step_series.py validate  [--season season-01]
   .venv/bin/python -I tools/step_series.py build     [--season season-01] [--only GR-002,LS-001]   # audio + props
   .venv/bin/python -I tools/step_series.py preview   [--season season-01] [--only …]               # 540×960 60 fps preview
+  .venv/bin/python -I tools/step_series.py audit     [--season season-01] [--only …]               # layout audit (overflow / overlap / cut-off)
+  .venv/bin/python -I tools/step_series.py final     [--season season-01] [--only …] --version v5.4 # audit, then 1080×1920 60 fps
   .venv/bin/python -I tools/step_series.py verify    [--season season-01] [--only …]               # Whisper vs script
+Rendering is batched: the project is bundled once and every selected episode is rendered from it (core/remotion/scripts/step-render.mjs).
 Previews are review copies (not for publishing). Final exports are a separate, approved step.
 """
 import argparse, copy, json, os, re, subprocess, sys
@@ -17,6 +20,7 @@ SERIES = os.path.join(ROOT, "projects/lef-academy/step-decode")
 OUT = os.path.join(SERIES, "out")
 PUBLIC = os.path.join(ROOT, "core/remotion/public")
 PY = sys.executable
+V54_CONFIG = os.path.join(ROOT, "core/remotion/src/templates/step-decode-v54/v54.config.json")
 
 
 def merge(a, b):
@@ -53,6 +57,15 @@ def validate(ep):
     if q.get("target") and q["target"].lower() not in q["stem"].lower(): err.append("target word not in stem")
     hook = [w for w in re.split(r"\s+", ep["hookAr"]) if w]
     if len(hook) > 7: warn.append(f"hook has {len(hook)} words (≤ 7 lands inside the first second)")
+    if ep.get("template") == "StepDecodeV54":
+        cfg = json.load(open(V54_CONFIG, encoding="utf-8"))
+        if ep.get("hookType") and ep["hookType"] not in cfg["hook"]["kinds"]: err.append(f"hookType must be one of {', '.join(cfg['hook']['kinds'])}")
+        tr = q.get("translationAr")
+        if not tr: err.append("question.translationAr missing (Arabic translation shown after the reveal)")
+        else:
+            bidi_check("question.translationAr", tr, err)
+            if not q.get("translationSrc"): warn.append("question.translationSrc missing (the English sentence it translates — for review)")
+            if len(tr.split()) > 14: warn.append(f"translation has {len(tr.split())} words (≤ 14 keeps it to two lines)")
     post = ep.get("post")
     if post:  # TikTok post copy (never published automatically)
         if not post.get("titleAr") or len(post["titleAr"]) > 90: err.append("post.titleAr missing or over TikTok's 90 characters")
@@ -96,7 +109,7 @@ def run(cmd, **kw):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["validate", "build", "preview", "final", "verify"])
+    ap.add_argument("cmd", choices=["validate", "build", "audit", "preview", "final", "verify"])
     ap.add_argument("--season", default="season-01")
     ap.add_argument("--only", default="")
     ap.add_argument("--version", default="v1", help="preview file version (never overwrites: bump it)")
@@ -115,6 +128,8 @@ def main():
     if a.cmd == "validate": return
     prev_dir = os.path.join(OUT, a.season, "previews")
     os.makedirs(prev_dir, exist_ok=True)
+    if a.cmd in ("audit", "preview", "final"):
+        return batch(a, eps, prev_dir)
     for ep in eps:
         eid = ep["episodeId"]
         resolved = os.path.join(OUT, a.season, f"{eid}.episode.json")
@@ -123,24 +138,42 @@ def main():
             json.dump(ep, open(resolved, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
             r = run([PY, "-I", "tools/audio/make_vo.py", resolved, "--media-dir", f"core/remotion/public/projects/lef/{eid}", "--out", props, "--text-only", "--music"])
             print(r.stdout.strip().splitlines()[-1])
-        elif a.cmd == "preview":
-            out = os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{a.version}-540x960-60fps.mp4")
-            if os.path.exists(out): sys.exit(f"✘ {out} exists — bump --version (renders are never overwritten)")
-            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", ep.get("template", "StepDecode"), out, f"--props={props}", "--scale=0.5", "--crf=26", "--audio-bitrate=128k", "--concurrency=4"],
-                               cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
-            if r.returncode: sys.exit(f"✘ render {eid}\n{r.stderr[-2000:]}")
-            print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
-        elif a.cmd == "final":
-            fin_dir = os.path.join(OUT, a.season, "final"); os.makedirs(fin_dir, exist_ok=True)
-            out = os.path.join(fin_dir, final_name(eid, a.version))
-            if os.path.exists(out): sys.exit(f"✘ {out} exists — bump --version (renders are never overwritten)")
-            # TikTok upload: H.264 High / yuv420p / AAC 192k, full 1080x1920 at the props' 60 fps
-            r = subprocess.run(["npx", "remotion", "render", "src/index.ts", ep.get("template", "StepDecode"), out, f"--props={props}", "--codec=h264", "--crf=18",
-                                "--pixel-format=yuv420p", "--audio-bitrate=192k", "--x264-preset=slow", "--concurrency=4"], cwd=os.path.join(ROOT, "core/remotion"), capture_output=True, text=True)
-            if r.returncode: sys.exit(f"✘ final {eid}\n{r.stderr[-2000:]}")
-            print(f"✔ {eid} → {os.path.relpath(out, ROOT)}  ({os.path.getsize(out) / 1e6:.1f} MB)")
         elif a.cmd == "verify":
             verify(eid, props, os.path.join(OUT, a.season, "final") if a.final else prev_dir, a.version, ep.get("template", "StepDecode"), a.final)
+
+
+def batch(a, eps, prev_dir):
+    """one bundle, many renders. final = layout audit first (V54), then the 1080x1920 exports"""
+    fin_dir = os.path.join(OUT, a.season, "final"); os.makedirs(fin_dir, exist_ok=True)
+    props = lambda eid: os.path.join(OUT, a.season, f"{eid}.props.json")
+    for ep in eps:
+        if not os.path.exists(props(ep["episodeId"])): sys.exit(f"✘ {ep['episodeId']}: run `build` first")
+    jobs = []
+    if a.cmd in ("audit", "final"):
+        jobs += [{"kind": "audit", "composition": ep.get("template", "StepDecode"), "props": props(ep["episodeId"])} for ep in eps if ep.get("template") == "StepDecodeV54"]
+    for ep in eps:
+        eid, comp = ep["episodeId"], ep.get("template", "StepDecode")
+        if a.cmd == "preview":
+            jobs.append({"kind": "preview", "composition": comp, "props": props(eid), "out": os.path.join(prev_dir, f"STEP-DECODE-{eid}-preview-{a.version}-540x960-60fps.mp4")})
+        elif a.cmd == "final":
+            jobs.append({"kind": "final", "composition": comp, "props": props(eid), "out": os.path.join(fin_dir, final_name(eid, a.version))})
+    for j in jobs:
+        if j.get("out") and os.path.exists(j["out"]): sys.exit(f"✘ {j['out']} exists — bump --version (renders are never overwritten)")
+    remotion = os.path.join(ROOT, "core/remotion")
+    if a.cmd == "final" and any(j["kind"] == "audit" for j in jobs):  # never export a layout that fails the audit
+        audit_jobs = [j for j in jobs if j["kind"] == "audit"]
+        if run_batch(audit_jobs, remotion): sys.exit("✘ layout audit failed — nothing exported")
+        jobs = [j for j in jobs if j["kind"] != "audit"]
+    if run_batch(jobs, remotion): sys.exit(1)
+
+
+def run_batch(jobs, cwd):
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(jobs, f)
+    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "scripts/step-render.mjs", f.name], cwd=cwd)
+    os.unlink(f.name)
+    return r.returncode
 
 
 def final_name(eid, version):

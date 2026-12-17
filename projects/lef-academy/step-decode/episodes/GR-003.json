@@ -1,13 +1,16 @@
 {
   "episodeId": "GR-003",
   "hookAr": "*has* ولا *had*؟ ركّز ^قبل^ تجاوب",
+  "hookType": "rule",
   "question": {
     "stem": "By the time we arrived, the film ___ already started.",
     "blank": "___",
     "highlight": [
       "By",
       "arrived"
-    ]
+    ],
+    "translationAr": "عندما وصلنا، كان الفيلم ^قد_بدأ^ بالفعل.",
+    "translationSrc": "By the time we arrived, the film had already started."
   },
   "options": [
     {

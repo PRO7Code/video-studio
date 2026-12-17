@@ -1,0 +1,172 @@
+{
+  "_note": "STEP DECODE v5.4 MASTER — design tokens. Change sizes, timing and labels here, never in the components. Episode content lives in projects/lef-academy/step-decode/episodes/*.json.",
+  "version": "5.4",
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "safe": {
+    "_note": "TikTok safe zones (1080x1920): status bar + tabs on top, caption/music bar at the bottom, action buttons on the right",
+    "top": 250,
+    "bottom": 1480,
+    "left": 90,
+    "right": 150,
+    "cardSide": 40,
+    "rowSide": {
+      "left": 70,
+      "right": 80
+    }
+  },
+  "timing": {
+    "_note": "30-fps base frames (a 60-fps render samples twice as often)",
+    "phases": {
+      "hook": 36,
+      "options": 56,
+      "reveal": 54,
+      "outro": 96
+    },
+    "reading": {
+      "_note": "analysis steps get the time a learner needs to read them: animation lead + words / wordsPerSecond, never less than minStep",
+      "wordsPerSecond": 2.5,
+      "chipWords": 0.6,
+      "lead": 24,
+      "minStep": 66,
+      "tail": 20,
+      "minRule": 270
+    },
+    "translationLead": -6,
+    "_translation_note": "the Arabic translation replaces the hook line in the card header as the card makes room for the explanation (frames relative to the rule phase), so it never costs the options any space"
+  },
+  "hook": {
+    "size": 108,
+    "kinds": {
+      "trap": {
+        "labelAr": "فخّ شائع",
+        "icon": "wrong"
+      },
+      "rule": {
+        "labelAr": "قاعدة سريعة",
+        "icon": "tip"
+      },
+      "evidence": {
+        "labelAr": "الدليل في النص",
+        "icon": "explain"
+      },
+      "context": {
+        "labelAr": "افهمها من السياق",
+        "icon": "info"
+      },
+      "listen": {
+        "labelAr": "ركّز في السمع",
+        "icon": "question"
+      }
+    },
+    "defaultBySkill": {
+      "GR": "rule",
+      "RD": "evidence",
+      "VC": "context",
+      "LS": "listen"
+    },
+    "maxWords": 7,
+    "kickerSize": 46
+  },
+  "card": {
+    "headerSize": 38,
+    "translationSize": 46,
+    "translationLabelAr": "الترجمة",
+    "stemSizes": {
+      "plain": [
+        82,
+        76,
+        72
+      ],
+      "passage": [
+        62,
+        58
+      ],
+      "prompt": [
+        76,
+        72
+      ]
+    },
+    "compact": {
+      "plain": 0.74,
+      "extended": 0.68
+    }
+  },
+  "rows": {
+    "_note": "tiers from largest down; the first that fits under the card at full size wins. why = elimination-reason size",
+    "tiers": [
+      {
+        "row": 144,
+        "font": 84,
+        "badge": 100,
+        "why": 56
+      },
+      {
+        "row": 132,
+        "font": 78,
+        "badge": 94,
+        "why": 52
+      },
+      {
+        "row": 124,
+        "font": 72,
+        "badge": 88,
+        "why": 48
+      },
+      {
+        "row": 112,
+        "font": 64,
+        "badge": 80,
+        "why": 44
+      },
+      {
+        "row": 96,
+        "font": 54,
+        "badge": 70,
+        "why": 40
+      },
+      {
+        "row": 88,
+        "font": 50,
+        "badge": 64,
+        "why": 38
+      }
+    ],
+    "minReasonScale": 0.78,
+    "bottom": 1516,
+    "_bottom_note": "lowest point of the option block (the practice label moves to the top when the rows need it); TikTok's caption overlay starts lower",
+    "minCardScale": 0.76
+  },
+  "analysis": {
+    "scales": [
+      1.12,
+      1.06,
+      1
+    ],
+    "sizes": {
+      "label": 36,
+      "clue": 54,
+      "title": 64,
+      "chip": 32,
+      "explain": 52
+    }
+  },
+  "character": {
+    "d": 160
+  },
+  "label": {
+    "size": 30,
+    "compactSize": 25
+  },
+  "audit": {
+    "_note": "layout audit limits (px on the 1080x1920 canvas)",
+    "minX": 24,
+    "maxX": 1056,
+    "minY": 140,
+    "maxY": 1530,
+    "minOpacity": 0.15,
+    "tolerance": 2
+  }
+}
