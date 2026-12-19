@@ -19,7 +19,7 @@ import { Glow } from "./three/Glow";
 import { LookContext, lookFor } from "./three/look";
 import { Captions } from "./overlays/Captions";
 import { EndCard } from "./overlays/EndCard";
-import { ConceptNote, Finish } from "./overlays/Finish";
+import { Finish } from "./overlays/Finish";
 import { Cue, Sound } from "./Sound";
 import { Story } from "./story";
 import { SAUDI_OUTLINE } from "./geo/saudi";
@@ -100,13 +100,16 @@ const CITIES: { ar: string; lat: number; lon: number; label?: boolean }[] = [
 const RIYADH = geo(24.71, 46.68);
 const ONLINE: V3 = [1.6, 2.0, -4.6]; // the web: a node hovering over the north of the map
 
-type Ev = { at: number; clock: string; where: string; text: string; sub: string; p: V3; dx?: number };
+type Ev = { at: number; clock: string; where: string; text: string; sub: string; p: V3; dx?: number; dxP?: number };
+// real Google Shopping KSA findings, captured 19 Dec 2026 06:31 (KSA) via DataForSEO; see docs/alsaif-price-radar-2026-12-19.md
+const SHOP = "Google Shopping";
+const SEEN = "١٩ ديسمبر";
 const EVENTS: Ev[] = [
-  { at: 150, clock: "١١:٤٠ م", where: "الرياض", text: "أمازون: القلاية أرخص بـ ١٠ ر.س", sub: "سعرك لم يتغيّر", p: geo(24.71, 46.68), dx: -190 },
-  { at: 205, clock: "١:١٥ ص", where: "جدة", text: "إكسترا: ١٥٪ على الثلاجات", sub: "العرض ينتهي الخميس", p: geo(21.54, 39.17) },
-  { at: 260, clock: "٢:٣٠ ص", where: "الدمام", text: "ساكو: تشكيلة أواني جديدة", sub: "منافسة على فئتك الأقوى", p: geo(26.43, 50.1), dx: 70 },
-  { at: 315, clock: "٣:١٠ ص", where: "أونلاين", text: "منافس يسبقك على «قلاية هوائية»", sub: "ترتيبك نزل للصفحة الثانية", p: ONLINE, dx: -60 },
-  { at: 370, clock: "٤:٢٠ ص", where: "أونلاين", text: "منشور إكسترا · الأكثر تعليقًا", sub: "عملاؤك يتفاعلون معه", p: ONLINE, dx: -60 },
+  { at: 150, clock: SEEN, where: SHOP, text: "إكسترا: نفس ثلاجتك بـ ٢٬٥٠٩ ر.س", sub: "سامسونج RT38CG6420 · سعرك ٢٬٥٩٩", p: geo(24.71, 46.68), dx: -190, dxP: 150 },
+  { at: 205, clock: SEEN, where: SHOP, text: "السبيعي: نفس ثلاجتك بـ ٣٬٥٧٠ ر.س", sub: "سامسونج RT58K7050 · سعرك ٣٬٨٩٩", p: geo(21.54, 39.17) },
+  { at: 260, clock: SEEN, where: SHOP, text: "أمازون: قلاية فيليبس ٦٤٠ بدل ١٬١٩٩", sub: "قوقل يعلّمها «سعر مخفَّض»", p: geo(26.43, 50.1), dx: 70 },
+  { at: 315, clock: SEEN, where: SHOP, text: "نون: قلاية NA230 بـ ٤٠٢ ر.س", sub: "نفس الموديل في إكسترا بـ ٤٩٨", p: ONLINE, dx: -320 },
+  { at: 370, clock: SEEN, where: SHOP, text: "إكسترا: ثلاجة ٥٦٤ لتر بـ ٣٬٢٩٩", sub: "قوقل يعلّمها «سعر منخفض»", p: ONLINE, dx: -320 },
 ];
 const RED = "#FF5A4A";
 const LAYER_LIFT = 0.7; // TAWSAM sky hangs this far above its usual height
@@ -366,15 +369,15 @@ const EventTags: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const stackUp = web ? (i === 3 ? 1 : 0) : 0;
         const pr = project([e.p[0], e.p[1] + (web ? 0.35 : 0.5), e.p[2]], frame, width, height, keys);
         const col = caught > 0.5 ? c.insight : RED;
-        const W = portrait ? 380 : 330;
+        const W = portrait ? 400 : 350;
         return (
-          <div key={i} style={{ position: "absolute", left: clampX(pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), W + (portrait ? 36 : 32), width), top: Math.max((portrait ? 250 : web ? 40 : 150) + (web ? (portrait ? 140 : 118) : 0), pr.y - (portrait ? 150 : 128)) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+          <div key={i} style={{ position: "absolute", left: clampX(pr.x - W / 2 + (portrait ? e.dxP ?? (e.dx ?? 0) * 0.6 : e.dx ?? 0), W + (portrait ? 36 : 32), width), top: Math.max((portrait ? 250 : web ? 40 : 150) + (web ? (portrait ? 140 : 118) : 0), pr.y - (portrait ? 150 : 128)) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: portrait ? 19 : 16, opacity: 0.85, color: col }}>
               <span>{e.where}</span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{e.clock}</span>
             </div>
             <div style={{ fontFamily: text, fontSize: portrait ? 25 : 21, fontWeight: 600, color: c.text, marginTop: 3 }}>{e.text}</div>
-            <div style={{ fontFamily: text, fontSize: portrait ? 18 : 15, color: c.text, opacity: 0.65, marginTop: 2 }}>{caught > 0.5 ? "✓ رصده توسام لحظتها" : e.sub}</div>
+            <div style={{ fontFamily: text, fontSize: portrait ? 18 : 15, color: c.text, opacity: 0.65, marginTop: 2 }}>{caught > 0.5 ? "✓ رصده توسام" : e.sub}</div>
           </div>
         );
       })}
@@ -392,9 +395,9 @@ const Phone: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const a = prog(frame, T.phoneIn, T.phoneIn + 22, easeOut) * (1 - prog(frame, T.phoneOut - 12, T.phoneOut + 4));
   if (a <= 0) return null;
   const items = [
-    { alert: "القلاية أرخص في أمازون", act: "راجع التسعير مع البائع اليوم" },
-    { alert: "إكسترا: ١٥٪ على الثلاجات", act: "عرض مضاد: توصيل وتركيب مجاني" },
-    { alert: "منافس يسبقك على «قلاية هوائية»", act: "حملة بحث + صفحة مقارنة" },
+    { alert: "إكسترا أرخص منك بـ ٩٠ ر.س", act: "راجع سعر الثلاجة اليوم" },
+    { alert: "السبيعي أرخص منك بـ ٣٢٩ ر.س", act: "عرض مضاد: توصيل وتركيب مجاني" },
+    { alert: "أمازون: قلاية فيليبس بـ ٦٤٠ بدل ١٬١٩٩", act: "جهّز عرض القلايات قبل الويكند" },
   ];
   const ok = prog(frame, T.approve, T.approve + 10, easeOut);
   const tap = prog(frame, T.approve - 8, T.approve + 14);
@@ -410,7 +413,7 @@ const Phone: React.FC<{ config: FilmConfig }> = ({ config }) => {
           <div style={{ width: 44, height: 44, borderRadius: 12, background: c.insight, color: "#0B0C0F", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: arabic, fontWeight: 700, fontSize: 24 }}>ت</div>
           <div>
             <div style={{ fontFamily: arabic, fontSize: 26, fontWeight: 600 }}>توسام</div>
-            <div style={{ fontFamily: text, fontSize: 18, opacity: 0.65 }}>رُصد الليلة · قبل افتتاح الفروع</div>
+            <div style={{ fontFamily: text, fontSize: 18, opacity: 0.65 }}>أسعار حقيقية · قبل افتتاح الفروع</div>
           </div>
         </div>
         <div style={{ fontFamily: text, fontSize: 30, fontWeight: 600, marginTop: 22 }}>٣ تنبيهات… والتوصيات جاهزة</div>
@@ -431,7 +434,7 @@ const Phone: React.FC<{ config: FilmConfig }> = ({ config }) => {
           {ok > 0.5 ? "✓ اعتُمدت · تبدأ ٩:٠٠ ص" : "اعتمد التوصيات"}
         </div>
         <div style={{ position: "absolute", left: "50%", bottom: 50, width: 70, height: 70, marginLeft: -35, borderRadius: 35, background: "rgba(255,255,255,0.35)", opacity: tap > 0 && tap < 1 ? (1 - tap) * 0.8 : 0, transform: `scale(${0.4 + tap * 1.4})` }} />
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontFamily: text, fontSize: 15, opacity: 0.45 }}>مثال توضيحي</div>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, textAlign: "center", fontFamily: text, fontSize: 15, opacity: 0.45 }}>التنبيهات حقيقية · التوصيات مقترحة</div>
       </div>
     </div>
   );
@@ -451,7 +454,7 @@ const OfferTag: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const W = portrait ? 520 : 440;
   return (
     <div style={{ position: "absolute", left: clampX(pr.x - W / 2, W + (portrait ? 40 : 36), width), top: pr.y - (portrait ? 190 : 160), width: W, opacity: a, direction: "rtl", background: "rgba(10,12,16,0.88)", borderTop: `3px solid ${c.insight}`, padding: portrait ? "14px 20px" : "12px 18px", boxShadow: `0 10px 40px rgba(0,0,0,0.5), 0 0 40px ${c.insight}22` }}>
-      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.insight }}>٩:٠٠ ص · مباشر</div>
+      <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.insight }}>٩:٠٠ ص · التوصية بعد الاعتماد</div>
       <div style={{ fontFamily: text, fontSize: portrait ? 30 : 26, fontWeight: 700, color: c.text, marginTop: 2 }}>عرض الثلاجات: توصيل وتركيب مجاني</div>
       <div style={{ fontFamily: text, fontSize: portrait ? 20 : 17, color: c.text, opacity: 0.7, marginTop: 2 }}>الفروع · الموقع · التطبيق — قبل عرض المنافس</div>
     </div>
@@ -467,16 +470,22 @@ const Dawn: React.FC = () => {
   return <AbsoluteFill style={{ pointerEvents: "none", background: `radial-gradient(ellipse 90% 45% at 50% 0%, rgba(226,162,29,${0.1 * a + 0.06 * day}) 0%, transparent 70%)`, mixBlendMode: "screen" }} />;
 };
 
-// ── real market data (DataForSEO, Saudi Arabia, Dec 2026) ────────────────────────────────────────────────
+// ── real market data, Saudi Arabia ─────────────────────────────────────────────────────────────────────────
+// brand searches / month: Google Ads via DataForSEO (Dec 2026). Prices: Google Shopping KSA via DataForSEO,
+// 19 Dec 2026 06:31 KSA, exact model codes only. See docs/alsaif-market-data-2026-12.md + alsaif-price-radar-2026-12-19.md
 const RIVALS = [
-  { n: "إكسترا", search: 1000000, visits: 1350000 },
-  { n: "السيف غاليري", search: 550000, visits: 475000, me: true },
-  { n: "ساكو", search: 450000, visits: 617000 },
-  { n: "المنيع", search: 450000, visits: 672000 },
+  { n: "إكسترا", search: 1000000 },
+  { n: "السيف غاليري", search: 550000, me: true },
+  { n: "ساكو", search: 450000 },
+  { n: "المنيع", search: 450000 },
+];
+const PRICES = [
+  { item: "ثلاجة سامسونج ١٣٫٧ قدم", model: "RT38CG6420S9", rival: "إكسترا", theirs: 2509, mine: 2599 },
+  { item: "ثلاجة سامسونج ٥٨٥ لتر", model: "RT58K7050SL", rival: "السبيعي", theirs: 3570, mine: 3899 },
 ];
 const PRODUCTS: [string, number][] = [["ثلاجة", 33100], ["مكنسة كهربائية", 33100], ["قلاية هوائية", 27100], ["مكيف", 22200], ["خلاط", 22200], ["فرن كهربائي", 22200]];
 const PRODUCT_SUM = PRODUCTS.reduce((t, p) => t + p[1], 0);
-const fmt = (n: number) => new Intl.NumberFormat("ar-SA").format(Math.round(n));
+const fmt = (v: number) => new Intl.NumberFormat("ar-SA").format(Math.round(v));
 const RED_SOFT = "#FF7A6B";
 
 const DataScene: React.FC<{ config: FilmConfig }> = ({ config }) => {
@@ -487,52 +496,79 @@ const DataScene: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const c = config.brand.colors;
   const vis = prog(frame, T.dataIn, T.dataIn + 20, easeOut) * (1 - prog(frame, T.dataOut - 16, T.dataOut));
   if (vis <= 0) return null;
-  const m = prog(frame, T.dataMorph, T.dataMorph + 40, easeOut); // search → visits
-  const barsOut = prog(frame, T.dataProducts - 16, T.dataProducts + 4);
   const W = portrait ? 940 : 1060;
-  const rankA = [0, 1, 2, 3], rankB = [0, 3, 2, 1];
   const ROW = portrait ? 120 : 96;
-  const maxV = 1000000 + (1350000 - 1000000) * m;
-  const title = m < 0.5 ? "كم مرة ينبحث عن اسم كل متجر… بالشهر" : "زيارات قوقل المجانية لكل متجر… بالشهر (تقدير)";
   const fs = portrait ? 1.18 : 1;
+  const barsOut = prog(frame, T.dataMorph - 14, T.dataMorph + 4);
+  const price = prog(frame, T.dataMorph, T.dataMorph + 16, easeOut) * (1 - prog(frame, T.dataProducts - 14, T.dataProducts + 2));
   const products = prog(frame, T.dataProducts, T.dataProducts + 12) * (1 - prog(frame, T.dataPunch + 50, T.dataOut));
   const punch = prog(frame, T.dataPunch, T.dataPunch + 22, easeOut);
+  const nameW = portrait ? 280 : 250;
+  const barMax = W - nameW - (portrait ? 230 : 210);
+  const cardW = portrait ? W : (W - 28) / 2;
   return (
     <AbsoluteFill style={{ pointerEvents: "none", opacity: vis }}>
       <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 60% at 50% 55%, rgba(6,8,12,0.82) 0%, rgba(6,8,12,0.55) 60%, rgba(6,8,12,0.2) 100%)` }} />
       <div style={{ position: "absolute", left: (width - W) / 2, top: portrait ? 470 : 250, width: W, direction: "rtl", color: c.text }}>
-        {/* bars: brand searches → organic visits, rows re-rank */}
+        {/* 1 · brand searches per month (real) */}
         <div style={{ opacity: 1 - barsOut, transform: `translateY(${-barsOut * 30}px)` }}>
-          <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22, height: 34 * fs, position: "relative" }}>
-            <span style={{ opacity: Math.abs(m - 0.5) * 2 }}>{title}</span>
-          </div>
+          <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22 }}>كم مرة ينبحث عن اسم كل متجر… بالشهر</div>
           <div style={{ position: "relative", height: ROW * 4 }}>
             {RIVALS.map((r, i) => {
               const grow = prog(frame, T.dataIn + 14 + i * 8, T.dataIn + 54 + i * 8, easeOut);
-              const v = (r.search + (r.visits - r.search) * m) * grow;
-              const y = (rankA[i] + (rankB[i] - rankA[i]) * m) * ROW;
-              const col = r.me ? (m > 0.5 ? RED_SOFT : c.insight) : "rgba(255,255,255,0.28)";
-              const nameW = portrait ? 280 : 250;
-              const barMax = W - nameW - (portrait ? 230 : 210);
+              const v = r.search * grow;
+              const col = r.me ? c.insight : "rgba(255,255,255,0.28)";
               return (
-                <div key={i} style={{ position: "absolute", top: y, right: 0, left: 0, height: ROW - 22, display: "flex", alignItems: "center", gap: 18 }}>
-                  <div style={{ width: nameW, display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-start" }}>
+                <div key={i} style={{ position: "absolute", top: i * ROW, right: 0, left: 0, height: ROW - 22, display: "flex", alignItems: "center", gap: 18 }}>
+                  <div style={{ width: nameW, display: "flex", alignItems: "center", gap: 12 }}>
                     {r.me && config.client ? <Img src={staticFile(config.client.logo)} style={{ width: 44 * fs, height: 44 * fs, borderRadius: 10 }} /> : null}
                     <span style={{ fontFamily: text, fontSize: 30 * fs, fontWeight: r.me ? 700 : 500, opacity: r.me ? 1 : 0.8 }}>{r.n}</span>
                   </div>
-                  <div style={{ width: (barMax * v) / maxV, height: r.me ? 30 : 22, background: r.me ? `linear-gradient(270deg, ${col}, ${col}aa)` : col, borderRadius: 4, boxShadow: r.me ? `0 0 30px ${col}66` : "none" }} />
+                  <div style={{ width: (barMax * v) / 1000000, height: r.me ? 30 : 22, background: r.me ? `linear-gradient(270deg, ${col}, ${col}aa)` : col, borderRadius: 4, boxShadow: r.me ? `0 0 30px ${col}66` : "none" }} />
                   <span style={{ fontFamily: text, fontSize: 30 * fs, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: r.me ? col : c.text }}>{fmt(v)}</span>
                 </div>
               );
             })}
           </div>
-          {/* callouts */}
-          <div style={{ position: "relative", height: 60 * fs, marginTop: 8, fontFamily: text, fontSize: 30 * fs, fontWeight: 700 }}>
-            <div style={{ position: "absolute", right: 0, color: c.insight, opacity: prog(frame, T.dataIn + 70, T.dataIn + 90) * (1 - prog(frame, T.dataMorph - 10, T.dataMorph + 6)) }}>اسمك ثاني أكثر اسم ينبحث في السعودية.</div>
-            <div style={{ position: "absolute", right: 0, color: RED_SOFT, opacity: prog(frame, T.dataMorph + 44, T.dataMorph + 62) }}>بس حضورك في قوقل… الأقل بين الأربعة.</div>
+          <div style={{ height: 60 * fs, marginTop: 8, fontFamily: text, fontSize: 30 * fs, fontWeight: 700, color: c.insight, opacity: prog(frame, T.dataIn + 70, T.dataIn + 90) }}>اسمك ثاني أكثر اسم ينبحث بين الأربعة.</div>
+        </div>
+        {/* 2 · same model, same day: exact prices (real) */}
+        <div style={{ position: "absolute", top: 0, right: 0, left: 0, opacity: price }}>
+          <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22 }}>نفس الموديل… نفس اليوم · Google Shopping</div>
+          <div style={{ display: "flex", flexDirection: portrait ? "column" : "row", gap: 28 }}>
+            {PRICES.map((p, i) => {
+              const k = prog(frame, T.dataMorph + 8 + i * 14, T.dataMorph + 44 + i * 14, easeOut);
+              const gap = prog(frame, T.dataMorph + 46 + i * 14, T.dataMorph + 60 + i * 14, easeOut);
+              const max = p.mine;
+              const bar = (label: string, v: number, me: boolean) => (
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14 }}>
+                  <span style={{ width: 150 * fs, fontFamily: text, fontSize: 24 * fs, fontWeight: me ? 700 : 500, opacity: me ? 1 : 0.8 }}>{label}</span>
+                  <div style={{ flex: 1, height: me ? 26 : 20, position: "relative" }}>
+                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: `${(v / max) * 100 * k}%`, background: me ? RED_SOFT : "rgba(255,255,255,0.35)", borderRadius: 4, boxShadow: me ? `0 0 24px ${RED_SOFT}55` : "none" }} />
+                  </div>
+                  <span style={{ width: 120 * fs, fontFamily: text, fontSize: 30 * fs, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: me ? RED_SOFT : c.text }}>{fmt(v * k)}</span>
+                </div>
+              );
+              return (
+                <div key={i} style={{ width: cardW, boxSizing: "border-box", padding: portrait ? "24px 26px" : "20px 24px", background: "rgba(255,255,255,0.05)", border: `1px solid ${RED_SOFT}${gap > 0.5 ? "66" : "22"}`, borderRadius: 16, opacity: prog(frame, T.dataMorph + 4 + i * 14, T.dataMorph + 18 + i * 14), transform: `translateY(${(1 - k) * 20}px)` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span style={{ fontFamily: text, fontSize: 26 * fs, fontWeight: 700 }}>{p.item}</span>
+                    <span style={{ fontFamily: mono, fontSize: 17 * fs, opacity: 0.6, direction: "ltr" }}>{p.model}</span>
+                  </div>
+                  {bar(p.rival, p.theirs, false)}
+                  {bar("السيف غاليري", p.mine, true)}
+                  <div style={{ marginTop: 16, fontFamily: text, fontSize: 30 * fs, fontWeight: 800, color: RED_SOFT, opacity: gap, transform: `scale(${0.9 + 0.1 * gap})`, transformOrigin: "100% 50%" }}>
+                    أغلى بـ {fmt((p.mine - p.theirs) * gap)} ر.س
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 22, fontFamily: text, fontSize: 30 * fs, fontWeight: 700, color: c.insight, opacity: prog(frame, T.dataMorph + 74, T.dataMorph + 90) }}>
+            العميل يشوف الفرق قبلك… توسام يخلّيك تشوفه أول.
           </div>
         </div>
-        {/* products: demand tiles + running total */}
+        {/* 3 · demand: monthly searches on 6 products (real) */}
         <div style={{ position: "absolute", top: 0, right: 0, left: 0, opacity: products }}>
           <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22 }}>بحث شهري على منتجاتك… في السعودية</div>
           <div style={{ display: "grid", gridTemplateColumns: portrait ? "1fr 1fr" : "1fr 1fr 1fr", gap: 16 }}>
@@ -555,9 +591,8 @@ const DataScene: React.FC<{ config: FilmConfig }> = ({ config }) => {
           </div>
         </div>
       </div>
-      {/* source line replaces the concept note during this scene */}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 78 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 22 : 17, color: c.text, opacity: 0.62 }}>
-        بيانات حقيقية · المصدر: DataForSEO (Google Ads) · السعودية · ديسمبر ٢٠٢٦ · الزيارات تقديرية
+      <div style={{ position: "absolute", left: 60, right: 60, bottom: portrait ? 70 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 21 : 17, lineHeight: 1.5, color: c.text, opacity: 0.62 }}>
+        بيانات حقيقية · حجم البحث: Google Ads · الأسعار: Google Shopping ١٩ ديسمبر ٢٠٢٦ ٦:٣١ ص · السعودية · عبر DataForSEO
       </div>
     </AbsoluteFill>
   );
@@ -568,7 +603,14 @@ const ConceptNoteOutsideData: React.FC<{ config: FilmConfig }> = ({ config }) =>
   const frame = useCurrentFrame();
   const T = useTiming() as NT;
   const o = 1 - prog(frame, T.dataIn - 10, T.dataIn + 6) * (1 - prog(frame, T.dataOut - 6, T.dataOut + 10));
-  return <AbsoluteFill style={{ opacity: o }}><ConceptNote config={config} /></AbsoluteFill>;
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const a = o * prog(frame, 20, 50) * 0.7;
+  return (
+    <div style={{ position: "absolute", left: 60, right: 60, bottom: portrait ? 70 : 40, textAlign: "center", direction: "rtl", lineHeight: 1.5, fontFamily: text, fontSize: portrait ? 21 : 18, color: config.brand.colors.text, opacity: a }}>
+      الأسعار حقيقية · Google Shopping السعودية · ١٩ ديسمبر ٢٠٢٦ — توقيت الليلة والتوصيات تمثيل توضيحي
+    </div>
+  );
 };
 
 const story: Story = {
@@ -578,7 +620,7 @@ const story: Story = {
     { num: "03", kickerAr: "توسام", titleAr: "توسام صاحي… ولقط كل حركة.", bodyAr: "", from: 442, to: 640 },
     { num: "04", kickerAr: "٦:٠٠ الصبح", titleAr: "قبل ما تفتح… القرار جاهز.", bodyAr: "", from: 652, to: 862 },
     { num: "05", kickerAr: "٩:٠٠ الصبح", titleAr: "وأنت تفتح… عرضك سابقهم.", bodyAr: "", from: 876, to: 1040 },
-    { num: "06", kickerAr: "أرقام حقيقية · السوق السعودي", titleAr: "الناس تدوّر عليك… بس تلقى غيرك.", bodyAr: "", from: 1052, to: 1476 },
+    { num: "06", kickerAr: "أرقام حقيقية · السوق السعودي", titleAr: "نفس منتجك… أرخص عندهم.", bodyAr: "", from: 1052, to: 1476 },
   ],
   events: [],
   clusters: [],
