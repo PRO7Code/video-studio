@@ -18,7 +18,7 @@ import { buildAgent } from "./three/rased/rig2";
 import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
-const MAIN = 660;
+const MAIN = 1070;
 /** TAWSAM opening: the approved «أفق الحسم» intro (captured frame-exact from Tawsam-edu, never redrawn), up to the
  * moment the mark shatters into the TAWSAM space; the camera then arrives in the agent's room */
 const OPEN = 483;
@@ -56,6 +56,8 @@ const yawAt = (f: number) => {
   return y + (ME_Y - TY[TY.length - 1]) * ease(prog(f, 302, 328));
 };
 const SWAP = 470; // the radar scene starts here (behind the smoke or the gold flash)
+const RADAR_T0 = SWAP + 60, RADAR_MOVE = 16, RADAR_HOLD = 50; // radar stops: ~1.7 s on each panel
+const TITLE_AT = RADAR_T0 + 7 * (RADAR_MOVE + RADAR_HOLD) + 4;
 
 /** the radar after the shootout: real Google Shopping findings for the client, 19 Dec 2026, exact model match only */
 type Radar = { name: string; model: string; l1: string; l2: string; tone: "warn" | "good" | "even" | "me" };
@@ -295,9 +297,14 @@ const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
     return { pos, tgt };
   }
   // radar: a full 360° around the agent with the real findings on the glass
-  const o = ease(prog(frame, SWAP, MAIN - 10));
-  const phiD = ME_Y + Math.PI + 0.3 + o * TAU;
-  return { pos: V3(...camOrbit(phiD, 2.95 - 0.2 * o, 2.05 - 0.2 * o)), tgt: V3(0, 1.55, 0) };
+  // radar: a full 360° in seven stops, holding on each panel long enough to read it
+  let steps = 0;
+  for (let k = 0; k < CARDS.length; k++) steps += ease(prog(frame, RADAR_T0 + k * (RADAR_MOVE + RADAR_HOLD), RADAR_T0 + k * (RADAR_MOVE + RADAR_HOLD) + RADAR_MOVE));
+  const phiD = ME_Y + Math.PI + (TAU / CARDS.length) * steps;
+  // look straight at the panel, with the agent off to the side (never between the lens and the numbers)
+  const look = V3(Math.sin(phiD - Math.PI), 0, Math.cos(phiD - Math.PI)).multiplyScalar(RING * 0.8).setY(2.05);
+  const intro = 1 - ease(prog(frame, SWAP, RADAR_T0));
+  return { pos: V3(...camOrbit(phiD + 0.5, 1.45 + 1.2 * intro, 1.95 + 0.3 * intro)), tgt: look };
 };
 
 const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ tex, agent, tr }) => {
@@ -485,7 +492,7 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand }> = 
   const agent = useAgent();
   const { width, height } = useVideoConfig();
   const portrait = height > width;
-  const title = prog(frame, 590, 616) * (1 - prog(frame, 652, 660));
+  const title = prog(frame, TITLE_AT, TITLE_AT + 26) * (1 - prog(frame, MAIN - 8, MAIN));
   const gold = transition === "dive" ? interpolate(frame, [448, 462, SWAP, 492], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
   return (
     <AbsoluteFill style={{ background: "#040404" }}>
@@ -500,11 +507,11 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand }> = 
       {gold > 0 ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, rgba(255,240,210,${gold}) 0%, rgba(255,179,71,${0.95 * gold}) 35%, rgba(120,60,10,${0.9 * gold}) 100%)` }} /> : null}
       {/* sound: heartbeat under the dark, the spy theme (Pixabay licence, from the user's pack), a shot per panel */}
       <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
-      <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, 600, 655], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
+      <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, MAIN - 50, MAIN - 4], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
       {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
       <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
       <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
-      <Sequence from={590} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
+      <Sequence from={TITLE_AT} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
       <AbsoluteFill style={{ opacity: 0.07, backgroundImage: `repeating-linear-gradient(${30 + ((frame * 37) % 60)}deg, #fff 0 1px, transparent 1px 3px)` }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 300 : 150, textAlign: "center", color: PAPER, opacity: title, transform: `translateY(${(1 - title) * 16}px)` }}>
