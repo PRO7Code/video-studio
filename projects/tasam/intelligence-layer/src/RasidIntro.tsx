@@ -1,8 +1,9 @@
 /**
  * «الراصد» (Agent 007): code-built prototype of the noir intro, ~10s.
- * The user's character (Mixamo Ch33 + rig2 from their pack) at the centre of a ring-shaped evidence wall. Every card carries a real,
- * dated finding (Google Shopping / Google Ads via DataForSEO, Dec 2026). Red threads link competitors; orange threads
- * run from each competitor to the client card, which the agent points at as a partner (never aims at it).
+ * The user's character (Mixamo Ch33 + rig2 from their pack) at the centre of a far ring of floating mirror-glass panels.
+ * Every panel carries a real, dated finding (Google Shopping / Google Ads via DataForSEO, Dec 2026). Thin data beams
+ * arc from each competitor panel to the client panel; light pulses travel along them when the agent points at the client
+ * as a partner (never aims at it), and the client panel lights up with the real price gaps.
  * The camera orbits 360°. Pistol stays hidden; no cigar in this cut.
  */
 import React, { useEffect, useMemo, useState } from "react";
@@ -11,12 +12,14 @@ import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import { AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { MeshReflectorMaterial } from "@react-three/drei";
 import { buildAgent } from "./three/rased/rig2";
 import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
 export const RASID_DURATION = 360;
-const RED = "#C8202F", ORANGE = "#FF8A1F", PAPER = "#E9E6DF";
+const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const prog = (f: number, a: number, b: number) => clamp((f - a) / (b - a));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -31,17 +34,19 @@ const CARDS: Card[] = [
   { name: "ساكو", line1: "٤٥٠ ألف بحث شهريًا", line2: "موثّق · Google Ads" },
   { name: "المنيع", line1: "٤٥٠ ألف بحث شهريًا", line2: "موثّق · Google Ads" },
 ];
-const RING = 3.4;
+const RING = 4.9;
+const PW = 2.4, PH = 1.58;
 const ME = CARDS.findIndex((c) => c.me);
 const cardPos = (i: number): THREE.Vector3 => {
   const a = (i / CARDS.length) * Math.PI * 2;
-  return new THREE.Vector3(Math.sin(a) * RING, 1.55 + (i % 2 ? 0.35 : -0.15), Math.cos(a) * RING);
+  return new THREE.Vector3(Math.sin(a) * RING, 1.95 + (i % 2 ? 0.45 : -0.1), Math.cos(a) * RING);
 };
 
-/** paper card texture drawn once fonts and the client logo are ready */
-const useCardTextures = () => {
-  const [tex, setTex] = useState<THREE.CanvasTexture[] | null>(null);
-  const [handle] = useState(() => delayRender("rasid cards"));
+/** projected-glass panel faces: transparent canvases with glowing text, drawn once fonts and the client logo are ready */
+type Tex = { face: THREE.CanvasTexture[]; reveal: THREE.CanvasTexture; halo: THREE.CanvasTexture; sweep: THREE.CanvasTexture[] };
+const useGlassTextures = () => {
+  const [tex, setTex] = useState<Tex | null>(null);
+  const [handle] = useState(() => delayRender("rasid glass"));
   useEffect(() => {
     const logo = new Image();
     logo.src = staticFile("client/alsaif-gallery-icon.png");
@@ -51,40 +56,71 @@ const useCardTextures = () => {
       document.fonts.load(`400 30px "${mono}"`, "RT38"),
       new Promise((r) => { logo.onload = r; logo.onerror = r; }),
     ]).then(() => {
-      setTex(CARDS.map((c, i) => {
-        const cv = document.createElement("canvas"); cv.width = 640; cv.height = 440;
-        const g = cv.getContext("2d")!;
-        g.fillStyle = c.me ? "#1A1410" : PAPER; g.fillRect(0, 0, 640, 440);
-        // photo slot: a dark, grainy block (no real photos of anyone)
-        g.fillStyle = c.me ? "#000" : "#2A2A2A"; g.fillRect(36, 36, 200, 200);
-        if (c.me && logo.complete && logo.naturalWidth) g.drawImage(logo, 46, 46, 180, 180);
-        else { g.fillStyle = "#3a3a3a"; g.beginPath(); g.arc(136, 110, 40, 0, Math.PI * 2); g.fill(); g.fillRect(76, 160, 120, 76); }
+      const W = 1024, H = 672;
+      const mk = (draw: (g: CanvasRenderingContext2D) => void) => {
+        const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        const g = cv.getContext("2d")!; draw(g);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+      };
+      const panel = (g: CanvasRenderingContext2D, glow: string, tint: string) => {
+        const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, tint); bg.addColorStop(1, "rgba(0,0,0,0.0)");
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.shadowColor = glow; g.shadowBlur = 26; g.strokeStyle = glow; g.lineWidth = 4; g.strokeRect(14, 14, W - 28, H - 28);
+        g.shadowBlur = 0; g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeRect(34, 34, W - 68, H - 68); g.globalAlpha = 1;
+        // scan lines
+        g.fillStyle = "rgba(255,255,255,0.035)"; for (let y = 40; y < H - 40; y += 6) g.fillRect(40, y, W - 80, 1);
+      };
+      const glowText = (g: CanvasRenderingContext2D, s: string, x: number, y: number, font: string, color: string, blur = 18) => {
+        g.font = font; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = blur; g.fillText(s, x, y); g.shadowBlur = 0;
+      };
+      const face = CARDS.map((c, i) => mk((g) => {
+        const me = !!c.me, glow = me ? AMBER : ICE;
+        panel(g, glow, me ? "rgba(255,150,40,0.16)" : "rgba(120,200,255,0.10)");
+        if (me && logo.naturalWidth) { g.shadowColor = AMBER; g.shadowBlur = 30; g.drawImage(logo, 70, 70, 190, 190); g.shadowBlur = 0; }
         g.direction = "rtl"; g.textAlign = "right";
-        g.fillStyle = c.me ? ORANGE : "#111"; g.font = `700 58px "${text}"`; g.fillText(c.name, 604, 100);
-        g.fillStyle = c.me ? PAPER : "#222"; g.font = `500 34px "${text}"`; g.fillText(c.line1, 604, 170);
-        g.fillStyle = c.me ? "#bbb" : "#555"; g.font = `400 28px "${text}"`; g.fillText(c.line2, 604, 220);
-        g.textAlign = "left"; g.direction = "ltr"; g.fillStyle = c.me ? ORANGE : RED; g.font = `400 24px "${mono}"`;
-        g.fillText(c.me ? "CLIENT · PARTNER" : `FILE 00${i + 1}`, 36, 300);
-        g.strokeStyle = c.me ? ORANGE : "#999"; g.lineWidth = c.me ? 8 : 2; g.strokeRect(4, 4, 632, 432);
-        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-        return t;
+        glowText(g, c.name, W - 70, 150, `700 96px "${text}"`, me ? AMBER : "#FFFFFF", 24);
+        glowText(g, c.line1, W - 70, 300, `500 62px "${text}"`, me ? "#FFE2BC" : "#D8F2FF", 14);
+        glowText(g, c.line2, W - 70, 380, `400 40px "${text}"`, me ? "rgba(255,226,188,0.75)" : "rgba(216,242,255,0.7)", 8);
+        g.direction = "ltr"; g.textAlign = "left";
+        glowText(g, me ? "CLIENT · PARTNER" : "VERIFIED · 19 DEC 2026", 70, H - 70, `400 30px "${mono}"`, glow, 10);
+        g.textAlign = "right"; glowText(g, me ? "TAWSAM · RASID" : `FILE 00${i + 1}`, W - 70, H - 70, `400 30px "${mono}"`, glow, 10);
       }));
+      const reveal = mk((g) => {
+        g.direction = "rtl"; g.textAlign = "right";
+        glowText(g, "فرصة اليوم:", W - 70, 470, `700 52px "${text}"`, "#FFFFFF", 22);
+        glowText(g, "ثلاجتين بنفس الموديل · أغلى بـ ٩٠ و٣٢٩ ر.س", W - 70, 550, `500 44px "${text}"`, AMBER, 20);
+      });
+      const halo = mk((g) => {
+        const r = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
+        r.addColorStop(0, "rgba(255,255,255,0.55)"); r.addColorStop(0.45, "rgba(255,255,255,0.12)"); r.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = r; g.fillRect(0, 0, W, H);
+      });
+      const sweep = CARDS.map(() => {
+        const t = mk((g) => {
+          const l = g.createLinearGradient(0, 0, W, 0);
+          l.addColorStop(0, "rgba(255,255,255,0)"); l.addColorStop(0.44, "rgba(255,255,255,0)"); l.addColorStop(0.5, "rgba(255,255,255,0.5)"); l.addColorStop(0.56, "rgba(255,255,255,0)"); l.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = l; g.fillRect(0, 0, W, H);
+        });
+        t.wrapS = THREE.RepeatWrapping; return t;
+      });
+      setTex({ face, reveal, halo, sweep });
       continueRender(handle);
     });
   }, [handle]);
   return tex;
 };
 
-/** a slack thread between two points, drawn progressively */
-const Thread: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; t: number; color: string; sag?: number; r?: number }> = ({ a, b, t, color, sag = 0.5, r = 0.012 }) => {
-  const geo = useMemo(() => {
-    const m = a.clone().lerp(b, 0.5); m.y -= sag;
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, m, b]), 48, r, 6, false);
-  }, [a, b, sag, r]);
+/** a fine glowing data beam (thin tube, so it reads at any resolution) arcing over the agent, drawn progressively */
+const Beam: React.FC<{ curve: THREE.CatmullRomCurve3; t: number; color: string; opacity: number }> = ({ curve, t, color, opacity }) => {
+  const geo = useMemo(() => new THREE.TubeGeometry(curve, 120, 0.007, 6, false), [curve]);
   const n = geo.index ? geo.index.count : 0;
   geo.setDrawRange(0, Math.floor((n * t) / 6) * 6);
   if (t <= 0) return null;
-  return <mesh geometry={geo}><meshBasicMaterial color={color} toneMapped={false} /></mesh>;
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
+    </mesh>
+  );
 };
 
 type AgentRig = ReturnType<typeof buildAgent>;
@@ -106,87 +142,135 @@ const useAgent = () => {
       const A = buildAgent(gltf);
       for (const o of [A.root, A.hat, A.gun]) o.traverse((n: THREE.Object3D) => { const m = (n as THREE.Mesh).material; if (m) (Array.isArray(m) ? m : [m]).forEach(noir); });
       A.st.gunHidden = true;
-      console.log("RASED height", A.height, "children", A.root.children.length);
       setAgent(A);
       continueRender(handle);
-    }).catch((e) => { (window as any).__rasedErr = String(e && (e.stack || e)); console.error(e); continueRender(handle); });
+    }).catch((e) => { console.error(e); continueRender(handle); });
   }, [handle]);
   return agent;
 };
 
-const Scene: React.FC<{ tex: THREE.CanvasTexture[] | null; agent: AgentRig | null }> = ({ tex, agent }) => {
+const Scene: React.FC<{ tex: Tex; agent: AgentRig }> = ({ tex, agent }) => {
   const frame = useCurrentFrame();
-  const { camera, size } = useThree();
-  // full 360° orbit inside the ring, slow at the ends
+  const { camera, size, gl } = useThree();
+  // full 360° orbit (plus a little) inside the ring, slow at the ends
   const o = ease(prog(frame, 0, RASID_DURATION));
-  const { width: cw, height: ch } = size; const portrait = ch > cw;
+  const portrait = size.height > size.width;
   const ang = -0.35 + o * (Math.PI * 2 + 0.8);
   const r = 2.5 - 0.25 * prog(frame, 220, 330);
-  applyCamera(camera as THREE.PerspectiveCamera, { pos: [Math.sin(ang) * r, 1.45 + 0.25 * Math.sin(o * Math.PI), Math.cos(ang) * r], target: [0, 1.25, 0], fov: portrait ? 72 : 50 }, size.width / size.height);
+  applyCamera(camera as THREE.PerspectiveCamera, { pos: [Math.sin(ang) * r, 1.45 + 0.3 * Math.sin(o * Math.PI), Math.cos(ang) * r], target: [0, 1.35, 0], fov: portrait ? 72 : 50 }, size.width / size.height);
 
+  const env = useMemo(() => { const pm = new THREE.PMREMGenerator(gl); const e = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return e; }, [gl]);
   const lights = prog(frame, 6, 50);
   const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
   const mePos = pos[ME];
+  const curves = useMemo(() => pos.map((p) => new THREE.CatmullRomCurve3([p.clone().setY(p.y + PH / 2), new THREE.Vector3(p.x * 0.35, 3.6, p.z * 0.35), new THREE.Vector3(mePos.x * 0.35, 3.4, mePos.z * 0.35), mePos.clone().setY(mePos.y + PH / 2)])), [pos, mePos]);
+  const dust = useMemo(() => {
+    const n = 420, a = new Float32Array(n * 3), rnd = (k: number) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    for (let k = 0; k < n; k++) { const rr = Math.sqrt(rnd(k)) * 1.7, th = rnd(k + 999) * Math.PI * 2; a[k * 3] = Math.cos(th) * rr; a[k * 3 + 1] = rnd(k + 555) * 4.2; a[k * 3 + 2] = Math.sin(th) * rr; }
+    return a;
+  }, []);
+  const dustGeo = useMemo(() => new THREE.BufferGeometry(), []);
+  const drift = dust.map((v, k) => (k % 3 === 1 ? (v + frame * 0.0035) % 4.2 : v + Math.sin(frame * 0.01 + k) * 0.02));
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(drift, 3));
+
   const t = frame / 30;
-  if (agent) {
-    const st = agent.st as any; // rig state is untyped JS
-    const lit = Math.max(0, Math.min(CARDS.length - 1, Math.floor((frame - 40) / 14)));
-    st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 170, 190));
-    st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 175, 190));
-    st.yaw = Math.atan2(mePos.x, mePos.z) * ease(prog(frame, 180, 225));
-    st.turning = prog(frame, 180, 190) * (1 - prog(frame, 215, 228));
-    st.point = 0;
-    st.pointAt = mePos.clone().setY(mePos.y + 0.1);
-    st.pointAimK = 0.92 * ease(prog(frame, 222, 246)) * (1 - ease(prog(frame, 304, 322)));
-    st.lookK = Math.max(st.lookK, prog(frame, 215, 235)); if (frame >= 190) st.look = mePos.clone();
-    st.hatTouch = Math.sin(Math.PI * prog(frame, 300, 345));
-    agent.updateAt(t);
-  }
+  const st = agent.st as any; // rig state is untyped JS
+  const lit = Math.max(0, Math.min(CARDS.length - 1, Math.floor((frame - 40) / 14)));
+  st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 170, 190));
+  st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 175, 190));
+  st.yaw = Math.atan2(mePos.x, mePos.z) * ease(prog(frame, 180, 225));
+  st.turning = prog(frame, 180, 190) * (1 - prog(frame, 215, 228));
+  st.point = 0;
+  st.pointAt = mePos.clone();
+  st.pointAimK = 0.95 * ease(prog(frame, 222, 246)) * (1 - ease(prog(frame, 304, 322)));
+  st.lookK = Math.max(st.lookK, prog(frame, 215, 235)); if (frame >= 190) st.look = mePos.clone();
+  st.hatTouch = Math.sin(Math.PI * prog(frame, 300, 345));
+  agent.updateAt(t);
+  const reveal = ease(prog(frame, 268, 290));
+
   return (
     <>
-      <color attach="background" args={["#040404"]} />
-      <fog attach="fog" args={["#040404", 3, 9]} />
+      <color attach="background" args={["#030405"]} />
+      <fog attach="fog" args={["#030405", 4, 14]} />
       <hemisphereLight args={["#9aa4b4", "#141010", 0.35 * lights]} />
       {/* noir key from above-front, hard rim from behind, a soft fill from the camera side */}
       <spotLight position={[1.2, 4.2, 2.2]} angle={0.5} penumbra={0.55} intensity={90 * lights} distance={10} decay={2} color="#ffffff" castShadow shadow-mapSize={[1024, 1024]} target-position={[0, 1, 0]} />
       <directionalLight position={[-1.5, 2.4, -2.5]} intensity={3.2 * lights} color="#ffffff" />
       <directionalLight position={[2, 1.6, 2]} intensity={0.5 * lights} color="#ffffff" />
-      {/* floor with venetian-blind stripes of light */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[6, 64]} /><meshStandardMaterial color="#0a0a0a" roughness={0.9} /></mesh>
+      {/* mirror floor: the agent, the light shaft and the glowing panels reflect in it */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[9, 72]} />
+        <MeshReflectorMaterial resolution={512} blur={[260, 90]} mixBlur={0.9} mixStrength={2.2} mirror={0.55} roughness={0.75} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.3} color="#0b0c0e" metalness={0.4} />
+      </mesh>
       {Array.from({ length: 7 }, (_, k) => (
-        <mesh key={k} rotation={[-Math.PI / 2, 0, 0.5]} position={[-0.9 + k * 0.32, 0.002, 0.4]}>
+        <mesh key={k} rotation={[-Math.PI / 2, 0, 0.5]} position={[-0.9 + k * 0.32, 0.004, 0.4]}>
           <planeGeometry args={[0.14, 3.2]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.05 * lights} depthWrite={false} />
         </mesh>
       ))}
-      {agent ? <><primitive object={agent.root} /><primitive object={agent.hat} /><primitive object={agent.gun} /><primitive object={agent.props} /></> : null}
-      {/* evidence ring: cards face the centre */}
+      {/* light shaft from above with dust drifting in it */}
+      <mesh position={[0.35, 2.3, 0.55]} rotation={[0, 0, -0.08]}>
+        <coneGeometry args={[1.55, 4.6, 48, 1, true]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.035 * lights} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <points geometry={dustGeo}>
+        <pointsMaterial size={0.013} color="#ffffff" transparent opacity={0.55 * lights} blending={THREE.AdditiveBlending} depthWrite={false} sizeAttenuation />
+      </points>
+      <primitive object={agent.root} /><primitive object={agent.hat} /><primitive object={agent.gun} /><primitive object={agent.props} />
+      {/* the ring of floating mirror-glass panels, far out, facing the agent */}
       {pos.map((p, i) => {
-        const on = prog(frame, 40 + i * 14, 58 + i * 14);
+        const on = ease(prog(frame, 40 + i * 14, 64 + i * 14));
         const me = i === ME;
+        const glow = me ? AMBER : ICE;
+        const bright = me ? 0.45 + 0.55 * Math.max(prog(frame, 150, 190), reveal) : 1;
+        const bob = Math.sin(frame * 0.03 + i * 1.7) * 0.05;
+        tex.sweep[i].offset.x = ((frame * 0.006 + i * 0.37) % 2) - 1;
+        if (on <= 0) return null;
         return (
-          <group key={i} position={p} rotation={[0, Math.atan2(p.x, p.z) + Math.PI, (i % 3 - 1) * 0.05]}>
-            <mesh scale={on}><planeGeometry args={[1.16, 0.8]} /><meshBasicMaterial map={tex ? tex[i] : null} side={THREE.DoubleSide} fog={false} toneMapped={false} color={new THREE.Color(1, 1, 1).multiplyScalar(me ? 0.4 + 0.6 * prog(frame, 160, 190) : 0.85)} /></mesh>
-            <mesh position={[0, 0.36, 0.01]} scale={on}><sphereGeometry args={[0.03, 10, 8]} /><meshBasicMaterial color={me ? ORANGE : RED} toneMapped={false} /></mesh>
+          <group key={i} position={[p.x, p.y + bob + (1 - on) * -0.4, p.z]} rotation={[0.06, Math.atan2(p.x, p.z) + Math.PI, 0]}>
+            {/* halo behind */}
+            <mesh position={[0, 0, -0.12]} scale={[1.9 * on, 1.9 * on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.halo} color={glow} transparent opacity={0.22 * bright * on} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+            {/* glass slab with mirror reflections */}
+            <mesh scale={[on, on, 1]}>
+              <boxGeometry args={[PW, PH, 0.035]} />
+              <meshPhysicalMaterial color={me ? "#3a2410" : "#0e1a24"} metalness={0.9} roughness={0.06} clearcoat={1} clearcoatRoughness={0.04} envMap={env} envMapIntensity={1.4} transparent opacity={0.42} depthWrite={false} />
+            </mesh>
+            <lineSegments scale={[on, on, 1]}>
+              <edgesGeometry args={[new THREE.BoxGeometry(PW, PH, 0.035)]} />
+              <lineBasicMaterial color={glow} transparent opacity={0.9 * bright} blending={THREE.AdditiveBlending} toneMapped={false} />
+            </lineSegments>
+            {/* ghost layer behind the text, for holographic depth */}
+            <mesh position={[0, 0, -0.06]} scale={[on * 1.01, on * 1.01, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.face[i]} transparent opacity={0.18 * bright} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+            {/* projected text */}
+            <mesh position={[0, 0, 0.03]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.face[i]} transparent opacity={bright} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+            {me ? <mesh position={[0, 0, 0.035]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.reveal} transparent opacity={reveal} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh> : null}
+            {/* light sweep across the glass */}
+            <mesh position={[0, 0, 0.04]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.sweep[i]} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} /></mesh>
           </group>
         );
       })}
-      {/* red threads: competitor to competitor */}
-      {pos.map((p, i) => {
-        const j = (i + 1) % CARDS.length;
-        if (i === ME || j === ME) return null;
-        return <Thread key={`r${i}`} a={p.clone().setY(p.y + 0.36)} b={pos[j].clone().setY(pos[j].y + 0.36)} t={prog(frame, 70 + i * 10, 110 + i * 10)} color={RED} sag={0.4} />;
+      {/* data beams from every competitor panel to the client panel; pulses travel when the agent points */}
+      {curves.map((c, i) => {
+        if (i === ME) return null;
+        const pulse = prog(frame, 226 + i * 4, 266 + i * 4);
+        const pt = pulse > 0 && pulse < 1 ? c.getPoint(ease(pulse)) : null;
+        return (
+          <group key={`b${i}`}>
+            <Beam curve={c} t={ease(prog(frame, 150 + i * 6, 196 + i * 6))} color={ICE} opacity={0.45 + 0.5 * Math.sin(Math.PI * pulse)} />
+            {pt ? (
+              <sprite position={pt} scale={[0.32, 0.32, 1]}>
+                <spriteMaterial map={tex.halo} color={pulse > 0.7 ? AMBER : ICE} transparent opacity={0.95} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
+              </sprite>
+            ) : null}
+          </group>
+        );
       })}
-      {/* orange threads: every competitor file leads to an opportunity for the client */}
-      {pos.map((p, i) => i === ME ? null : (
-        <Thread key={`o${i}`} a={p.clone().setY(p.y + 0.36)} b={mePos.clone().setY(mePos.y + 0.36)} t={prog(frame, 150 + i * 6, 190 + i * 6)} color={ORANGE} sag={0.9} r={0.016} />
-      ))}
     </>
   );
 };
 
 export const RasidIntro: React.FC = () => {
   const frame = useCurrentFrame();
-  const tex = useCardTextures();
+  const tex = useGlassTextures();
   const agent = useAgent();
   const { width, height } = useVideoConfig();
   const portrait = height > width;
