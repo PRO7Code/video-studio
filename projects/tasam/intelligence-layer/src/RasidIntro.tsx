@@ -311,7 +311,8 @@ const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
 
 const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "film" | "portrait" }> = ({ tex, agent, tr, mode = "film" }) => {
   const pm = mode === "portrait";
-  const frame = pm ? PORTRAIT_F0 + useCurrentFrame() : useCurrentFrame();
+  const cf = useCurrentFrame();
+  const frame = pm ? PORTRAIT_F0 : cf; // portrait: the scene holds still, only the agent moves
   const { camera, size, gl } = useThree();
   const portrait = size.height > size.width;
   const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
@@ -377,7 +378,8 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   }
 
   // ---- the agent's performance
-  const t = frame / 30;
+  // portrait: clip time eases forward and back, so the loop is seamless and the motion slow and smooth
+  const t = pm ? PORTRAIT_T0 + PORTRAIT_SWAY * (1 - Math.cos((2 * Math.PI * cf) / PORTRAIT_DURATION)) / 2 : frame / 30;
   const st = agent.st as any; // rig state is untyped JS
   st.point = 0; st.pointAimK = 0; st.pointAt = null;
   st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 160, 180));
@@ -404,6 +406,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
     st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.hatTouch = 0; st.recoil = 0; st.turning = 0;
     st.yaw = ME_Y; st.lookAround = 0.6; st.lookK = 0;
   }
+  if (pm) { st.lookAround = 0.8; st.lookK = 0; st.turning = 0; st.aimK = 0; st.gunHidden = true; }
   agent.updateAt(t);
   const muzzle = agent.J.muzzle() as THREE.Vector3;
   const shot = SHOTS.findIndex((s) => frame >= s && frame < s + 2);
@@ -555,8 +558,8 @@ const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 /** branding shot for offers: fixed camera, no panels, the agent under his light looking around */
-const PORTRAIT_F0 = 64;
-export const PORTRAIT_DURATION = 100;
+const PORTRAIT_F0 = 120, PORTRAIT_T0 = 2.0, PORTRAIT_SWAY = 3.2;
+export const PORTRAIT_DURATION = 240;
 export const RasidPortrait: React.FC = () => {
   const tex = useGlassTextures(ALSAIF_BRAND);
   const agent = useAgent();
