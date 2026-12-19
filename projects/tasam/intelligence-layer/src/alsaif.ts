@@ -93,13 +93,13 @@ export const alsaifRealStory: Story = {
     ? { ...c, bodyAr: "الأسعار والعروض في أمازون ونون وإكسترا والسبيعي، وحجم البحث في قوقل — كل رقم بتاريخه ومصدره." }
     : c.num === "04" ? { ...c, bodyAr: "أسعاره لنفس موديلاتك، وعروضه… محفوظة ومؤرَّخة." } : c),
   events: [
-    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "أمازون: قلاية فيليبس بـ ٦٤٠ بدل ١٬١٩٩ ر.س", kind: "marketplace" },
-    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "إكسترا: ثلاجة RT38CG6420 بـ ٢٬٥٠٩ · سعرك ٢٬٥٩٩", kind: "competitor" },
-    { dateAr: "Google Ads · شهري", titleAr: "«قلاية هوائية»: ٢٧٬١٠٠ بحث شهريًا", kind: "keyword" },
-    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "السبيعي: ثلاجة RT58K7050 بـ ٣٬٥٧٠ · سعرك ٣٬٨٩٩", kind: "competitor" },
-    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "نون: قلاية NA230 بـ ٤٠٢ · إكسترا ٤٩٨", kind: "marketplace" },
-    { dateAr: "١٩ ديسمبر · ٩:١٢ ص", titleAr: "إكسترا: ثلاجة RS57DG4000M9ZA بـ ٣٬٢٩٩ · سعرك ٣٬٦٩٩", kind: "price" },
-    { dateAr: "١٩ ديسمبر · ٩:١٢ ص", titleAr: "منقي هواء AC4220: أنت أرخص من إكسترا بـ ٤٠٠", kind: "price" },
+    { dateAr: "١٩ ديسمبر", titleAr: "أمازون: قلاية فيليبس ٦٤٠ بدل ١٬١٩٩", kind: "marketplace" },
+    { dateAr: "١٩ ديسمبر", titleAr: "إكسترا: ثلاجتك بـ ٢٬٥٠٩ · سعرك ٢٬٥٩٩", kind: "competitor" },
+    { dateAr: "Google Ads", titleAr: "«قلاية هوائية» ٢٧ ألف بحث شهريًا", kind: "keyword" },
+    { dateAr: "١٩ ديسمبر", titleAr: "السبيعي: ثلاجتك بـ ٣٬٥٧٠ · سعرك ٣٬٨٩٩", kind: "competitor" },
+    { dateAr: "١٩ ديسمبر", titleAr: "نون: قلاية بـ ٤٠٢ · إكسترا ٤٩٨", kind: "marketplace" },
+    { dateAr: "١٩ ديسمبر", titleAr: "إكسترا: ثلاجة ٥٦٤ لتر بـ ٣٬٢٩٩ · سعرك ٣٬٦٩٩", kind: "price" },
+    { dateAr: "١٩ ديسمبر", titleAr: "منقي الهواء: أرخص من إكسترا بـ ٤٠٠", kind: "price" },
   ],
   pattern: { from: 7, to: 1, textAr: "نمط اليوم: ٣ ثلاجات بنفس الموديل… وسعرك أعلى في الثلاث" },
   dossier: {
@@ -130,6 +130,6 @@ export const alsaifRealFaults: NonNullable<FilmConfig["faults"]> = [
 
 export const forAlsaifReal = (c: FilmConfig): FilmConfig => ({
   ...c, client: ALSAIF_CLIENT, sources: alsaifRealSources, outputs: alsaifRealOutputs, faults: alsaifRealFaults,
-  conceptNoteAr: "بيانات حقيقية: Google Shopping و Google Ads عبر DataForSEO · السعودية · ١٩ ديسمبر ٢٠٢٦ — التوصيات مقترحة",
-  conceptNoteEn: "Real data · Google Shopping & Google Ads via DataForSEO · 19 Dec 2026 · recommendations are suggestions",
+  conceptNoteAr: "بيانات حقيقية · Google Shopping و Google Ads · ١٩ ديسمبر ٢٠٢٦ · التوصيات مقترحة",
+  conceptNoteEn: "Real data · 19 Dec 2026",
 });
