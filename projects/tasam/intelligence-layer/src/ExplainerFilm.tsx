@@ -1,3 +1,4 @@
+import { ClientOpen } from "./overlays/ClientMark";
 import React from "react";
 import { AbsoluteFill, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -89,6 +90,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
           <InsightCards config={config} />
           <Captions config={config} story={story} />
           <EndCard config={config} />
+          <ClientOpen config={config} />
           <Finish light={config.brand.theme === "light"} background={c.background} />
           <ConceptNote config={config} />
           <Sound config={config} extra={cues} bed="bed-long" />

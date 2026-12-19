@@ -224,7 +224,7 @@ const forClient = (d: Deck, name: string): Deck => ({
   you: name,
   pages: d.pages?.map((pg) => (pg.kind === "grid" ? { ...pg, channels: [name, ...pg.channels.slice(1)] } : pg)),
 });
-DECKS.priceSaif = forClient(DECKS.price, "السيف جاليري");
+DECKS.priceSaif = forClient(DECKS.price, "السيف غاليري");
 
 export const NODE: Record<"rival" | "you", V3> = { rival: [4.9, 0.55, 0.6], you: [-4.9, 0.55, 0.6] };
 const UNDER = LAYER_Y - LAYER_SIZE.h / 2;

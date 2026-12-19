@@ -21,6 +21,8 @@ export type Output =
   | { kind: "decision"; titleAr: string; titleEn: string; actionAr: string; detailAr: string; status: OutputStatus; stampAr?: string; icon?: "check" | "alert" | "spark"; badgeAr?: string; alert?: { titleAr: string; titleEn: string; actionAr: string; detailAr: string } };
 
 export type FilmConfig = {
+  /** optional client the film is prepared for: name + logo (path inside public/) shown at the open and on the end card */
+  client?: { nameAr: string; nameEn: string; logo: string; color: string };
   brand: {
     /** "light" = paper set (white/off-white), "dark" = void set */
     theme: "light" | "dark";

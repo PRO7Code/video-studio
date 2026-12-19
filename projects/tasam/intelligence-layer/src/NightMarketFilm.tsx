@@ -1,8 +1,9 @@
+import { ClientOpen } from "./overlays/ClientMark";
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import "./fonts";
 import { FilmConfig } from "./config";
@@ -32,9 +33,9 @@ import { SAUDI_OUTLINE } from "./geo/saudi";
  * price and time: illustrative (labelled on screen).
  */
 type V3 = [number, number, number];
-export const NIGHT_DURATION = 1200; // 40 s
+export const NIGHT_DURATION = 1640; // ~55 s
 
-type NT = Timing & { phoneIn: number; phoneOut: number; approve: number; offerIn: number; offerOut: number; eventsOut: number };
+type NT = Timing & { phoneIn: number; phoneOut: number; approve: number; offerIn: number; offerOut: number; eventsOut: number; dataIn: number; dataMorph: number; dataProducts: number; dataPunch: number; dataOut: number };
 export const N: NT = {
   duration: NIGHT_DURATION,
   sourcesIn: 0,
@@ -57,9 +58,14 @@ export const N: NT = {
   phoneOut: 862,
   offerIn: 876,
   offerOut: 1040,
-  endStart: 1046,
-  endTitle: 1060,
-  endTagline: 1080,
+  dataIn: 1046,
+  dataMorph: 1186,
+  dataProducts: 1306,
+  dataPunch: 1416,
+  dataOut: 1480,
+  endStart: 1486,
+  endTitle: 1500,
+  endTagline: 1520,
 };
 
 // ── geography: lon/lat → world (map lies on the floor, north away from camera) ─────────────────────────────
@@ -132,32 +138,56 @@ const clockAt = (frame: number) => {
   return { txt: ar(`${h12}:${String(mm).padStart(2, "0")}`), ampm: pm ? "م" : "ص", night: m >= 23 * 60 || m < 6 * 60 };
 };
 
-const CAM_WIDE: Key[] = [
-  { f: 0, pos: [0, 10.6, 15.4], target: [0, 0, 0.2], fov: 32 },
-  { f: 140, pos: [0.8, 9.8, 13.8], target: [0.2, 0, 0.2], fov: 32 },
-  { f: 420, pos: [-0.6, 9.4, 13.4], target: [0, 0.2, 0.2], fov: 32 },
-  { f: 500, pos: [0, 13.4, 18.4], target: [0, 1.2, -0.2], fov: 32 },
-  { f: 630, pos: [0.4, 13.0, 17.8], target: [0, 1.1, -0.2], fov: 32 },
-  { f: 680, pos: [-2.3, 11.4, 15.6], target: [-2.3, 1.0, 0.4], fov: 32 },
-  { f: 850, pos: [-2.1, 11.2, 15.2], target: [-2.1, 1.0, 0.4], fov: 32 },
-  { f: 900, pos: [0, 10.8, 14.6], target: [0, 0.6, 0.3], fov: 32 },
-  { f: 1040, pos: [0.3, 11.6, 15.2], target: [0, 0.8, 0.2], fov: 32 },
-  { f: 1200, pos: [0, 15.5, 19.5], target: [0, 3.4, 0], fov: 32 },
-];
+/**
+ * Cinematic orbit: each shot is an angle around the map (deg, 0 = from the south), a ground radius, a height
+ * and a look-at point. Shots are smoothed (Catmull-Rom) and sampled densely, so the camera keeps travelling
+ * on a circle instead of cutting chords between keys.
+ */
+type Shot = { f: number; a: number; r: number; h: number; t: V3; fov: number; dx?: number };
+const orbit = (shots: Shot[], end: number): Key[] => {
+  const pk: Key[] = shots.map((q) => ({ f: q.f, pos: [q.a, q.r, q.h], target: q.t, fov: q.fov }));
+  const dk: Key[] = shots.map((q) => ({ f: q.f, pos: [q.dx ?? 0, 0, 0], target: [0, 0, 0], fov: 0 }));
+  const out: Key[] = [];
+  for (let f = 0; f <= end; f += 4) {
+    const { pos: [ang, r, h], target, fov } = cameraAt(f, pk);
+    const dx = cameraAt(f, dk).pos[0];
+    const th = (ang * Math.PI) / 180;
+    out.push({ f, pos: [target[0] + Math.sin(th) * r + dx, h, target[2] + Math.cos(th) * r], target: [target[0] + dx, target[1], target[2]], fov });
+  }
+  return out;
+};
 
-// portrait: higher, more top-down so the whole country fits the narrow frame
-const CAM_TALL: Key[] = [
-  { f: 0, pos: [0, 20.5, 12.0], target: [0, 0, -1.3], fov: 50 },
-  { f: 140, pos: [0.5, 19.8, 11.4], target: [0.1, 0, -1.3], fov: 50 },
-  { f: 420, pos: [-0.4, 19.4, 11.2], target: [0, 0.2, -1.3], fov: 50 },
-  { f: 500, pos: [0, 23.0, 14.6], target: [0, 1.2, -1.5], fov: 50 },
-  { f: 630, pos: [0.3, 22.6, 14.2], target: [0, 1.1, -1.5], fov: 50 },
-  { f: 680, pos: [0, 21.0, 12.6], target: [0, 0.6, -1.3], fov: 50 },
-  { f: 850, pos: [0, 20.8, 12.4], target: [0, 0.6, -1.3], fov: 50 },
-  { f: 900, pos: [0, 20.0, 12.0], target: [0, 0.4, -1.3], fov: 50 },
-  { f: 1040, pos: [0.2, 20.6, 12.6], target: [0, 0.6, -1.3], fov: 50 },
-  { f: 1200, pos: [0, 25.0, 19.5], target: [0, 3.4, 0], fov: 50 },
-];
+const CAM_WIDE: Key[] = orbit([
+  { f: 0, a: -30, r: 16.8, h: 10.4, t: [0, 0, 0.2], fov: 32 },
+  { f: 150, a: -16, r: 14.8, h: 9.8, t: [0.2, 0, 0.2], fov: 32 },
+  { f: 300, a: -2, r: 13.8, h: 9.2, t: [0, 0.1, 0.2], fov: 32 },
+  { f: 420, a: 12, r: 13.6, h: 9.4, t: [0, 0.2, 0.2], fov: 32 },
+  { f: 500, a: 6, r: 18.2, h: 13.4, t: [0, 1.2, -0.2], fov: 32 },
+  { f: 630, a: -8, r: 17.6, h: 13.0, t: [0, 1.1, -0.2], fov: 32 },
+  { f: 690, a: -10, r: 15.2, h: 11.4, t: [0, 1.0, 0.4], fov: 32, dx: -2.3 },
+  { f: 850, a: -4, r: 14.8, h: 11.2, t: [0, 1.0, 0.4], fov: 32, dx: -2.1 },
+  { f: 900, a: -22, r: 14.4, h: 10.8, t: [0, 0.6, 0.3], fov: 32 },
+  { f: 1040, a: 24, r: 15.0, h: 11.2, t: [0, 0.8, 0.2], fov: 32 },
+  { f: 1260, a: 60, r: 18.6, h: 12.6, t: [0, 0.6, 0.2], fov: 32 },
+  { f: 1480, a: 96, r: 19.4, h: 13.4, t: [0, 0.6, 0.2], fov: 32 },
+  { f: 1640, a: 112, r: 20.5, h: 16.0, t: [0, 3.4, 0], fov: 32 },
+], 1640);
+
+// portrait: higher, more top-down so the whole country fits the narrow frame; gentler arcs
+const CAM_TALL: Key[] = orbit([
+  { f: 0, a: -18, r: 13.6, h: 20.5, t: [0, 0, -1.3], fov: 50 },
+  { f: 150, a: -9, r: 12.8, h: 19.8, t: [0.1, 0, -1.3], fov: 50 },
+  { f: 420, a: 8, r: 12.6, h: 19.4, t: [0, 0.2, -1.3], fov: 50 },
+  { f: 500, a: 4, r: 16.4, h: 23.0, t: [0, 1.2, -1.5], fov: 50 },
+  { f: 630, a: -6, r: 16.0, h: 22.6, t: [0, 1.1, -1.5], fov: 50 },
+  { f: 690, a: -4, r: 13.9, h: 21.0, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 850, a: 0, r: 13.7, h: 20.8, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 900, a: -14, r: 13.3, h: 20.0, t: [0, 0.4, -1.3], fov: 50 },
+  { f: 1040, a: 14, r: 13.9, h: 20.6, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 1260, a: 40, r: 15.0, h: 22.0, t: [0, 0.6, -1.0], fov: 50 },
+  { f: 1480, a: 70, r: 15.6, h: 22.6, t: [0, 0.6, -1.0], fov: 50 },
+  { f: 1640, a: 84, r: 19.0, h: 25.0, t: [0, 3.4, 0], fov: 50 },
+], 1640);
 
 const clampX = (x: number, w: number, W: number) => Math.max(24, Math.min(W - w - 24, x));
 
@@ -312,7 +342,7 @@ const Clock: React.FC<{ config: FilmConfig }> = ({ config }) => {
         <span style={{ fontFamily: arabic, fontSize: portrait ? 34 : 28, opacity: 0.8 }}>{ampm}</span>
       </div>
       <div style={{ display: portrait ? "none" : "block", fontFamily: text, fontSize: 17, opacity: 0.55, marginTop: 2 }}>
-        <span style={{ color: c.insight }}>●</span> فروع السيف · مواقع توضيحية
+        <span style={{ color: c.insight }}>●</span> فروع السيف غاليري · مواقع توضيحية
       </div>
     </div>
   );
@@ -374,7 +404,7 @@ const Phone: React.FC<{ config: FilmConfig }> = ({ config }) => {
       <div style={{ height: "100%", borderRadius: 38, background: "linear-gradient(180deg,#121722 0%,#0c0f15 100%)", overflow: "hidden", position: "relative", padding: "26px 26px", boxSizing: "border-box", color: c.text }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: 20, opacity: 0.7 }}>
           <span style={{ fontVariantNumeric: "tabular-nums" }}>٦:٠٠</span>
-          <span>مدير المتجر · السيف</span>
+          <span>مدير المتجر · السيف غاليري</span>
         </div>
         <div style={{ marginTop: 26, display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ width: 44, height: 44, borderRadius: 12, background: c.insight, color: "#0B0C0F", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: arabic, fontWeight: 700, fontSize: 24 }}>ت</div>
@@ -437,13 +467,118 @@ const Dawn: React.FC = () => {
   return <AbsoluteFill style={{ pointerEvents: "none", background: `radial-gradient(ellipse 90% 45% at 50% 0%, rgba(226,162,29,${0.1 * a + 0.06 * day}) 0%, transparent 70%)`, mixBlendMode: "screen" }} />;
 };
 
+// ── real market data (DataForSEO, Saudi Arabia, Dec 2026) ────────────────────────────────────────────────
+const RIVALS = [
+  { n: "إكسترا", search: 1000000, visits: 1350000 },
+  { n: "السيف غاليري", search: 550000, visits: 475000, me: true },
+  { n: "ساكو", search: 450000, visits: 617000 },
+  { n: "المنيع", search: 450000, visits: 672000 },
+];
+const PRODUCTS: [string, number][] = [["ثلاجة", 33100], ["مكنسة كهربائية", 33100], ["قلاية هوائية", 27100], ["مكيف", 22200], ["خلاط", 22200], ["فرن كهربائي", 22200]];
+const PRODUCT_SUM = PRODUCTS.reduce((t, p) => t + p[1], 0);
+const fmt = (n: number) => new Intl.NumberFormat("ar-SA").format(Math.round(n));
+const RED_SOFT = "#FF7A6B";
+
+const DataScene: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const c = config.brand.colors;
+  const vis = prog(frame, T.dataIn, T.dataIn + 20, easeOut) * (1 - prog(frame, T.dataOut - 16, T.dataOut));
+  if (vis <= 0) return null;
+  const m = prog(frame, T.dataMorph, T.dataMorph + 40, easeOut); // search → visits
+  const barsOut = prog(frame, T.dataProducts - 16, T.dataProducts + 4);
+  const W = portrait ? 940 : 1060;
+  const rankA = [0, 1, 2, 3], rankB = [0, 3, 2, 1];
+  const ROW = portrait ? 120 : 96;
+  const maxV = 1000000 + (1350000 - 1000000) * m;
+  const title = m < 0.5 ? "كم مرة ينبحث عن اسم كل متجر… بالشهر" : "زيارات قوقل المجانية لكل متجر… بالشهر (تقدير)";
+  const fs = portrait ? 1.18 : 1;
+  const products = prog(frame, T.dataProducts, T.dataProducts + 12) * (1 - prog(frame, T.dataPunch + 50, T.dataOut));
+  const punch = prog(frame, T.dataPunch, T.dataPunch + 22, easeOut);
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none", opacity: vis }}>
+      <AbsoluteFill style={{ background: `radial-gradient(ellipse 70% 60% at 50% 55%, rgba(6,8,12,0.82) 0%, rgba(6,8,12,0.55) 60%, rgba(6,8,12,0.2) 100%)` }} />
+      <div style={{ position: "absolute", left: (width - W) / 2, top: portrait ? 470 : 250, width: W, direction: "rtl", color: c.text }}>
+        {/* bars: brand searches → organic visits, rows re-rank */}
+        <div style={{ opacity: 1 - barsOut, transform: `translateY(${-barsOut * 30}px)` }}>
+          <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22, height: 34 * fs, position: "relative" }}>
+            <span style={{ opacity: Math.abs(m - 0.5) * 2 }}>{title}</span>
+          </div>
+          <div style={{ position: "relative", height: ROW * 4 }}>
+            {RIVALS.map((r, i) => {
+              const grow = prog(frame, T.dataIn + 14 + i * 8, T.dataIn + 54 + i * 8, easeOut);
+              const v = (r.search + (r.visits - r.search) * m) * grow;
+              const y = (rankA[i] + (rankB[i] - rankA[i]) * m) * ROW;
+              const col = r.me ? (m > 0.5 ? RED_SOFT : c.insight) : "rgba(255,255,255,0.28)";
+              const nameW = portrait ? 280 : 250;
+              const barMax = W - nameW - (portrait ? 230 : 210);
+              return (
+                <div key={i} style={{ position: "absolute", top: y, right: 0, left: 0, height: ROW - 22, display: "flex", alignItems: "center", gap: 18 }}>
+                  <div style={{ width: nameW, display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-start" }}>
+                    {r.me && config.client ? <Img src={staticFile(config.client.logo)} style={{ width: 44 * fs, height: 44 * fs, borderRadius: 10 }} /> : null}
+                    <span style={{ fontFamily: text, fontSize: 30 * fs, fontWeight: r.me ? 700 : 500, opacity: r.me ? 1 : 0.8 }}>{r.n}</span>
+                  </div>
+                  <div style={{ width: (barMax * v) / maxV, height: r.me ? 30 : 22, background: r.me ? `linear-gradient(270deg, ${col}, ${col}aa)` : col, borderRadius: 4, boxShadow: r.me ? `0 0 30px ${col}66` : "none" }} />
+                  <span style={{ fontFamily: text, fontSize: 30 * fs, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: r.me ? col : c.text }}>{fmt(v)}</span>
+                </div>
+              );
+            })}
+          </div>
+          {/* callouts */}
+          <div style={{ position: "relative", height: 60 * fs, marginTop: 8, fontFamily: text, fontSize: 30 * fs, fontWeight: 700 }}>
+            <div style={{ position: "absolute", right: 0, color: c.insight, opacity: prog(frame, T.dataIn + 70, T.dataIn + 90) * (1 - prog(frame, T.dataMorph - 10, T.dataMorph + 6)) }}>اسمك ثاني أكثر اسم ينبحث في السعودية.</div>
+            <div style={{ position: "absolute", right: 0, color: RED_SOFT, opacity: prog(frame, T.dataMorph + 44, T.dataMorph + 62) }}>بس حضورك في قوقل… الأقل بين الأربعة.</div>
+          </div>
+        </div>
+        {/* products: demand tiles + running total */}
+        <div style={{ position: "absolute", top: 0, right: 0, left: 0, opacity: products }}>
+          <div style={{ fontFamily: text, fontSize: 26 * fs, opacity: 0.8, marginBottom: 22 }}>بحث شهري على منتجاتك… في السعودية</div>
+          <div style={{ display: "grid", gridTemplateColumns: portrait ? "1fr 1fr" : "1fr 1fr 1fr", gap: 16 }}>
+            {PRODUCTS.map(([n, v], i) => {
+              const k = prog(frame, T.dataProducts + 6 + i * 9, T.dataProducts + 30 + i * 9, easeOut);
+              return (
+                <div key={i} style={{ padding: portrait ? "22px 24px" : "18px 22px", background: "rgba(255,255,255,0.05)", border: `1px solid ${c.insight}${k > 0.9 ? "55" : "22"}`, borderRadius: 14, opacity: k, transform: `translateY(${(1 - k) * 24}px) scale(${0.94 + 0.06 * k})` }}>
+                  <div style={{ fontFamily: text, fontSize: 24 * fs, opacity: 0.75 }}>{n}</div>
+                  <div style={{ fontFamily: text, fontSize: 44 * fs, fontWeight: 700, color: c.insight, fontVariantNumeric: "tabular-nums", marginTop: 4 }}>{fmt(v * k)}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 26, display: "flex", alignItems: "baseline", gap: 16, opacity: prog(frame, T.dataProducts + 66, T.dataProducts + 80) }}>
+            <span style={{ fontFamily: text, fontSize: 60 * fs, fontWeight: 800, color: c.text, fontVariantNumeric: "tabular-nums" }}>{fmt(PRODUCT_SUM * prog(frame, T.dataProducts + 66, T.dataProducts + 104, easeOut))}</span>
+            <span style={{ fontFamily: text, fontSize: 28 * fs, opacity: 0.8 }}>بحث كل شهر على ٦ منتجات بس</span>
+          </div>
+          <div style={{ marginTop: 18, fontFamily: text, fontSize: 40 * fs, fontWeight: 700, color: c.insight, opacity: punch, transform: `translateY(${(1 - punch) * 14}px)`, filter: `blur(${(1 - punch) * 6}px)` }}>
+            توسام يخلّيهم يلقونك أنت… قبل غيرك.
+          </div>
+        </div>
+      </div>
+      {/* source line replaces the concept note during this scene */}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 78 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 22 : 17, color: c.text, opacity: 0.62 }}>
+        بيانات حقيقية · المصدر: DataForSEO (Google Ads) · السعودية · ديسمبر ٢٠٢٦ · الزيارات تقديرية
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** the concept note stays for the illustrative parts and steps aside while real data is on screen */
+const ConceptNoteOutsideData: React.FC<{ config: FilmConfig }> = ({ config }) => {
+  const frame = useCurrentFrame();
+  const T = useTiming() as NT;
+  const o = 1 - prog(frame, T.dataIn - 10, T.dataIn + 6) * (1 - prog(frame, T.dataOut - 6, T.dataOut + 10));
+  return <AbsoluteFill style={{ opacity: o }}><ConceptNote config={config} /></AbsoluteFill>;
+};
+
 const story: Story = {
   chapters: [
-    { num: "01", kickerAr: "السيف جاليري · ليلة عادية", titleAr: "الساعة ١١ بالليل… فروعك سكّرت.", bodyAr: "", from: 30, to: 140 },
+    { num: "01", kickerAr: "السيف غاليري · ليلة عادية", titleAr: "الساعة ١١ بالليل… فروعك سكّرت.", bodyAr: "", from: 30, to: 140 },
     { num: "02", kickerAr: "وأنت نايم", titleAr: "السوق ما نام.", bodyAr: "", from: 148, to: 432 },
     { num: "03", kickerAr: "توسام", titleAr: "توسام صاحي… ولقط كل حركة.", bodyAr: "", from: 442, to: 640 },
     { num: "04", kickerAr: "٦:٠٠ الصبح", titleAr: "قبل ما تفتح… القرار جاهز.", bodyAr: "", from: 652, to: 862 },
     { num: "05", kickerAr: "٩:٠٠ الصبح", titleAr: "وأنت تفتح… عرضك سابقهم.", bodyAr: "", from: 876, to: 1040 },
+    { num: "06", kickerAr: "أرقام حقيقية · السوق السعودي", titleAr: "الناس تدوّر عليك… بس تلقى غيرك.", bodyAr: "", from: 1052, to: 1476 },
   ],
   events: [],
   clusters: [],
@@ -463,6 +598,16 @@ const cues: Cue[] = [
   { at: N.offerIn - 30, file: "swell", volume: 0.26, frames: 30 },
   { at: N.offerIn, file: "impact", volume: 0.4, frames: 90 },
   { at: N.offerIn + 10, file: "data", volume: 0.1, frames: 120 },
+  { at: N.dataIn, file: "swell", volume: 0.2, frames: 30 },
+  ...RIVALS.map((_, i) => ({ at: N.dataIn + 14 + i * 8, file: "tick", volume: 0.26, frames: 15 })),
+  { at: N.dataIn + 22, file: "data", volume: 0.12, frames: 160 },
+  { at: N.dataIn + 70, file: "chime2", volume: 0.18, frames: 66 },
+  { at: N.dataMorph, file: "scan", volume: 0.2, frames: 33 },
+  { at: N.dataMorph + 44, file: "chime5", volume: 0.16, frames: 66 },
+  ...PRODUCTS.map((_, i) => ({ at: N.dataProducts + 6 + i * 9, file: "tick", volume: 0.22, frames: 15 })),
+  { at: N.dataProducts + 66, file: "data", volume: 0.12, frames: 60 },
+  { at: N.dataPunch - 24, file: "swell", volume: 0.24, frames: 30 },
+  { at: N.dataPunch, file: "impact", volume: 0.34, frames: 90 },
 ];
 
 export const NightMarketFilm: React.FC<FilmConfig> = (config) => {
@@ -485,11 +630,13 @@ export const NightMarketFilm: React.FC<FilmConfig> = (config) => {
           <OfferTag config={config} />
           <Phone config={config} />
           <Clock config={config} />
+          <ClientOpen config={config} />
+          <DataScene config={config} />
           <Captions config={config} story={story} />
           <EndCard config={config} />
           <Finish light={false} background={c.background} />
-          <ConceptNote config={config} />
-          <Sound config={config} extra={cues} bed="bed-long" />
+          <ConceptNoteOutsideData config={config} />
+          <Sound config={config} extra={cues} bed="bed-xl" />
         </AbsoluteFill>
       </CameraContext.Provider>
     </TimingContext.Provider>

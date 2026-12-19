@@ -2,23 +2,23 @@ import { DataSource, FilmConfig, Output } from "./config";
 import { Story } from "./story";
 
 /**
- * Personalised example for Alsaif Gallery (السيف جاليري), told with the full explainer engine.
+ * Personalised example for Alsaif Gallery (السيف غاليري), told with the full explainer engine.
  * Competitor names are real (eXtra, SACO, Amazon, Noon, Trendyol: public market players in KSA home appliances &
  * kitchenware); every price, offer, ranking, social post, date and count below is ILLUSTRATIVE and is labelled so on screen.
  * The client's name is shown as text only (no logo).
  */
-export const ALSAIF = "السيف جاليري";
+export const ALSAIF = "السيف غاليري";
 
 // short names sit in the middle of the U (furthest back, closest together on screen)
 export const alsaifSources: DataSource[] = [
-  { id: "site", labelAr: "موقع السيف", labelEn: "Alsaif web", shape: "box" },
+  { id: "site", labelAr: "موقع السيف غاليري", labelEn: "Alsaif web", shape: "box" },
   { id: "amazon", labelAr: "أمازون", labelEn: "Amazon", shape: "octahedron" },
   { id: "noon", labelAr: "نون", labelEn: "Noon", shape: "icosahedron" },
   { id: "extra", labelAr: "إكسترا", labelEn: "eXtra", shape: "dodecahedron" },
   { id: "saco", labelAr: "ساكو", labelEn: "SACO", shape: "torus" },
   { id: "trendyol", labelAr: "ترينديول", labelEn: "Trendyol", shape: "octahedron" },
   { id: "search-social", labelAr: "البحث والسوشال", labelEn: "Search & social", shape: "knot" },
-  { id: "app", labelAr: "تطبيق السيف", labelEn: "Alsaif app", shape: "box" },
+  { id: "app", labelAr: "تطبيق السيف غاليري", labelEn: "Alsaif app", shape: "box" },
 ];
 
 export const alsaifStory: Story = {
@@ -69,4 +69,5 @@ export const alsaifFaults: NonNullable<FilmConfig["faults"]> = [
   { roleAr: "مدير التسويق", labelAr: "منافس سبقك على «قلاية هوائية»", subAr: "ترتيبك نزل للصفحة الثانية" },
 ];
 
-export const forAlsaif = (c: FilmConfig): FilmConfig => ({ ...c, sources: alsaifSources, outputs: alsaifOutputs, faults: alsaifFaults });
+export const ALSAIF_CLIENT = { nameAr: "السيف غاليري", nameEn: "ALSAIF GALLERY", logo: "client/alsaif-gallery-icon.png", color: "#C8202F" };
+export const forAlsaif = (c: FilmConfig): FilmConfig => ({ ...c, client: ALSAIF_CLIENT, sources: alsaifSources, outputs: alsaifOutputs, faults: alsaifFaults });

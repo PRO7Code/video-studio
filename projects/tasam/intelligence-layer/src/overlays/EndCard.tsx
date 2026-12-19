@@ -4,6 +4,7 @@ import { FilmConfig } from "../config";
 import { useTiming } from "../timing";
 import { prog, easeOut } from "../anim";
 import { arabic, latin } from "../fonts";
+import { ClientLockup } from "./ClientMark";
 
 /** closing title: wordmark (or client logo) + Arabic tagline, with a slow light sweep across the wordmark */
 export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
@@ -74,6 +75,12 @@ export const EndCard: React.FC<{ config: FilmConfig }> = ({ config }) => {
         >
           {config.brand.taglineAr}
         </div>
+        {config.client ? (
+          <div style={{ marginTop: 56 }}>
+            <div style={{ fontFamily: arabic, fontSize: 22, color: c.text, opacity: 0.55 * prog(frame, T.endTagline + 18, T.endTagline + 40), direction: "rtl", marginBottom: 14 }}>مُعدّ خصيصًا لـ</div>
+            <ClientLockup config={config} scale={0.9} a={prog(frame, T.endTagline + 18, T.endTagline + 40, easeOut)} />
+          </div>
+        ) : null}
       </div>
     </AbsoluteFill>
   );

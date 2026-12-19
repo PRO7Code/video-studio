@@ -3,7 +3,7 @@ import { Composition } from "remotion";
 import { IntelligenceFilm } from "./IntelligenceFilm";
 import { tasamConfig, tasamDarkConfig, explainerOutputs, explainerSources, forExplainer } from "./config";
 import { ExplainerFilm, tawsamStory } from "./ExplainerFilm";
-import { alsaifStory, forAlsaif } from "./alsaif";
+import { alsaifStory, forAlsaif, ALSAIF_CLIENT } from "./alsaif";
 import { NightMarketFilm, NIGHT_DURATION } from "./NightMarketFilm";
 import { EXPLAINER_DURATION } from "./story";
 import { LayersFilm, LAYERS_DURATION, layersSources } from "./LayersFilm";
@@ -28,8 +28,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="TawsamExplainer-AlSaif" component={ExplainerFilm} width={1920} height={1080} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forAlsaif(forExplainer(tasamDarkConfig)), story: alsaifStory }} />
     <Composition id="TawsamExplainer-AlSaif-Mobile" component={ExplainerFilm} width={1080} height={1920} fps={FPS} durationInFrames={EXPLAINER_DURATION} defaultProps={{ ...forAlsaif(forExplainer(tasamDarkConfig)), story: alsaifStory }} />
     {/* "a night in the market": Alsaif Gallery, glass map of KSA (illustrative events) */}
-    <Composition id="TawsamNightMarket-AlSaif" component={NightMarketFilm} width={1920} height={1080} fps={FPS} durationInFrames={NIGHT_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: [], outputs: [] }} />
-    <Composition id="TawsamNightMarket-AlSaif-Mobile" component={NightMarketFilm} width={1080} height={1920} fps={FPS} durationInFrames={NIGHT_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: [], outputs: [] }} />
+    <Composition id="TawsamNightMarket-AlSaif" component={NightMarketFilm} width={1920} height={1080} fps={FPS} durationInFrames={NIGHT_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: [], outputs: [], client: ALSAIF_CLIENT }} />
+    <Composition id="TawsamNightMarket-AlSaif-Mobile" component={NightMarketFilm} width={1080} height={1920} fps={FPS} durationInFrames={NIGHT_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: [], outputs: [], client: ALSAIF_CLIENT }} />
     {/* companion clip (~20 s): layers + data security, for client meetings */}
     <Composition id="TawsamLayers" component={LayersFilm} width={1920} height={1080} fps={FPS} durationInFrames={LAYERS_DURATION} defaultProps={{ ...forExplainer(tasamConfig), sources: layersSources, outputs: [] }} />
     <Composition id="TawsamLayers-Dark" component={LayersFilm} width={1920} height={1080} fps={FPS} durationInFrames={LAYERS_DURATION} defaultProps={{ ...forExplainer(tasamDarkConfig), sources: layersSources, outputs: [] }} />
