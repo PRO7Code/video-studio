@@ -475,7 +475,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
             const vis = prog(frame, n.t0 - 12, n.t0) * (1 - prog(frame, n.f0, n.f1));
             if (vis <= 0.001) return null;
             const flare = frame >= n.t1 ? Math.exp(-(frame - n.t1) / 4) : 0, moving = frame < n.t1 ? 1 : 0;
-            const sz = 0.07 + 0.05 * moving + 0.32 * flare;
+            const sz = 0.08 + 0.1 * moving + 0.32 * flare;
             return (
               <sprite key={`n${k}`} position={np[k]} scale={[sz, sz, 1]}>
                 <spriteMaterial map={tex.halo} color={n.amber ? AMBER : flare > 0.3 ? "#ffffff" : ICE} transparent opacity={vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
