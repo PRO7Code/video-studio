@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
-import { AbsoluteFill, Audio, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, OffthreadVideo, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshReflectorMaterial } from "@react-three/drei";
@@ -19,8 +19,9 @@ import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
 const MAIN = 660;
-/** TAWSAM logo opening: the logo lands, then the camera pushes through it into the room */
-const OPEN = 110;
+/** TAWSAM opening: the approved «أفق الحسم» intro (captured frame-exact from Tawsam-edu, never redrawn), up to the
+ * moment the mark shatters into the TAWSAM space; the camera then arrives in the agent's room */
+const OPEN = 483;
 export const RASID_DURATION = OPEN + MAIN;
 export type RasidTransition = "smoke" | "dive";
 const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
@@ -68,6 +69,41 @@ const RADAR: Radar[] = [
   { name: "منقي هواء فيليبس", model: "AC4220", l1: "السيف ١٬٦٩٩ · نون ١٬٦٨٣٫٥٥", l2: "الفرق ١٥ ر.س فقط", tone: "even" },
 ];
 const MINT = "#7CFFB2", RED = "#FF7A5C";
+
+/** everything client-specific: the opening files, the client's reveal, the radar after the shootout, the source lines */
+export type RasidBrand = { cards: Card[]; radar: Radar[]; reveal: [string, string]; logo?: string; footA: string; footB: string; radarTag: string };
+export const ALSAIF_BRAND: RasidBrand = {
+  cards: CARDS, radar: RADAR, logo: "client/alsaif-gallery-icon.png",
+  reveal: ["فرصة اليوم:", "ثلاجتين بنفس الموديل · أغلى بـ ٩٠ و٣٢٩ ر.س"],
+  footA: "الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦ · الإطلاق مشهد رمزي",
+  footB: "أسعار حقيقية · Google Shopping السعودية · ١٩ ديسمبر ٢٠٢٦ · ٥٠ منتج من كتالوج السيف · تطابق دقيق بالموديل فقط",
+  radarTag: "GOOGLE SHOPPING · 19 DEC 2026",
+};
+/** «عنوان القهوة»: Google Maps ratings, Riyadh, 19 Dec 2026 07:18 UTC via DataForSEO; neighbours = nearest cafes with 100+ reviews within 1 km */
+export const QAHWA_BRAND: RasidBrand = {
+  cards: [
+    { name: "تي رود", line1: "٤٫٤ ★ · ٢٬٣٩٨ تقييم", line2: "على بعد ٩٨ م من فرع الفيحاء" },
+    { name: "قهوة رووف", line1: "٤٫٧ ★ · ٧٠٢ تقييم", line2: "على بعد ١٢٨ م من فرع الفيحاء" },
+    { name: "تيم هورتنز", line1: "٤٫٦ ★ · ٧٣١ تقييم", line2: "على بعد ٢٢٠ م من فرع المرسلات" },
+    { name: "عنوان القهوة", line1: "العميل · شريك", line2: "الفيحاء ٤٫١ ★ · ٤٬٢٢٠ تقييم", me: true },
+    { name: "بلاك ستامب", line1: "٤٫٦ ★ · ٩٨٤ تقييم", line2: "على بعد ١٣٤ م من فرع الريان" },
+    { name: "درايف كوفي", line1: "٤٫٨ ★ · ١٧٤ تقييم", line2: "على بعد ٧ م من فرع عتيقة" },
+    { name: "ورمشا", line1: "٤٫٥ ★ · ٤٬٣٥١ تقييم", line2: "على بعد ١٧٥ م من فرع الريان" },
+  ],
+  radar: [
+    { name: "فرع الفيحاء", model: "4.1 · 4,220", l1: "٤٫١ ★ · ٤٬٢٢٠ تقييم", l2: "قهوة رووف ٤٫٧ على بعد ١٢٨ م", tone: "warn" },
+    { name: "فرع المرسلات", model: "4.2 · 1,968", l1: "٤٫٢ ★ · ١٬٩٦٨ تقييم", l2: "٣ كافيهات أعلى منه خلال ٢٨٠ م", tone: "warn" },
+    { name: "فرع العروبة", model: "4.4 · 1,697", l1: "٤٫٤ ★ · ١٬٦٩٧ تقييم", l2: "أعلى من دانكن (٤٫٣) · أقل من برو كرو (٤٫٦)", tone: "even" },
+    { name: "عنوان القهوة", model: "RADAR · 20 BRANCHES", l1: "رادار الرياض · ٢٠ فرع", l2: "١٧ فرع جنبه كافيه تقييمه أعلى", tone: "me" },
+    { name: "فرع الصفا", model: "3.5 · 200", l1: "٣٫٥ ★ · ٢٠٠ تقييم", l2: "أقل فرع تقييمًا في العينة", tone: "warn" },
+    { name: "فرع العزيزية", model: "4.6 · 154", l1: "٤٫٦ ★ · ١٥٤ تقييم", l2: "أعلى من سما كافيه (٤٫٥)", tone: "good" },
+    { name: "فرع الربوة", model: "4.4 · 965", l1: "٤٫٤ ★ · ٩٦٥ تقييم", l2: "تيم هورتنز ودوكة ٤٫٥ بجنبه", tone: "even" },
+  ],
+  reveal: ["فرصة اليوم:", "١٧ من ٢٠ فرع جنبه كافيه تقييمه أعلى"],
+  footA: "الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Maps · الرياض · ١٩ ديسمبر ٢٠٢٦ · الإطلاق مشهد رمزي",
+  footB: "تقييمات حقيقية · Google Maps · الرياض · ١٩ ديسمبر ٢٠٢٦ · أكثر ٢٠ فرع تقييمًا · المنافس: أقرب كافيه بـ ١٠٠ تقييم فأكثر ضمن ١ كم",
+  radarTag: "GOOGLE MAPS · RIYADH · 19 DEC 2026",
+};
 const cardPos = (i: number): THREE.Vector3 => {
   const a = (i / CARDS.length) * Math.PI * 2;
   return new THREE.Vector3(Math.sin(a) * RING, 1.95 + (i % 2 ? 0.45 : -0.1), Math.cos(a) * RING);
@@ -75,17 +111,17 @@ const cardPos = (i: number): THREE.Vector3 => {
 
 /** projected-glass panel faces: transparent canvases with glowing text, drawn once fonts and the client logo are ready */
 type Tex = { face: THREE.CanvasTexture[]; radar: THREE.CanvasTexture[]; reveal: THREE.CanvasTexture; halo: THREE.CanvasTexture; sweep: THREE.CanvasTexture[]; crack: THREE.CanvasTexture; smoke: THREE.CanvasTexture; floor: THREE.CanvasTexture };
-const useGlassTextures = () => {
+const useGlassTextures = (brand: RasidBrand) => {
   const [tex, setTex] = useState<Tex | null>(null);
   const [handle] = useState(() => delayRender("rasid glass"));
   useEffect(() => {
     const logo = new Image();
-    logo.src = staticFile("client/alsaif-gallery-icon.png");
+    if (brand.logo) logo.src = staticFile(brand.logo);
     Promise.all([
       document.fonts.load(`700 60px "${text}"`, "السيف"),
       document.fonts.load(`500 40px "${text}"`, "ر.س"),
       document.fonts.load(`400 30px "${mono}"`, "RT38"),
-      new Promise((r) => { logo.onload = r; logo.onerror = r; }),
+      brand.logo ? new Promise((r) => { logo.onload = r; logo.onerror = r; }) : Promise.resolve(),
     ]).then(() => {
       const W = 1024, H = 672;
       const mk = (draw: (g: CanvasRenderingContext2D) => void) => {
@@ -104,19 +140,19 @@ const useGlassTextures = () => {
       const glowText = (g: CanvasRenderingContext2D, s: string, x: number, y: number, font: string, color: string, blur = 18) => {
         g.font = font; g.fillStyle = color; g.shadowColor = color; g.shadowBlur = blur; g.fillText(s, x, y); g.shadowBlur = 0;
       };
-      const face = CARDS.map((c, i) => mk((g) => {
+      const face = brand.cards.map((c, i) => mk((g) => {
         const me = !!c.me, glow = me ? AMBER : ICE;
         panel(g, glow, me ? "rgba(255,150,40,0.16)" : "rgba(120,200,255,0.10)");
         if (me && logo.naturalWidth) { g.shadowColor = AMBER; g.shadowBlur = 30; g.drawImage(logo, 70, 70, 190, 190); g.shadowBlur = 0; }
         g.direction = "rtl"; g.textAlign = "right";
-        glowText(g, c.name, W - 70, 150, `700 96px "${text}"`, me ? AMBER : "#FFFFFF", 24);
+        glowText(g, c.name, W - 70, 150, `700 ${c.name.length > 9 ? 84 : 96}px "${text}"`, me ? AMBER : "#FFFFFF", 24);
         glowText(g, c.line1, W - 70, 300, `500 62px "${text}"`, me ? "#FFE2BC" : "#D8F2FF", 14);
-        glowText(g, c.line2, W - 70, 380, `400 40px "${text}"`, me ? "rgba(255,226,188,0.75)" : "rgba(216,242,255,0.7)", 8);
+        glowText(g, c.line2, W - 70, 380, `400 ${c.line2.length > 26 ? 36 : 40}px "${text}"`, me ? "rgba(255,226,188,0.75)" : "rgba(216,242,255,0.7)", 8);
         g.direction = "ltr"; g.textAlign = "left";
         glowText(g, me ? "CLIENT · PARTNER" : "VERIFIED · 19 DEC 2026", 70, H - 70, `400 30px "${mono}"`, glow, 10);
         g.textAlign = "right"; glowText(g, me ? "TAWSAM · RASID" : `FILE 00${i + 1}`, W - 70, H - 70, `400 30px "${mono}"`, glow, 10);
       }));
-      const radar = RADAR.map((c) => mk((g) => {
+      const radar = brand.radar.map((c) => mk((g) => {
         const me = c.tone === "me", glow = me ? AMBER : ICE;
         const col = c.tone === "warn" ? RED : c.tone === "good" ? MINT : me ? AMBER : "#FFFFFF";
         panel(g, glow, me ? "rgba(255,150,40,0.18)" : "rgba(120,200,255,0.10)");
@@ -124,9 +160,9 @@ const useGlassTextures = () => {
         g.direction = "rtl"; g.textAlign = "right";
         glowText(g, c.name, W - 70, 150, `700 ${me ? 92 : 74}px "${text}"`, me ? AMBER : "#FFFFFF", 22);
         glowText(g, c.l1, W - 70, 285, `500 54px "${text}"`, me ? "#FFE2BC" : "#D8F2FF", 12);
-        glowText(g, c.l2, W - 70, 420, `700 ${c.l2.length > 18 ? 50 : 70}px "${text}"`, col, 26);
+        glowText(g, c.l2, W - 70, 420, `700 ${c.l2.length > 30 ? 40 : c.l2.length > 18 ? 50 : 70}px "${text}"`, col, 26);
         g.direction = "ltr"; g.textAlign = "left";
-        glowText(g, "GOOGLE SHOPPING · 19 DEC 2026", 70, H - 70, `400 28px "${mono}"`, glow, 10);
+        glowText(g, brand.radarTag, 70, H - 70, `400 28px "${mono}"`, glow, 10);
         g.textAlign = "right"; glowText(g, c.model, W - 70, H - 70, `400 28px "${mono}"`, glow, 10);
       }));
       const crack = mk((g) => {
@@ -159,8 +195,8 @@ const useGlassTextures = () => {
       })();
       const reveal = mk((g) => {
         g.direction = "rtl"; g.textAlign = "right";
-        glowText(g, "فرصة اليوم:", W - 70, 470, `700 52px "${text}"`, "#FFFFFF", 22);
-        glowText(g, "ثلاجتين بنفس الموديل · أغلى بـ ٩٠ و٣٢٩ ر.س", W - 70, 550, `500 44px "${text}"`, AMBER, 20);
+        glowText(g, brand.reveal[0], W - 70, 470, `700 52px "${text}"`, "#FFFFFF", 22);
+        glowText(g, brand.reveal[1], W - 70, 550, `500 44px "${text}"`, AMBER, 20);
       });
       const halo = mk((g) => {
         const r = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
@@ -178,7 +214,7 @@ const useGlassTextures = () => {
       setTex({ face, radar, reveal, halo, sweep, crack, smoke, floor });
       continueRender(handle);
     });
-  }, [handle]);
+  }, [handle, brand]);
   return tex;
 };
 
@@ -443,9 +479,9 @@ const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
   return <AbsoluteFill style={{ background: blobs.join(","), filter: "blur(18px)", opacity: Math.min(1, k * 1.15) }} />;
 };
 
-const RasidMain: React.FC<{ transition: RasidTransition }> = ({ transition }) => {
+const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand }> = ({ transition, brand }) => {
   const frame = useCurrentFrame();
-  const tex = useGlassTextures();
+  const tex = useGlassTextures(brand);
   const agent = useAgent();
   const { width, height } = useVideoConfig();
   const portrait = height > width;
@@ -477,39 +513,31 @@ const RasidMain: React.FC<{ transition: RasidTransition }> = ({ transition }) =>
         <div style={{ fontFamily: text, fontSize: portrait ? 34 : 28, opacity: 0.8, marginTop: 6, direction: "rtl" }}>يقرأ السوق… ويطلع لك بقرار واحد.</div>
       </div>
       <div style={{ position: "absolute", left: 60, right: 60, bottom: portrait ? 80 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 20 : 16, lineHeight: 1.5, color: PAPER, opacity: 0.55 * prog(frame, 30, 60) }}>
-        {frame < SWAP
-          ? "الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦ · الإطلاق مشهد رمزي"
-          : "أسعار حقيقية · Google Shopping السعودية · ١٩ ديسمبر ٢٠٢٦ · ٥٠ منتج من كتالوج السيف · تطابق دقيق بالموديل فقط"}
+        {frame < SWAP ? brand.footA : brand.footB}
       </div>
     </AbsoluteFill>
   );
 };
 
-export const RasidIntro: React.FC<{ transition?: RasidTransition }> = ({ transition = "smoke" }) => {
+export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsaif" | "qahwa" }> = ({ transition = "smoke", client = "alsaif" }) => {
+  const brand = client === "qahwa" ? QAHWA_BRAND : ALSAIF_BRAND;
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { height, width } = useVideoConfig();
   const portrait = height > width;
-  const inK = ease(prog(frame, 8, 44));
-  const push = prog(frame, OPEN - 20, OPEN + 34);
-  const logoScale = (0.92 + 0.08 * inK) * Math.pow(14, ease(push) * ease(push));
-  const logoOp = inK * (1 - prog(frame, OPEN + 10, OPEN + 34));
-  const hole = 100 * Math.pow(ease(prog(frame, OPEN - 10, OPEN + 34)), 1.6) * 1.6;
-  const shimmer = 0.5 + 0.5 * Math.sin(frame * 0.12);
+  const out = prog(frame, OPEN - 8, OPEN);
   return (
-    <AbsoluteFill style={{ background: "#020203" }}>
-      <Sequence from={OPEN - 20}>
-        <AbsoluteFill style={{ clipPath: frame < OPEN + 34 ? `circle(${hole}% at 50% 50%)` : undefined }}>
-          <RasidMain transition={transition} />
-        </AbsoluteFill>
+    <AbsoluteFill style={{ background: "#0B0C0F" }}>
+      <Sequence from={OPEN - 8}>
+        <RasidMain transition={transition} brand={brand} />
       </Sequence>
-      {logoOp > 0.002 ? (
-        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: logoOp }}>
-          <div style={{ position: "absolute", width: portrait ? 900 : 1100, height: portrait ? 900 : 1100, borderRadius: "50%", background: `radial-gradient(circle, rgba(255,179,71,${0.16 + 0.06 * shimmer}) 0%, rgba(255,179,71,0) 60%)`, transform: `scale(${logoScale})` }} />
-          <Img src={staticFile("brand/tawsam-h2-on-void.svg")} style={{ width: portrait ? 560 : 520, transform: `scale(${logoScale})`, filter: `drop-shadow(0 0 ${18 + 10 * shimmer}px rgba(255,179,71,0.55))` }} />
+      {frame < OPEN ? (
+        <AbsoluteFill style={{ opacity: 1 - out }}>
+          <OffthreadVideo src={staticFile("rased/tawsam-open.mp4")} muted style={{ width: "100%", height: "100%", objectFit: portrait ? "cover" : "fill" }} />
         </AbsoluteFill>
       ) : null}
-      <Sequence from={6} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.55} /></Sequence>
-      <Sequence from={OPEN - 18} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, OPEN - 30, OPEN], [0, 1, 1, 0], { extrapolateRight: "clamp" })} />
+      <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
+      <Sequence from={448} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.7} /></Sequence>
     </AbsoluteFill>
   );
 };
