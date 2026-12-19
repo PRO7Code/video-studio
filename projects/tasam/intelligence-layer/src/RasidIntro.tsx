@@ -1,19 +1,21 @@
 /**
  * «الراصد» (Agent 007): code-built prototype of the noir intro, ~10s.
- * A faceless silhouette (suit, coat, fedora) at the centre of a ring-shaped evidence wall. Every card carries a real,
+ * The user's character (Mixamo Ch33 + rig2 from their pack) at the centre of a ring-shaped evidence wall. Every card carries a real,
  * dated finding (Google Shopping / Google Ads via DataForSEO, Dec 2026). Red threads link competitors; orange threads
  * run from each competitor to the client card, which the agent points at as a partner (never aims at it).
- * The camera orbits 360°. The character is a placeholder until the user's own character files arrive.
+ * The camera orbits 360°. Pistol stays hidden; no cigar in this cut.
  */
 import React, { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { buildAgent } from "./three/rased/rig2";
 import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
-export const RASID_DURATION = 300;
+export const RASID_DURATION = 360;
 const RED = "#C8202F", ORANGE = "#FF8A1F", PAPER = "#E9E6DF";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const prog = (f: number, a: number, b: number) => clamp((f - a) / (b - a));
@@ -85,72 +87,78 @@ const Thread: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; t: number; color: s
   return <mesh geometry={geo}><meshBasicMaterial color={color} toneMapped={false} /></mesh>;
 };
 
-/** faceless noir silhouette; the right arm rises to point at the client card */
-const Agent: React.FC<{ point: number; turn: number }> = ({ point, turn }) => {
-  const suit = <meshStandardMaterial color="#0d0d0d" roughness={0.55} metalness={0.1} />;
-  return (
-    <group rotation={[0, turn, 0]}>
-      {/* legs + shoes */}
-      {[-0.1, 0.1].map((x) => (
-        <group key={x}>
-          <mesh position={[x, 0.32, 0]}><capsuleGeometry args={[0.075, 0.5, 6, 12]} />{suit}</mesh>
-          <mesh position={[x, 0.04, 0.05]}><boxGeometry args={[0.12, 0.07, 0.26]} /><meshStandardMaterial color="#050505" roughness={0.3} /></mesh>
-        </group>
-      ))}
-      {/* trench coat, flared to the knee */}
-      <mesh position={[0, 0.98, 0]}><cylinderGeometry args={[0.22, 0.36, 0.95, 24, 1, true]} />{suit}</mesh>
-      <mesh position={[0, 1.48, 0]}><cylinderGeometry args={[0.27, 0.23, 0.18, 24]} />{suit}</mesh>
-      {/* shoulders, collar */}
-      <mesh position={[0, 1.56, 0]} scale={[1, 0.45, 0.7]}><sphereGeometry args={[0.31, 24, 16]} />{suit}</mesh>
-      <mesh position={[0, 1.66, 0.02]}><coneGeometry args={[0.13, 0.16, 16, 1, true]} />{suit}</mesh>
-      {/* head (no face) + fedora */}
-      <mesh position={[0, 1.8, 0]}><sphereGeometry args={[0.115, 24, 16]} /><meshStandardMaterial color="#141414" roughness={0.8} /></mesh>
-      <group position={[0, 1.88, 0]} rotation={[-0.08, 0, 0]}>
-        <mesh><cylinderGeometry args={[0.29, 0.29, 0.018, 40]} /><meshStandardMaterial color="#080808" roughness={0.5} /></mesh>
-        <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.14, 0.17, 0.19, 32]} /><meshStandardMaterial color="#080808" roughness={0.5} /></mesh>
-        <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.172, 0.172, 0.04, 32]} /><meshStandardMaterial color="#3a3a3a" roughness={0.4} /></mesh>
-      </group>
-      {/* left arm hangs; right arm points (open hand, no weapon) */}
-      <mesh position={[-0.3, 1.18, 0]} rotation={[0, 0, -0.08]}><capsuleGeometry args={[0.06, 0.62, 6, 12]} />{suit}</mesh>
-      <group position={[0.3, 1.5, 0]} rotation={[-(Math.PI / 2.3) * point, 0, 0.08 - 0.05 * point]}>
-        <mesh position={[0, -0.33, 0]}><capsuleGeometry args={[0.06, 0.62, 6, 12]} />{suit}</mesh>
-        <mesh position={[0, -0.7, 0]}><sphereGeometry args={[0.055, 12, 10]} /><meshStandardMaterial color="#1a1a1a" /></mesh>
-      </group>
-    </group>
-  );
+type AgentRig = ReturnType<typeof buildAgent>;
+
+/** noir grade on the character: everything to luminance (only the threads and the client card keep colour) */
+const noir = (m: THREE.Material) => {
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.rgb = vec3(dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)));");
+  };
+  m.needsUpdate = true;
 };
 
-const Scene: React.FC<{ tex: THREE.CanvasTexture[] | null }> = ({ tex }) => {
+/** the user's character (Mixamo Ch33 + clips, rig2 from their «الراصد» pack), loaded once per tab outside the 3D root */
+const useAgent = () => {
+  const [agent, setAgent] = useState<AgentRig | null>(null);
+  const [handle] = useState(() => delayRender("rased agent"));
+  useEffect(() => {
+    new GLTFLoader().loadAsync(staticFile("rased/agent007.glb")).then((gltf) => {
+      const A = buildAgent(gltf);
+      for (const o of [A.root, A.hat, A.gun]) o.traverse((n: THREE.Object3D) => { const m = (n as THREE.Mesh).material; if (m) (Array.isArray(m) ? m : [m]).forEach(noir); });
+      A.st.gunHidden = true;
+      console.log("RASED height", A.height, "children", A.root.children.length);
+      setAgent(A);
+      continueRender(handle);
+    }).catch((e) => { (window as any).__rasedErr = String(e && (e.stack || e)); console.error(e); continueRender(handle); });
+  }, [handle]);
+  return agent;
+};
+
+const Scene: React.FC<{ tex: THREE.CanvasTexture[] | null; agent: AgentRig | null }> = ({ tex, agent }) => {
   const frame = useCurrentFrame();
   const { camera, size } = useThree();
   // full 360° orbit inside the ring, slow at the ends
   const o = ease(prog(frame, 0, RASID_DURATION));
-  const ang = -0.35 + o * Math.PI * 2;
-  const r = 2.85 - 0.45 * prog(frame, 180, 280);
-  applyCamera(camera as THREE.PerspectiveCamera, { pos: [Math.sin(ang) * r, 1.45 + 0.25 * Math.sin(o * Math.PI), Math.cos(ang) * r], target: [0, 1.3, 0], fov: 52 }, size.width / size.height);
+  const { width: cw, height: ch } = size; const portrait = ch > cw;
+  const ang = -0.35 + o * (Math.PI * 2 + 0.8);
+  const r = 2.5 - 0.25 * prog(frame, 220, 330);
+  applyCamera(camera as THREE.PerspectiveCamera, { pos: [Math.sin(ang) * r, 1.45 + 0.25 * Math.sin(o * Math.PI), Math.cos(ang) * r], target: [0, 1.25, 0], fov: portrait ? 72 : 50 }, size.width / size.height);
 
   const lights = prog(frame, 6, 50);
   const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
   const mePos = pos[ME];
-  const point = ease(prog(frame, 200, 235));
-  const turn = Math.atan2(mePos.x, mePos.z) * ease(prog(frame, 190, 230));
+  const t = frame / 30;
+  if (agent) {
+    const st = agent.st as any; // rig state is untyped JS
+    const lit = Math.max(0, Math.min(CARDS.length - 1, Math.floor((frame - 40) / 14)));
+    st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 170, 190));
+    st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 175, 190));
+    st.yaw = Math.atan2(mePos.x, mePos.z) * ease(prog(frame, 180, 225));
+    st.turning = prog(frame, 180, 190) * (1 - prog(frame, 215, 228));
+    st.point = 0;
+    st.pointAt = mePos.clone().setY(mePos.y + 0.1);
+    st.pointAimK = 0.92 * ease(prog(frame, 222, 246)) * (1 - ease(prog(frame, 304, 322)));
+    st.lookK = Math.max(st.lookK, prog(frame, 215, 235)); if (frame >= 190) st.look = mePos.clone();
+    st.hatTouch = Math.sin(Math.PI * prog(frame, 300, 345));
+    agent.updateAt(t);
+  }
   return (
     <>
       <color attach="background" args={["#040404"]} />
       <fog attach="fog" args={["#040404", 3, 9]} />
-      <ambientLight intensity={0.06 + 0.1 * lights} />
-      {/* noir key from high above + hard rim from behind */}
-      <spotLight position={[0, 6, 0.5]} angle={0.42} penumbra={0.5} intensity={40 * lights} distance={12} color="#ffffff" />
-      <pointLight position={[0, 2.2, -1.6]} intensity={14 * lights} distance={5} color="#ffffff" />
-      <pointLight position={[0, 2.6, 0]} intensity={4 * lights} distance={6} color="#dcdcdc" />
+      <hemisphereLight args={["#9aa4b4", "#141010", 0.35 * lights]} />
+      {/* noir key from above-front, hard rim from behind, a soft fill from the camera side */}
+      <spotLight position={[1.2, 4.2, 2.2]} angle={0.5} penumbra={0.55} intensity={90 * lights} distance={10} decay={2} color="#ffffff" castShadow shadow-mapSize={[1024, 1024]} target-position={[0, 1, 0]} />
+      <directionalLight position={[-1.5, 2.4, -2.5]} intensity={3.2 * lights} color="#ffffff" />
+      <directionalLight position={[2, 1.6, 2]} intensity={0.5 * lights} color="#ffffff" />
       {/* floor with venetian-blind stripes of light */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[6, 64]} /><meshStandardMaterial color="#0a0a0a" roughness={0.9} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[6, 64]} /><meshStandardMaterial color="#0a0a0a" roughness={0.9} /></mesh>
       {Array.from({ length: 7 }, (_, k) => (
         <mesh key={k} rotation={[-Math.PI / 2, 0, 0.5]} position={[-0.9 + k * 0.32, 0.002, 0.4]}>
           <planeGeometry args={[0.14, 3.2]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.05 * lights} depthWrite={false} />
         </mesh>
       ))}
-      <Agent point={point} turn={turn} />
+      {agent ? <><primitive object={agent.root} /><primitive object={agent.hat} /><primitive object={agent.gun} /><primitive object={agent.props} /></> : null}
       {/* evidence ring: cards face the centre */}
       {pos.map((p, i) => {
         const on = prog(frame, 40 + i * 14, 58 + i * 14);
@@ -179,19 +187,28 @@ const Scene: React.FC<{ tex: THREE.CanvasTexture[] | null }> = ({ tex }) => {
 export const RasidIntro: React.FC = () => {
   const frame = useCurrentFrame();
   const tex = useCardTextures();
+  const agent = useAgent();
   const { width, height } = useVideoConfig();
   const portrait = height > width;
-  const title = prog(frame, 236, 262);
+  const title = prog(frame, 300, 326);
   return (
     <AbsoluteFill style={{ background: "#040404" }}>
       <AbsoluteFill style={{ filter: "contrast(1.08)" }}>
-        <ThreeCanvas width={width} height={height} dpr={1} gl={{ antialias: true }}>
-          <Scene tex={tex} />
-        </ThreeCanvas>
+        {/* mount the 3D root only once the character and the cards exist, so its first frame already holds them */}
+        {agent && tex ? (
+          <ThreeCanvas width={width} height={height} dpr={1} shadows gl={{ antialias: true }}>
+            <Scene tex={tex} agent={agent} />
+          </ThreeCanvas>
+        ) : null}
       </AbsoluteFill>
+      {/* sound: heartbeat under the dark, the spy theme as the files light up (Pixabay licence, from the user's pack) */}
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * interpolate(f, [320, 358], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f, [0, 60, 270, 313], [0, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
+      <Sequence from={222} durationInFrames={20}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.5} /></Sequence>
+      <Sequence from={300} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       {/* film grain + vignette */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
-      <AbsoluteFill style={{ opacity: 0.07, backgroundImage: `repeating-linear-gradient(${frame * 37}deg, #fff 0 1px, transparent 1px 3px)` }} />
+      <AbsoluteFill style={{ opacity: 0.07, backgroundImage: `repeating-linear-gradient(${30 + ((frame * 37) % 60)}deg, #fff 0 1px, transparent 1px 3px)` }} />
       {/* title */}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 300 : 150, textAlign: "center", color: PAPER, opacity: title, transform: `translateY(${(1 - title) * 16}px)` }}>
         <div style={{ fontFamily: mono, fontSize: portrait ? 26 : 20, letterSpacing: 8, color: ORANGE }}>AGENT 007</div>
@@ -199,7 +216,7 @@ export const RasidIntro: React.FC = () => {
         <div style={{ fontFamily: text, fontSize: portrait ? 34 : 28, opacity: 0.8, marginTop: 6, direction: "rtl" }}>يقرأ السوق… ويطلع لك بقرار واحد.</div>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 80 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 20 : 16, color: PAPER, opacity: 0.55 * prog(frame, 30, 60) }}>
-        نموذج أولي للشخصية · قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦
+        الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦
       </div>
     </AbsoluteFill>
   );

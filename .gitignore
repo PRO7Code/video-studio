@@ -44,3 +44,5 @@ __pycache__/
 *.log
 out/
 projects/tasam/intelligence-layer/public/client/
+# Rased character pack: Mixamo model + Pixabay music must not be redistributed as standalone assets (repo is public)
+projects/tasam/intelligence-layer/public/rased/
