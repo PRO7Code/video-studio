@@ -21,7 +21,7 @@ import { applyCamera } from "./camera";
 const MAIN = 1070;
 /** TAWSAM opening: the approved «أفق الحسم» intro, then crossing 08 «ما بعد الأفق» through the mark into the decision
  * room (both captured frame-exact from Tawsam-edu, never redrawn); it dissolves into the agent's room */
-const OPEN = 666;
+const OPEN = 528; // cut as the camera enters the logo bar, before the old Tawsam-edu room builds
 export const RASID_DURATION = OPEN + MAIN;
 export type RasidTransition = "smoke" | "dive";
 const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
@@ -486,7 +486,7 @@ const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
   return <AbsoluteFill style={{ background: blobs.join(","), filter: "blur(18px)", opacity: Math.min(1, k * 1.15) }} />;
 };
 
-const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand }> = ({ transition, brand }) => {
+const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDelay?: number }> = ({ transition, brand, hbDelay = 0 }) => {
   const frame = useCurrentFrame();
   const tex = useGlassTextures(brand);
   const agent = useAgent();
@@ -506,7 +506,7 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand }> = 
       {transition === "smoke" ? <SmokeWall frame={frame} /> : null}
       {gold > 0 ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, rgba(255,240,210,${gold}) 0%, rgba(255,179,71,${0.95 * gold}) 35%, rgba(120,60,10,${0.9 * gold}) 100%)` }} /> : null}
       {/* sound: heartbeat under the dark, the spy theme (Pixabay licence, from the user's pack), a shot per panel */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * (hbDelay > 0 ? interpolate(f, [0, hbDelay, hbDelay + 45], [0, 0, 1], { extrapolateRight: "clamp" }) : 1) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, MAIN - 50, MAIN - 4], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
       {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
       <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
@@ -535,17 +535,19 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
   return (
     <AbsoluteFill style={{ background: "#0B0C0F" }}>
       <Sequence from={OPEN - 24}>
-        <RasidMain transition={transition} brand={brand} />
+        <RasidMain transition={transition} brand={brand} hbDelay={50} />
       </Sequence>
       {frame < OPEN ? (
-        <AbsoluteFill style={{ opacity: 1 - out }}>
+        <AbsoluteFill style={{ opacity: 1 - out, transform: `scale(${1 + 0.18 * out * out})` }}>
           <OffthreadVideo src={staticFile("rased/tawsam-open.mp4")} muted style={{ width: "100%", height: "100%", objectFit: portrait ? "cover" : "fill" }} />
         </AbsoluteFill>
       ) : null}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, OPEN - 30, OPEN], [0, 1, 1, 0], { extrapolateRight: "clamp" })} />
+      {/* heartbeat ticks out before the logo closes; the room entry gets its own riser + impact */}
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, 380, 430], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
-      <Sequence from={442} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.7} /></Sequence>
-      <Sequence from={500} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.45} /></Sequence>
+      <Sequence from={436} durationInFrames={72}><Audio src={staticFile("rased/sfx/room-riser.wav")} volume={0.45} /></Sequence>
+      <Sequence from={496} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.4} /></Sequence>
+      <Sequence from={508} durationInFrames={105}><Audio src={staticFile("rased/sfx/room-impact.wav")} volume={0.75} /></Sequence>
     </AbsoluteFill>
   );
 };
