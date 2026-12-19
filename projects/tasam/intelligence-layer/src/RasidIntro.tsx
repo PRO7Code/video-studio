@@ -543,7 +543,7 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
         </AbsoluteFill>
       ) : null}
       {/* heartbeat ticks out before the logo closes; the room entry gets its own riser + impact */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, 380, 430], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, 390, 450], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
       <Sequence from={436} durationInFrames={72}><Audio src={staticFile("rased/sfx/room-riser.wav")} volume={0.45} /></Sequence>
       <Sequence from={496} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.4} /></Sequence>
