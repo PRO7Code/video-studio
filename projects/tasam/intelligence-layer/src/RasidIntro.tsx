@@ -19,9 +19,9 @@ import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
 const MAIN = 1070;
-/** TAWSAM opening: the approved «أفق الحسم» intro (captured frame-exact from Tawsam-edu, never redrawn), up to the
- * moment the mark shatters into the TAWSAM space; the camera then arrives in the agent's room */
-const OPEN = 483;
+/** TAWSAM opening: the approved «أفق الحسم» intro, then crossing 08 «ما بعد الأفق» through the mark into the decision
+ * room (both captured frame-exact from Tawsam-edu, never redrawn); it dissolves into the agent's room */
+const OPEN = 666;
 export const RASID_DURATION = OPEN + MAIN;
 export type RasidTransition = "smoke" | "dive";
 const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
@@ -531,10 +531,10 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
   const frame = useCurrentFrame();
   const { height, width } = useVideoConfig();
   const portrait = height > width;
-  const out = prog(frame, OPEN - 8, OPEN);
+  const out = prog(frame, OPEN - 24, OPEN);
   return (
     <AbsoluteFill style={{ background: "#0B0C0F" }}>
-      <Sequence from={OPEN - 8}>
+      <Sequence from={OPEN - 24}>
         <RasidMain transition={transition} brand={brand} />
       </Sequence>
       {frame < OPEN ? (
@@ -544,7 +544,8 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
       ) : null}
       <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, OPEN - 30, OPEN], [0, 1, 1, 0], { extrapolateRight: "clamp" })} />
       <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
-      <Sequence from={448} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.7} /></Sequence>
+      <Sequence from={442} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.7} /></Sequence>
+      <Sequence from={500} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.45} /></Sequence>
     </AbsoluteFill>
   );
 };

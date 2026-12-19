@@ -71,3 +71,65 @@ export const alsaifFaults: NonNullable<FilmConfig["faults"]> = [
 
 export const ALSAIF_CLIENT = { nameAr: "السيف غاليري", nameEn: "ALSAIF GALLERY", logo: "client/alsaif-gallery-icon.png", color: "#C8202F" };
 export const forAlsaif = (c: FilmConfig): FilmConfig => ({ ...c, client: ALSAIF_CLIENT, sources: alsaifSources, outputs: alsaifOutputs, faults: alsaifFaults });
+
+/* ===================== REAL version (19 Dec 2026) =====================
+ * Every price below: Google Shopping Saudi Arabia via DataForSEO, 19 Dec 2026 (06:31 and 09:12 KSA), exact model match.
+ * Search volumes: Google Ads average monthly searches via DataForSEO. Recommendations are suggestions, labelled so.
+ * See docs/alsaif-price-radar-2026-12-19.md and docs/alsaif-trial-pull-2026-12-19.md. */
+export const alsaifRealSources: DataSource[] = [
+  { id: "site", labelAr: "موقع السيف غاليري", labelEn: "Alsaif web", shape: "box" },
+  { id: "amazon", labelAr: "أمازون", labelEn: "Amazon", shape: "octahedron" },
+  { id: "noon", labelAr: "نون", labelEn: "Noon", shape: "icosahedron" },
+  { id: "extra", labelAr: "إكسترا", labelEn: "eXtra", shape: "dodecahedron" },
+  { id: "saco", labelAr: "ساكو", labelEn: "SACO", shape: "torus" },
+  { id: "sbaie", labelAr: "السبيعي", labelEn: "Al Subaie", shape: "octahedron" },
+  { id: "search", labelAr: "بحث قوقل", labelEn: "Google search", shape: "knot" },
+  { id: "app", labelAr: "تطبيق السيف غاليري", labelEn: "Alsaif app", shape: "box" },
+];
+
+export const alsaifRealStory: Story = {
+  ...alsaifStory,
+  chapters: alsaifStory.chapters.map((c) => c.num === "03"
+    ? { ...c, bodyAr: "الأسعار والعروض في أمازون ونون وإكسترا والسبيعي، وحجم البحث في قوقل — كل رقم بتاريخه ومصدره." }
+    : c.num === "04" ? { ...c, bodyAr: "أسعاره لنفس موديلاتك، وعروضه… محفوظة ومؤرَّخة." } : c),
+  events: [
+    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "أمازون: قلاية فيليبس بـ ٦٤٠ بدل ١٬١٩٩ ر.س", kind: "marketplace" },
+    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "إكسترا: ثلاجة RT38CG6420 بـ ٢٬٥٠٩ · سعرك ٢٬٥٩٩", kind: "competitor" },
+    { dateAr: "Google Ads · شهري", titleAr: "«قلاية هوائية»: ٢٧٬١٠٠ بحث شهريًا", kind: "keyword" },
+    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "السبيعي: ثلاجة RT58K7050 بـ ٣٬٥٧٠ · سعرك ٣٬٨٩٩", kind: "competitor" },
+    { dateAr: "١٩ ديسمبر · ٦:٣١ ص", titleAr: "نون: قلاية NA230 بـ ٤٠٢ · إكسترا ٤٩٨", kind: "marketplace" },
+    { dateAr: "١٩ ديسمبر · ٩:١٢ ص", titleAr: "إكسترا: ثلاجة RS57DG4000M9ZA بـ ٣٬٢٩٩ · سعرك ٣٬٦٩٩", kind: "price" },
+    { dateAr: "١٩ ديسمبر · ٩:١٢ ص", titleAr: "منقي هواء AC4220: أنت أرخص من إكسترا بـ ٤٠٠", kind: "price" },
+  ],
+  pattern: { from: 7, to: 1, textAr: "نمط اليوم: ٣ ثلاجات بنفس الموديل… وسعرك أعلى في الثلاث" },
+  dossier: {
+    tagAr: "ملف منافس",
+    titleAr: "إكسترا",
+    rows: [
+      { labelAr: "ثلاجة RT38CG6420 · ر.س", value: 2509 },
+      { labelAr: "ثلاجة RS57DG4000M9ZA · ر.س", value: 3299 },
+      { labelAr: "منقي هواء AC4220 · ر.س", value: 2099 },
+      { labelAr: "قلاية NA230 · ر.س", value: 498 },
+    ],
+    footAr: "أسعار حقيقية · Google Shopping · ١٩ ديسمبر ٢٠٢٦",
+  },
+};
+
+const REAL_BADGE = "توصية مقترحة · بيانات حقيقية";
+export const alsaifRealOutputs: Output[] = [
+  { kind: "decision", icon: "check", titleAr: "توصية · الأسعار", titleEn: "", actionAr: "راجع سعر الثلاجة اليوم", detailAr: "أو توصيل وتركيب مجاني بدل كسر السعر", status: "concept", badgeAr: REAL_BADGE, stampAr: "جاهزة للتنفيذ", alert: warn("الأسعار", "إكسترا: نفس ثلاجتك بـ ٣٬٢٩٩", "سعرك ٣٬٦٩٩ · فرق ٤٠٠ ر.س") },
+  { kind: "decision", icon: "check", titleAr: "توصية · المنصات", titleEn: "", actionAr: "جهّز عرض القلايات قبل الويكند", detailAr: "«قلاية هوائية» ٢٧ ألف بحث شهريًا", status: "concept", badgeAr: REAL_BADGE, stampAr: "جاهزة للتنفيذ", alert: warn("المنصات", "أمازون: قلاية فيليبس ٦٤٠ بدل ١٬١٩٩", "قوقل يعلّمها «سعر مخفَّض»") },
+  { kind: "decision", icon: "check", titleAr: "توصية · الإعلانات", titleEn: "", actionAr: "ابرز سعر منقي الهواء في إعلانك", detailAr: "أنت أرخص… خلّ العميل يعرف", status: "concept", badgeAr: REAL_BADGE, stampAr: "جاهزة للتنفيذ", alert: { titleAr: "فرصة · منقي هواء AC4220", titleEn: "", actionAr: "سعرك ١٬٦٩٩ · إكسترا ٢٬٠٩٩", detailAr: "أنت أرخص بـ ٤٠٠ ر.س" } },
+];
+
+export const alsaifRealFaults: NonNullable<FilmConfig["faults"]> = [
+  { roleAr: "مدير المتجر الإلكتروني", labelAr: "نفس ثلاجتك عند إكسترا أرخص بـ ٤٠٠ ر.س", subAr: "RS57DG4000M9ZA · ١٩ ديسمبر" },
+  { roleAr: "مدير المبيعات", labelAr: "السبيعي يبيع نفس ثلاجتك بـ ٣٢٩ أقل", subAr: "RT58K7050 · ١٩ ديسمبر" },
+  { roleAr: "مدير التسويق", labelAr: "أمازون ينزّل قلاية فيليبس لـ ٦٤٠ بدل ١٬١٩٩", subAr: "و«قلاية هوائية» ٢٧ ألف بحث شهريًا" },
+];
+
+export const forAlsaifReal = (c: FilmConfig): FilmConfig => ({
+  ...c, client: ALSAIF_CLIENT, sources: alsaifRealSources, outputs: alsaifRealOutputs, faults: alsaifRealFaults,
+  conceptNoteAr: "بيانات حقيقية: Google Shopping و Google Ads عبر DataForSEO · السعودية · ١٩ ديسمبر ٢٠٢٦ — التوصيات مقترحة",
+  conceptNoteEn: "Real data · Google Shopping & Google Ads via DataForSEO · 19 Dec 2026 · recommendations are suggestions",
+});
