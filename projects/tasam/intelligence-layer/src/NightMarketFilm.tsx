@@ -105,8 +105,8 @@ const EVENTS: Ev[] = [
   { at: 150, clock: "١١:٤٠ م", where: "الرياض", text: "أمازون: القلاية أرخص بـ ١٠ ر.س", sub: "سعرك لم يتغيّر", p: geo(24.71, 46.68), dx: -190 },
   { at: 205, clock: "١:١٥ ص", where: "جدة", text: "إكسترا: ١٥٪ على الثلاجات", sub: "العرض ينتهي الخميس", p: geo(21.54, 39.17) },
   { at: 260, clock: "٢:٣٠ ص", where: "الدمام", text: "ساكو: تشكيلة أواني جديدة", sub: "منافسة على فئتك الأقوى", p: geo(26.43, 50.1), dx: 70 },
-  { at: 315, clock: "٣:١٠ ص", where: "أونلاين", text: "منافس يسبقك على «قلاية هوائية»", sub: "ترتيبك نزل للصفحة الثانية", p: ONLINE },
-  { at: 370, clock: "٤:٢٠ ص", where: "أونلاين", text: "منشور إكسترا · الأكثر تعليقًا", sub: "عملاؤك يتفاعلون معه", p: ONLINE },
+  { at: 315, clock: "٣:١٠ ص", where: "أونلاين", text: "منافس يسبقك على «قلاية هوائية»", sub: "ترتيبك نزل للصفحة الثانية", p: ONLINE, dx: -60 },
+  { at: 370, clock: "٤:٢٠ ص", where: "أونلاين", text: "منشور إكسترا · الأكثر تعليقًا", sub: "عملاؤك يتفاعلون معه", p: ONLINE, dx: -60 },
 ];
 const RED = "#FF5A4A";
 const LAYER_LIFT = 0.7; // TAWSAM sky hangs this far above its usual height
@@ -159,34 +159,34 @@ const orbit = (shots: Shot[], end: number): Key[] => {
 
 const CAM_WIDE: Key[] = orbit([
   { f: 0, a: -30, r: 16.8, h: 10.4, t: [0, 0, 0.2], fov: 32 },
-  { f: 150, a: -16, r: 14.8, h: 9.8, t: [0.2, 0, 0.2], fov: 32 },
-  { f: 300, a: -2, r: 13.8, h: 9.2, t: [0, 0.1, 0.2], fov: 32 },
-  { f: 420, a: 12, r: 13.6, h: 9.4, t: [0, 0.2, 0.2], fov: 32 },
-  { f: 500, a: 6, r: 18.2, h: 13.4, t: [0, 1.2, -0.2], fov: 32 },
-  { f: 630, a: -8, r: 17.6, h: 13.0, t: [0, 1.1, -0.2], fov: 32 },
-  { f: 690, a: -10, r: 15.2, h: 11.4, t: [0, 1.0, 0.4], fov: 32, dx: -2.3 },
-  { f: 850, a: -4, r: 14.8, h: 11.2, t: [0, 1.0, 0.4], fov: 32, dx: -2.1 },
-  { f: 900, a: -22, r: 14.4, h: 10.8, t: [0, 0.6, 0.3], fov: 32 },
-  { f: 1040, a: 24, r: 15.0, h: 11.2, t: [0, 0.8, 0.2], fov: 32 },
-  { f: 1260, a: 60, r: 18.6, h: 12.6, t: [0, 0.6, 0.2], fov: 32 },
-  { f: 1480, a: 96, r: 19.4, h: 13.4, t: [0, 0.6, 0.2], fov: 32 },
-  { f: 1640, a: 112, r: 20.5, h: 16.0, t: [0, 3.4, 0], fov: 32 },
+  { f: 150, a: 0, r: 14.8, h: 9.8, t: [0.2, 0, 0.2], fov: 32 },
+  { f: 300, a: 35, r: 13.8, h: 9.2, t: [0, 0.1, 0.2], fov: 32 },
+  { f: 420, a: 70, r: 13.6, h: 9.4, t: [0, 0.2, 0.2], fov: 32 },
+  { f: 500, a: 100, r: 18.2, h: 13.4, t: [0, 1.2, -0.2], fov: 32 },
+  { f: 630, a: 140, r: 17.6, h: 13.0, t: [0, 1.1, -0.2], fov: 32 },
+  { f: 690, a: 165, r: 15.2, h: 11.4, t: [0, 1.0, 0.4], fov: 32, dx: -2.3 },
+  { f: 850, a: 195, r: 14.8, h: 11.2, t: [0, 1.0, 0.4], fov: 32, dx: -2.1 },
+  { f: 900, a: 215, r: 14.4, h: 10.8, t: [0, 0.6, 0.3], fov: 32 },
+  { f: 1040, a: 250, r: 15.0, h: 11.2, t: [0, 0.8, 0.2], fov: 32 },
+  { f: 1260, a: 285, r: 18.6, h: 12.6, t: [0, 0.6, 0.2], fov: 32 },
+  { f: 1480, a: 318, r: 19.4, h: 13.4, t: [0, 0.6, 0.2], fov: 32 },
+  { f: 1640, a: 330, r: 20.5, h: 16.0, t: [0, 3.4, 0], fov: 32 },
 ], 1640);
 
 // portrait: higher, more top-down so the whole country fits the narrow frame; gentler arcs
 const CAM_TALL: Key[] = orbit([
-  { f: 0, a: -18, r: 13.6, h: 20.5, t: [0, 0, -1.3], fov: 50 },
-  { f: 150, a: -9, r: 12.8, h: 19.8, t: [0.1, 0, -1.3], fov: 50 },
-  { f: 420, a: 8, r: 12.6, h: 19.4, t: [0, 0.2, -1.3], fov: 50 },
-  { f: 500, a: 4, r: 16.4, h: 23.0, t: [0, 1.2, -1.5], fov: 50 },
-  { f: 630, a: -6, r: 16.0, h: 22.6, t: [0, 1.1, -1.5], fov: 50 },
-  { f: 690, a: -4, r: 13.9, h: 21.0, t: [0, 0.6, -1.3], fov: 50 },
-  { f: 850, a: 0, r: 13.7, h: 20.8, t: [0, 0.6, -1.3], fov: 50 },
-  { f: 900, a: -14, r: 13.3, h: 20.0, t: [0, 0.4, -1.3], fov: 50 },
-  { f: 1040, a: 14, r: 13.9, h: 20.6, t: [0, 0.6, -1.3], fov: 50 },
-  { f: 1260, a: 40, r: 15.0, h: 22.0, t: [0, 0.6, -1.0], fov: 50 },
-  { f: 1480, a: 70, r: 15.6, h: 22.6, t: [0, 0.6, -1.0], fov: 50 },
-  { f: 1640, a: 84, r: 19.0, h: 25.0, t: [0, 3.4, 0], fov: 50 },
+  { f: 0, a: -20, r: 13.6, h: 20.5, t: [0, 0, -1.3], fov: 50 },
+  { f: 150, a: 0, r: 12.8, h: 19.8, t: [0.1, 0, -1.3], fov: 50 },
+  { f: 420, a: 60, r: 12.6, h: 19.4, t: [0, 0.2, -1.3], fov: 50 },
+  { f: 500, a: 85, r: 16.4, h: 23.0, t: [0, 1.2, -1.5], fov: 50 },
+  { f: 630, a: 120, r: 16.0, h: 22.6, t: [0, 1.1, -1.5], fov: 50 },
+  { f: 690, a: 150, r: 13.9, h: 21.0, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 850, a: 180, r: 13.7, h: 20.8, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 900, a: 200, r: 13.3, h: 20.0, t: [0, 0.4, -1.3], fov: 50 },
+  { f: 1040, a: 235, r: 13.9, h: 20.6, t: [0, 0.6, -1.3], fov: 50 },
+  { f: 1260, a: 270, r: 15.0, h: 22.0, t: [0, 0.6, -1.0], fov: 50 },
+  { f: 1480, a: 310, r: 15.6, h: 22.6, t: [0, 0.6, -1.0], fov: 50 },
+  { f: 1640, a: 340, r: 19.0, h: 25.0, t: [0, 3.4, 0], fov: 50 },
 ], 1640);
 
 const clampX = (x: number, w: number, W: number) => Math.max(24, Math.min(W - w - 24, x));
@@ -211,7 +211,7 @@ const SaudiMap: React.FC<{ appear: number; edge: string; accent: string; gold: n
   return (
     <group>
       <mesh geometry={geom} rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
-        <meshPhysicalMaterial color="#1a202b" metalness={0.45} roughness={0.3} clearcoat={1} clearcoatRoughness={0.2} transparent={appear < 1} opacity={appear} />
+        <meshPhysicalMaterial color="#1a202b" metalness={0.3} roughness={0.78} clearcoat={0.15} clearcoatRoughness={0.6} envMapIntensity={0.12} specularIntensity={0.25} transparent={appear < 1} opacity={appear} />
       </mesh>
       {/* @ts-expect-error three line element (not svg) */}
       <line geometry={rim}>
@@ -331,7 +331,7 @@ const Clock: React.FC<{ config: FilmConfig }> = ({ config }) => {
   const portrait = height > width;
   const c = config.brand.colors;
   // the phone carries the time during its beat
-  const a = prog(frame, 10, 30) * (1 - prog(frame, T.endStart - 10, T.endStart + 6)) * (portrait ? 1 : 1 - prog(frame, T.phoneIn - 6, T.phoneIn + 8) * (1 - prog(frame, T.phoneOut - 4, T.phoneOut + 10)));
+  const a = prog(frame, 10, 30) * (1 - prog(frame, T.dataIn - 10, T.dataIn + 6)) * (portrait ? 1 : 1 - prog(frame, T.phoneIn - 6, T.phoneIn + 8) * (1 - prog(frame, T.phoneOut - 4, T.phoneOut + 10)));
   const { txt, ampm, night } = clockAt(frame);
   const jump = Math.max(0, 1 - Math.abs(frame - T.offerIn) / 10);
   return (
@@ -368,7 +368,7 @@ const EventTags: React.FC<{ config: FilmConfig }> = ({ config }) => {
         const col = caught > 0.5 ? c.insight : RED;
         const W = portrait ? 380 : 330;
         return (
-          <div key={i} style={{ position: "absolute", left: clampX(pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), W + (portrait ? 36 : 32), width), top: pr.y - (portrait ? 150 : 128) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+          <div key={i} style={{ position: "absolute", left: clampX(pr.x - W / 2 + (e.dx ?? 0) * (portrait ? 0.6 : 1), W + (portrait ? 36 : 32), width), top: Math.max((portrait ? 250 : web ? 40 : 150) + (web ? (portrait ? 140 : 118) : 0), pr.y - (portrait ? 150 : 128)) - stackUp * (portrait ? 140 : 118), width: W, opacity: a, transform: `translateY(${(1 - a) * 10}px)`, direction: "rtl", background: "rgba(10,12,16,0.86)", borderTop: `3px solid ${col}`, padding: portrait ? "12px 18px" : "10px 16px", boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: text, fontSize: portrait ? 19 : 16, opacity: 0.85, color: col }}>
               <span>{e.where}</span>
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{e.clock}</span>

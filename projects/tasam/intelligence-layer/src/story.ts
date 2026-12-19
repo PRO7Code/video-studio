@@ -91,8 +91,16 @@ export const EXPLAINER_CAMERA: Key[] = [
   { f: 330, pos: [0.9, 2.9, 16.0], target: [0, 0.35, 1.9], fov: 30 },
   { f: 470, pos: [-0.9, 2.5, 14.6], target: [0, 0.25, 2.2], fov: 30 },
   { f: 580, pos: [-2.4, 3.6, 12.0], target: [0, 0.6, 0.8], fov: 30 },
-  { f: 720, pos: [-4.6, 3.4, 9.6], target: [0, 1.0, 0], fov: 30 },
-  { f: 850, pos: [3.6, 3.6, 10.4], target: [0, 1.1, 0], fov: 30 },
+  // a full 360° around the knowledge core while TAWSAM analyses the market
+  ...Array.from({ length: 59 }, (_, i): Key => {
+    const f = 610 + i * 6;
+    const u = (f - 580) / (960 - 580);
+    const e = u * u * (3 - 2 * u);
+    const ang = ((-12 + (372.6 + 12) * e) * Math.PI) / 180;
+    const r = 11.45 + (13.7 - 11.45) * e, h = 3.6 + (4.8 - 3.6) * e;
+    const t: Key["target"] = [0, 0.6 + (1.6 - 0.6) * e, 0.8 * (1 - e)];
+    return { f, pos: [t[0] + Math.sin(ang) * r, h, t[2] + Math.cos(ang) * r], target: t, fov: 30 };
+  }),
   { f: 960, pos: [3.0, 4.8, 13.4], target: [0, 1.6, 0], fov: 30 },
   { f: 1080, pos: [1.5, 6.0, 13.2], target: [0, 3.35, 0], fov: 30 },
   { f: 1230, pos: [1.0, 5.8, 13.3], target: [0, 3.5, 0], fov: 30 },
