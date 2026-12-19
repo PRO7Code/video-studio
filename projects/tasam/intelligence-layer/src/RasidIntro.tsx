@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
-import { AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshReflectorMaterial } from "@react-three/drei";
@@ -18,7 +18,11 @@ import { buildAgent } from "./three/rased/rig2";
 import { arabic, mono, text } from "./fonts";
 import { applyCamera } from "./camera";
 
-export const RASID_DURATION = 360;
+const MAIN = 660;
+/** TAWSAM logo opening: the logo lands, then the camera pushes through it into the room */
+const OPEN = 110;
+export const RASID_DURATION = OPEN + MAIN;
+export type RasidTransition = "smoke" | "dive";
 const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const prog = (f: number, a: number, b: number) => clamp((f - a) / (b - a));
@@ -37,13 +41,40 @@ const CARDS: Card[] = [
 const RING = 4.9;
 const PW = 2.4, PH = 1.58;
 const ME = CARDS.findIndex((c) => c.me);
+const TAU = Math.PI * 2;
+/** the shooting run: competitors in ring order, starting next to the client on one side and ending next to it on the other */
+const TGT = [4, 5, 6, 0, 1, 2];
+const SHOTS = [214, 236, 255, 271, 284, 295];
+const yawOfCard = (i: number) => (i / CARDS.length) * TAU - (i > ME ? TAU : 0);
+const TY = TGT.map(yawOfCard);
+const ME_Y = (ME / CARDS.length) * TAU;
+const HIT: Record<number, number> = Object.fromEntries(TGT.map((i, k) => [i, SHOTS[k] + 1]));
+const yawAt = (f: number) => {
+  let y = TY[0] * ease(prog(f, 182, 206));
+  for (let k = 1; k < TGT.length; k++) y += (TY[k] - TY[k - 1]) * ease(prog(f, SHOTS[k - 1] + 4, SHOTS[k] - 2));
+  return y + (ME_Y - TY[TY.length - 1]) * ease(prog(f, 302, 328));
+};
+const SWAP = 470; // the radar scene starts here (behind the smoke or the gold flash)
+
+/** the radar after the shootout: real Google Shopping findings for the client, 19 Dec 2026, exact model match only */
+type Radar = { name: string; model: string; l1: string; l2: string; tone: "warn" | "good" | "even" | "me" };
+const RADAR: Radar[] = [
+  { name: "ثلاجة سامسونج ٥٦٤ لتر", model: "RS57DG4000M9ZA", l1: "السيف ٣٬٦٩٩ · إكسترا ٣٬٢٩٩", l2: "أغلى بـ ٤٠٠ ر.س", tone: "warn" },
+  { name: "فريزر هايسنس ٢٩٧ لتر", model: "CHF300DD", l1: "السيف ١٬٣٩٩ · الشويرد ١٬٢٥٤", l2: "أغلى بـ ١٤٥ ر.س", tone: "warn" },
+  { name: "منقي هواء فيليبس", model: "AC4220", l1: "السيف ١٬٦٩٩ · إكسترا ٢٬٠٩٩", l2: "أرخص بـ ٤٠٠ ر.س", tone: "good" },
+  { name: "السيف غاليري", model: "RADAR · 50 SKU", l1: "رادار اليوم · ٥٠ منتج", l2: "١٣ تطابق دقيق بالموديل", tone: "me" },
+  { name: "خلاط كينوود ١٥٠٠ واط", model: "OWBLM92", l1: "السيف ٩٩٩ بدل ١٬٢٩٩", l2: "ما ظهر منافس بنفس الموديل", tone: "good" },
+  { name: "تلفزيون سامسونج ٥٥ بوصة", model: "UA55M80HAUXSA", l1: "السيف ٢٬٣٩٩", l2: "ما ظهر منافس بنفس الموديل", tone: "good" },
+  { name: "منقي هواء فيليبس", model: "AC4220", l1: "السيف ١٬٦٩٩ · نون ١٬٦٨٣٫٥٥", l2: "الفرق ١٥ ر.س فقط", tone: "even" },
+];
+const MINT = "#7CFFB2", RED = "#FF7A5C";
 const cardPos = (i: number): THREE.Vector3 => {
   const a = (i / CARDS.length) * Math.PI * 2;
   return new THREE.Vector3(Math.sin(a) * RING, 1.95 + (i % 2 ? 0.45 : -0.1), Math.cos(a) * RING);
 };
 
 /** projected-glass panel faces: transparent canvases with glowing text, drawn once fonts and the client logo are ready */
-type Tex = { face: THREE.CanvasTexture[]; reveal: THREE.CanvasTexture; halo: THREE.CanvasTexture; sweep: THREE.CanvasTexture[] };
+type Tex = { face: THREE.CanvasTexture[]; radar: THREE.CanvasTexture[]; reveal: THREE.CanvasTexture; halo: THREE.CanvasTexture; sweep: THREE.CanvasTexture[]; crack: THREE.CanvasTexture; smoke: THREE.CanvasTexture; floor: THREE.CanvasTexture };
 const useGlassTextures = () => {
   const [tex, setTex] = useState<Tex | null>(null);
   const [handle] = useState(() => delayRender("rasid glass"));
@@ -85,6 +116,47 @@ const useGlassTextures = () => {
         glowText(g, me ? "CLIENT · PARTNER" : "VERIFIED · 19 DEC 2026", 70, H - 70, `400 30px "${mono}"`, glow, 10);
         g.textAlign = "right"; glowText(g, me ? "TAWSAM · RASID" : `FILE 00${i + 1}`, W - 70, H - 70, `400 30px "${mono}"`, glow, 10);
       }));
+      const radar = RADAR.map((c) => mk((g) => {
+        const me = c.tone === "me", glow = me ? AMBER : ICE;
+        const col = c.tone === "warn" ? RED : c.tone === "good" ? MINT : me ? AMBER : "#FFFFFF";
+        panel(g, glow, me ? "rgba(255,150,40,0.18)" : "rgba(120,200,255,0.10)");
+        if (me && logo.naturalWidth) { g.shadowColor = AMBER; g.shadowBlur = 30; g.drawImage(logo, 70, 70, 170, 170); g.shadowBlur = 0; }
+        g.direction = "rtl"; g.textAlign = "right";
+        glowText(g, c.name, W - 70, 150, `700 ${me ? 92 : 74}px "${text}"`, me ? AMBER : "#FFFFFF", 22);
+        glowText(g, c.l1, W - 70, 285, `500 54px "${text}"`, me ? "#FFE2BC" : "#D8F2FF", 12);
+        glowText(g, c.l2, W - 70, 420, `700 ${c.l2.length > 18 ? 50 : 70}px "${text}"`, col, 26);
+        g.direction = "ltr"; g.textAlign = "left";
+        glowText(g, "GOOGLE SHOPPING · 19 DEC 2026", 70, H - 70, `400 28px "${mono}"`, glow, 10);
+        g.textAlign = "right"; glowText(g, c.model, W - 70, H - 70, `400 28px "${mono}"`, glow, 10);
+      }));
+      const crack = mk((g) => {
+        const cx = W * 0.42, cy = H * 0.46, rnd = (k: number) => { const x = Math.sin(k * 91.7 + 13.1) * 43758.5453; return x - Math.floor(x); };
+        g.strokeStyle = "rgba(255,255,255,0.9)"; g.shadowColor = "#ffffff"; g.shadowBlur = 8; g.lineCap = "round";
+        for (let k = 0; k < 15; k++) {
+          let a = (k / 15) * Math.PI * 2 + rnd(k) * 0.3, x = cx, y = cy; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, y);
+          for (let j = 0; j < 7; j++) { a += (rnd(k * 7 + j) - 0.5) * 0.5; const L = 40 + rnd(k + j * 3) * 70; x += Math.cos(a) * L; y += Math.sin(a) * L; g.lineTo(x, y); g.lineWidth = Math.max(0.8, 3.2 - j * 0.4); }
+          g.stroke();
+        }
+        g.lineWidth = 1.6;
+        for (const R of [46, 110, 190]) { g.beginPath(); for (let k = 0; k <= 15; k++) { const a = (k / 15) * Math.PI * 2, rr = R * (0.85 + rnd(k + R) * 0.3); if (k === 0) g.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.stroke(); }
+        const r = g.createRadialGradient(cx, cy, 0, cx, cy, 60); r.addColorStop(0, "rgba(255,255,255,0.9)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, W, H);
+      });
+      const smoke = mk((g) => {
+        const rnd = (k: number) => { const x = Math.sin(k * 51.3 + 7.7) * 43758.5453; return x - Math.floor(x); };
+        for (let k = 0; k < 26; k++) {
+          const x = W / 2 + (rnd(k) - 0.5) * W * 0.4, y = H / 2 + (rnd(k + 40) - 0.5) * H * 0.4, R = 90 + rnd(k + 80) * 170;
+          const r = g.createRadialGradient(x, y, 0, x, y, R); r.addColorStop(0, "rgba(255,255,255,0.16)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, W, H);
+        }
+      });
+      const floor = (() => {
+        const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d")!;
+        const c = 512, cg = (g as any).createConicGradient ? (g as any).createConicGradient(0, c, c) : null;
+        if (cg) { cg.addColorStop(0, "rgba(127,212,255,0.55)"); cg.addColorStop(0.12, "rgba(127,212,255,0)"); cg.addColorStop(1, "rgba(127,212,255,0)"); g.fillStyle = cg; g.beginPath(); g.arc(c, c, 510, 0, Math.PI * 2); g.fill(); }
+        g.strokeStyle = "rgba(127,212,255,0.45)"; g.lineWidth = 3;
+        for (const R of [170, 340, 505]) { g.beginPath(); g.arc(c, c, R, 0, Math.PI * 2); g.stroke(); }
+        g.lineWidth = 1.5; for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * 505, c + Math.sin(a) * 505); g.stroke(); }
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+      })();
       const reveal = mk((g) => {
         g.direction = "rtl"; g.textAlign = "right";
         glowText(g, "فرصة اليوم:", W - 70, 470, `700 52px "${text}"`, "#FFFFFF", 22);
@@ -103,7 +175,7 @@ const useGlassTextures = () => {
         });
         t.wrapS = THREE.RepeatWrapping; return t;
       });
-      setTex({ face, reveal, halo, sweep });
+      setTex({ face, radar, reveal, halo, sweep, crack, smoke, floor });
       continueRender(handle);
     });
   }, [handle]);
@@ -149,20 +221,61 @@ const useAgent = () => {
   return agent;
 };
 
-const Scene: React.FC<{ tex: Tex; agent: AgentRig }> = ({ tex, agent }) => {
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const camOrbit = (phi: number, r: number, h: number): [number, number, number] => [Math.sin(phi) * r, h, Math.cos(phi) * r];
+
+/** camera for a frame: orbit → over the right shoulder for the shootout → front three-quarter for the smoke → transition → radar orbit */
+const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
+  const yaw = yawAt(frame), f = V3(Math.sin(yaw), 0, Math.cos(yaw));
+  const phiA = -0.35 + ease(prog(frame, 0, 200)) * TAU;
+  let pos = V3(...camOrbit(phiA, 2.5 + 3.6 * (1 - ease(prog(frame, 0, 80))), 1.45 + 0.6 * (1 - ease(prog(frame, 0, 80))) + 0.3 * Math.sin(prog(frame, 0, 200) * Math.PI)));
+  let tgt = V3(0, 1.35, 0);
+  // over the right shoulder, so the muzzle always points away from the viewer
+  const w1 = ease(prog(frame, 185, 212));
+  if (w1 > 0) {
+    const p1 = V3(...camOrbit(yaw + 2.45 + TAU, 2.0, 1.72)), t1 = V3(0, 1.45, 0).addScaledVector(f, 1.3);
+    pos.lerp(p1, w1); tgt.lerp(t1, w1);
+  }
+  // front three-quarter for the hat touch and the smoke
+  const w2 = ease(prog(frame, 318, 348));
+  if (w2 > 0) {
+    const p2 = V3(...camOrbit(yaw + 0.75 + TAU, 1.7 - 0.25 * prog(frame, 360, 440), 1.62)), t2 = V3(0, 1.58, 0).addScaledVector(f, 0.15);
+    pos.lerp(p2, w2); tgt.lerp(t2, w2);
+  }
+  if (frame < SWAP) {
+    if (tr === "dive") {
+      // rise behind him and fly straight into the glowing client panel
+      const d = ease(prog(frame, 420, SWAP));
+      if (d > 0) {
+        const p0 = V3(...camOrbit(ME_Y + 0.75, 1.45, 1.62)), back = V3(Math.sin(ME_Y), 0, Math.cos(ME_Y));
+        const curve = new THREE.CatmullRomCurve3([p0, V3(0, 2.2, 0).addScaledVector(back, -0.9), mePos.clone().multiplyScalar(0.55).setY(2.1), mePos.clone(), mePos.clone().multiplyScalar(1.25)]);
+        pos = curve.getPoint(d); tgt = tgt.clone().lerp(mePos.clone().multiplyScalar(1.6), ease(prog(frame, 420, 440)));
+      }
+    } else {
+      // smoke: a slow push into the muzzle while the smoke swallows the frame
+      const d = ease(prog(frame, 425, SWAP));
+      pos = pos.clone().lerp(tgt.clone().add(V3(0, 0.12, 0)), 0.55 * d);
+    }
+    return { pos, tgt };
+  }
+  // radar: a full 360° around the agent with the real findings on the glass
+  const o = ease(prog(frame, SWAP, MAIN - 10));
+  const phiD = ME_Y + Math.PI + 0.3 + o * TAU;
+  return { pos: V3(...camOrbit(phiD, 2.95 - 0.2 * o, 2.05 - 0.2 * o)), tgt: V3(0, 1.55, 0) };
+};
+
+const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ tex, agent, tr }) => {
   const frame = useCurrentFrame();
   const { camera, size, gl } = useThree();
-  // full 360° orbit (plus a little) inside the ring, slow at the ends
-  const o = ease(prog(frame, 0, RASID_DURATION));
   const portrait = size.height > size.width;
-  const ang = -0.35 + o * (Math.PI * 2 + 0.8);
-  const r = 2.5 - 0.25 * prog(frame, 220, 330);
-  applyCamera(camera as THREE.PerspectiveCamera, { pos: [Math.sin(ang) * r, 1.45 + 0.3 * Math.sin(o * Math.PI), Math.cos(ang) * r], target: [0, 1.35, 0], fov: portrait ? 72 : 50 }, size.width / size.height);
+  const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
+  const mePos = pos[ME];
+  const cam = cameraAt(frame, tr, mePos);
+  applyCamera(camera as THREE.PerspectiveCamera, { pos: cam.pos.toArray() as [number, number, number], target: cam.tgt.toArray() as [number, number, number], fov: portrait ? 72 : 50 }, size.width / size.height);
 
   const env = useMemo(() => { const pm = new THREE.PMREMGenerator(gl); const e = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return e; }, [gl]);
   const lights = prog(frame, 6, 50);
-  const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
-  const mePos = pos[ME];
+  const radarOn = frame >= SWAP;
   const curves = useMemo(() => pos.map((p) => new THREE.CatmullRomCurve3([p.clone().setY(p.y + PH / 2), new THREE.Vector3(p.x * 0.35, 3.6, p.z * 0.35), new THREE.Vector3(mePos.x * 0.35, 3.4, mePos.z * 0.35), mePos.clone().setY(mePos.y + PH / 2)])), [pos, mePos]);
   const dust = useMemo(() => {
     const n = 420, a = new Float32Array(n * 3), rnd = (k: number) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -173,41 +286,63 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig }> = ({ tex, agent }) => {
   const drift = dust.map((v, k) => (k % 3 === 1 ? (v + frame * 0.0035) % 4.2 : v + Math.sin(frame * 0.01 + k) * 0.02));
   dustGeo.setAttribute("position", new THREE.BufferAttribute(drift, 3));
 
+  // ---- the agent's performance
   const t = frame / 30;
   const st = agent.st as any; // rig state is untyped JS
   const lit = Math.max(0, Math.min(CARDS.length - 1, Math.floor((frame - 40) / 14)));
-  st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 170, 190));
-  st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 175, 190));
-  st.yaw = Math.atan2(mePos.x, mePos.z) * ease(prog(frame, 180, 225));
-  st.turning = prog(frame, 180, 190) * (1 - prog(frame, 215, 228));
-  st.point = 0;
-  st.pointAt = mePos.clone();
-  st.pointAimK = 0.95 * ease(prog(frame, 222, 246)) * (1 - ease(prog(frame, 304, 322)));
-  st.lookK = Math.max(st.lookK, prog(frame, 215, 235)); if (frame >= 190) st.look = mePos.clone();
-  st.hatTouch = Math.sin(Math.PI * prog(frame, 300, 345));
+  st.point = 0; st.pointAimK = 0; st.pointAt = null;
+  st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 160, 180));
+  st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 165, 180));
+  st.yaw = yawAt(frame);
+  st.turning = Math.sin(Math.PI * prog(frame, 182, 206)) * 0.8 + Math.sin(Math.PI * prog(frame, 302, 328)) * 0.5;
+  // quick draw on the spin, two-hand aim, panel to panel
+  st.gunHidden = frame < 188;
+  let aim = pos[TGT[0]].clone();
+  for (let k = 1; k < TGT.length; k++) aim.lerp(pos[TGT[k]], ease(prog(frame, SHOTS[k - 1] + 4, SHOTS[k] - 2)));
+  st.aim = aim;
+  st.aimK = ease(prog(frame, 194, 210)) * (1 - ease(prog(frame, 300, 322)));
+  const last = [...SHOTS].reverse().find((s) => frame >= s);
+  st.recoil = last !== undefined ? Math.exp(-(frame - last) / 2.5) : 0;
+  if (frame >= 322) { st.look = mePos.clone(); st.lookK = prog(frame, 318, 334) * (1 - prog(frame, 366, 380)); }
+  // hat tip to the partner, then the smoke off the muzzle
+  st.hatTouch = Math.sin(Math.PI * prog(frame, 326, 366));
+  st.blow = ease(prog(frame, 362, 384)) * (1 - ease(prog(frame, 452, SWAP)));
+  st.blowLook = ease(prog(frame, 372, 392)) * (1 - ease(prog(frame, 440, 462)));
+  st.puff = Math.sin(Math.PI * prog(frame, 400, 410)) + 0.7 * Math.sin(Math.PI * prog(frame, 414, 422));
+  if (radarOn) {
+    st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.hatTouch = 0; st.recoil = 0; st.turning = 0;
+    st.yaw = ME_Y; st.lookAround = 0.6; st.lookK = 0;
+  }
   agent.updateAt(t);
-  const reveal = ease(prog(frame, 268, 290));
+  const muzzle = agent.J.muzzle() as THREE.Vector3;
+  const shot = SHOTS.findIndex((s) => frame >= s && frame < s + 2);
+  const absorbed = TGT.filter((i) => frame >= HIT[i] + 30).length / TGT.length;
+  const reveal = ease(prog(frame, 300, 330));
 
   return (
     <>
       <color attach="background" args={["#030405"]} />
       <fog attach="fog" args={["#030405", 4, 14]} />
       <hemisphereLight args={["#9aa4b4", "#141010", 0.35 * lights]} />
-      {/* noir key from above-front, hard rim from behind, a soft fill from the camera side */}
       <spotLight position={[1.2, 4.2, 2.2]} angle={0.5} penumbra={0.55} intensity={90 * lights} distance={10} decay={2} color="#ffffff" castShadow shadow-mapSize={[1024, 1024]} target-position={[0, 1, 0]} />
       <directionalLight position={[-1.5, 2.4, -2.5]} intensity={3.2 * lights} color="#ffffff" />
       <directionalLight position={[2, 1.6, 2]} intensity={0.5 * lights} color="#ffffff" />
-      {/* mirror floor: the agent, the light shaft and the glowing panels reflect in it */}
+      {shot >= 0 ? <pointLight position={muzzle} intensity={shot >= 0 && frame === SHOTS[shot] ? 30 : 10} distance={4} decay={2} color="#ffd29a" /> : null}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[9, 72]} />
         <MeshReflectorMaterial resolution={512} blur={[260, 90]} mixBlur={0.9} mixStrength={2.2} mirror={0.55} roughness={0.75} depthScale={0.6} minDepthThreshold={0.4} maxDepthThreshold={1.3} color="#0b0c0e" metalness={0.4} />
       </mesh>
+      {radarOn ? (
+        <mesh rotation={[-Math.PI / 2, 0, -frame * 0.06]} position={[0, 0.012, 0]}>
+          <circleGeometry args={[4.4, 72]} />
+          <meshBasicMaterial map={tex.floor} transparent opacity={0.55 * ease(prog(frame, SWAP, SWAP + 30))} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+      ) : null}
       {Array.from({ length: 7 }, (_, k) => (
         <mesh key={k} rotation={[-Math.PI / 2, 0, 0.5]} position={[-0.9 + k * 0.32, 0.004, 0.4]}>
           <planeGeometry args={[0.14, 3.2]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.05 * lights} depthWrite={false} />
         </mesh>
       ))}
-      {/* light shaft from above with dust drifting in it */}
       <mesh position={[0.35, 2.3, 0.55]} rotation={[0, 0, -0.08]}>
         <coneGeometry args={[1.55, 4.6, 48, 1, true]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.035 * lights} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} depthWrite={false} />
@@ -216,92 +351,165 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig }> = ({ tex, agent }) => {
         <pointsMaterial size={0.013} color="#ffffff" transparent opacity={0.55 * lights} blending={THREE.AdditiveBlending} depthWrite={false} sizeAttenuation />
       </points>
       <primitive object={agent.root} /><primitive object={agent.hat} /><primitive object={agent.gun} /><primitive object={agent.props} />
-      {/* the ring of floating mirror-glass panels, far out, facing the agent */}
+      {/* muzzle flash + tracer on each shot (always away from the camera) */}
+      {shot >= 0 ? (() => {
+        const k0 = frame === SHOTS[shot] ? 1 : 0.5, hit = pos[TGT[shot]].clone(), dir = hit.clone().sub(muzzle), L = dir.length();
+        const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
+        return (
+          <group>
+            <sprite position={muzzle} scale={[0.5 * k0, 0.5 * k0, 1]}><spriteMaterial map={tex.halo} color="#ffe0a8" transparent opacity={1} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></sprite>
+            <sprite position={muzzle} scale={[0.18 * k0, 0.18 * k0, 1]}><spriteMaterial map={tex.halo} color="#ffffff" transparent opacity={1} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></sprite>
+            <mesh position={muzzle.clone().addScaledVector(dir, 0.5)} quaternion={q}><cylinderGeometry args={[0.005, 0.005, L, 6, 1, true]} /><meshBasicMaterial color="#ffd9a0" transparent opacity={0.9 * k0} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+          </group>
+        );
+      })() : null}
+      {/* smoke curling off the muzzle while he blows it away */}
+      {!radarOn ? Array.from({ length: 18 }, (_, j) => {
+        const born = 380 + j * 3, age = frame - born, life = 46;
+        if (age < 0 || age > life) return null;
+        const a = age / life, sway = Math.sin(age * 0.18 + j) * 0.03 * a;
+        const blown = prog(frame, 400, 412) * 0.25 * a;
+        const p = muzzle.clone().add(V3(sway + Math.sin(ME_Y) * blown, 0.02 + age * 0.011, Math.cos(ME_Y) * -blown * 0.3));
+        return (
+          <sprite key={`s${j}`} position={p} scale={[0.05 + a * 0.32, 0.05 + a * 0.32, 1]}>
+            <spriteMaterial map={tex.smoke} color="#d9dde2" transparent opacity={0.55 * Math.sin(Math.PI * a)} depthWrite={false} fog={false} />
+          </sprite>
+        );
+      }) : null}
+      {/* the ring of floating mirror-glass panels */}
       {pos.map((p, i) => {
-        const on = ease(prog(frame, 40 + i * 14, 64 + i * 14));
         const me = i === ME;
+        const on = radarOn ? ease(prog(frame, SWAP + 4 + i * 5, SWAP + 26 + i * 5)) : ease(prog(frame, 40 + i * 14, 64 + i * 14));
+        const hit = !radarOn && !me ? HIT[i] : undefined;
+        const fall = hit !== undefined ? ease(prog(frame, hit + 5, hit + 26)) : 0;
+        const flash = hit !== undefined ? Math.exp(-Math.max(0, frame - hit) / 3) * (frame >= hit ? 1 : 0) : 0;
+        const vis = on * (1 - fall);
         const glow = me ? AMBER : ICE;
-        const bright = me ? 0.45 + 0.55 * Math.max(prog(frame, 150, 190), reveal) : 1;
+        const bright = me ? (radarOn ? 1 : 0.45 + 0.55 * Math.max(prog(frame, 150, 190), absorbed, reveal)) : 1;
         const bob = Math.sin(frame * 0.03 + i * 1.7) * 0.05;
         tex.sweep[i].offset.x = ((frame * 0.006 + i * 0.37) % 2) - 1;
-        if (on <= 0) return null;
+        if (vis <= 0.001) return null;
+        const face = radarOn ? tex.radar[i] : tex.face[i];
         return (
-          <group key={i} position={[p.x, p.y + bob + (1 - on) * -0.4, p.z]} rotation={[0.06, Math.atan2(p.x, p.z) + Math.PI, 0]}>
-            {/* halo behind */}
-            <mesh position={[0, 0, -0.12]} scale={[1.9 * on, 1.9 * on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.halo} color={glow} transparent opacity={0.22 * bright * on} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
-            {/* glass slab with mirror reflections */}
+          <group key={i} position={[p.x, p.y + bob + (1 - on) * -0.4 - fall * 1.9, p.z]} rotation={[0.06 - fall * 1.2, Math.atan2(p.x, p.z) + Math.PI, fall * 0.5]}>
+            <mesh position={[0, 0, -0.12]} scale={[1.9 * on, 1.9 * on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.halo} color={flash > 0.05 ? "#ffffff" : glow} transparent opacity={(0.22 * bright + flash) * vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
             <mesh scale={[on, on, 1]}>
               <boxGeometry args={[PW, PH, 0.035]} />
-              <meshPhysicalMaterial color={me ? "#3a2410" : "#0e1a24"} metalness={0.9} roughness={0.06} clearcoat={1} clearcoatRoughness={0.04} envMap={env} envMapIntensity={1.4} transparent opacity={0.42} depthWrite={false} />
+              <meshPhysicalMaterial color={me ? "#3a2410" : "#0e1a24"} metalness={0.9} roughness={0.06} clearcoat={1} clearcoatRoughness={0.04} envMap={env} envMapIntensity={1.4} transparent opacity={0.42 * (1 - fall)} depthWrite={false} />
             </mesh>
             <lineSegments scale={[on, on, 1]}>
               <edgesGeometry args={[new THREE.BoxGeometry(PW, PH, 0.035)]} />
-              <lineBasicMaterial color={glow} transparent opacity={0.9 * bright} blending={THREE.AdditiveBlending} toneMapped={false} />
+              <lineBasicMaterial color={glow} transparent opacity={0.9 * bright * vis} blending={THREE.AdditiveBlending} toneMapped={false} />
             </lineSegments>
-            {/* ghost layer behind the text, for holographic depth */}
-            <mesh position={[0, 0, -0.06]} scale={[on * 1.01, on * 1.01, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.face[i]} transparent opacity={0.18 * bright} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
-            {/* projected text */}
-            <mesh position={[0, 0, 0.03]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.face[i]} transparent opacity={bright} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
-            {me ? <mesh position={[0, 0, 0.035]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.reveal} transparent opacity={reveal} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh> : null}
-            {/* light sweep across the glass */}
-            <mesh position={[0, 0, 0.04]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.sweep[i]} transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} /></mesh>
+            <mesh position={[0, 0, -0.06]} scale={[on * 1.01, on * 1.01, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={face} transparent opacity={0.18 * bright * vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+            <mesh position={[0, 0, 0.03]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={face} transparent opacity={bright * vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh>
+            {me && !radarOn ? <mesh position={[0, 0, 0.035]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.reveal} transparent opacity={reveal} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh> : null}
+            {hit !== undefined && frame >= hit ? <mesh position={[0, 0, 0.045]} rotation={[0, 0, i * 0.9]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.crack} transparent opacity={vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} /></mesh> : null}
+            <mesh position={[0, 0, 0.04]} scale={[on, on, 1]}><planeGeometry args={[PW, PH]} /><meshBasicMaterial map={tex.sweep[i]} transparent opacity={0.35 * vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} /></mesh>
           </group>
         );
       })}
-      {/* data beams from every competitor panel to the client panel; pulses travel when the agent points */}
-      {curves.map((c, i) => {
+      {/* data beams: each hit panel sends its data to the client panel before it drops */}
+      {!radarOn ? curves.map((c, i) => {
         if (i === ME) return null;
-        const pulse = prog(frame, 226 + i * 4, 266 + i * 4);
+        const h = HIT[i];
+        const pulse = prog(frame, h + 2, h + 30);
         const pt = pulse > 0 && pulse < 1 ? c.getPoint(ease(pulse)) : null;
+        const fade = 1 - prog(frame, h + 30, h + 42);
+        if (fade <= 0) return null;
         return (
           <group key={`b${i}`}>
-            <Beam curve={c} t={ease(prog(frame, 150 + i * 6, 196 + i * 6))} color={ICE} opacity={0.45 + 0.5 * Math.sin(Math.PI * pulse)} />
+            <Beam curve={c} t={ease(prog(frame, 150 + i * 6, 196 + i * 6))} color={ICE} opacity={(0.4 + 0.55 * Math.sin(Math.PI * pulse)) * fade} />
             {pt ? (
-              <sprite position={pt} scale={[0.32, 0.32, 1]}>
+              <sprite position={pt} scale={[0.34, 0.34, 1]}>
                 <spriteMaterial map={tex.halo} color={pulse > 0.7 ? AMBER : ICE} transparent opacity={0.95} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
               </sprite>
             ) : null}
           </group>
         );
-      })}
+      }) : null}
     </>
   );
 };
 
-export const RasidIntro: React.FC = () => {
+/** smoke wall that swallows the frame and clears onto the radar (the "smoke" transition) */
+const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
+  const k = interpolate(frame, [418, 458, SWAP, 505], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  if (k <= 0) return null;
+  const blobs = Array.from({ length: 9 }, (_, j) => {
+    const a = (j / 9) * TAU + frame * 0.004 * (j % 2 ? 1 : -1), R = 18 + (j % 3) * 9;
+    return `radial-gradient(circle at ${50 + Math.cos(a) * R}% ${55 + Math.sin(a) * R * 0.7 - prog(frame, 418, 505) * 12}%, rgba(205,210,216,${0.55 * k}) 0%, rgba(150,156,164,${0.35 * k}) ${22 + 10 * k}%, rgba(0,0,0,0) ${45 + 30 * k}%)`;
+  });
+  return <AbsoluteFill style={{ background: blobs.join(","), filter: "blur(18px)", opacity: Math.min(1, k * 1.15) }} />;
+};
+
+const RasidMain: React.FC<{ transition: RasidTransition }> = ({ transition }) => {
   const frame = useCurrentFrame();
   const tex = useGlassTextures();
   const agent = useAgent();
   const { width, height } = useVideoConfig();
   const portrait = height > width;
-  const title = prog(frame, 300, 326);
+  const title = prog(frame, 590, 616) * (1 - prog(frame, 652, 660));
+  const gold = transition === "dive" ? interpolate(frame, [448, 462, SWAP, 492], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
   return (
     <AbsoluteFill style={{ background: "#040404" }}>
       <AbsoluteFill style={{ filter: "contrast(1.08)" }}>
-        {/* mount the 3D root only once the character and the cards exist, so its first frame already holds them */}
         {agent && tex ? (
           <ThreeCanvas width={width} height={height} dpr={1} shadows gl={{ antialias: true }}>
-            <Scene tex={tex} agent={agent} />
+            <Scene tex={tex} agent={agent} tr={transition} />
           </ThreeCanvas>
         ) : null}
       </AbsoluteFill>
-      {/* sound: heartbeat under the dark, the spy theme as the files light up (Pixabay licence, from the user's pack) */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * interpolate(f, [320, 358], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
-      <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f, [0, 60, 270, 313], [0, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
-      <Sequence from={222} durationInFrames={20}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.5} /></Sequence>
-      <Sequence from={300} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
-      {/* film grain + vignette */}
+      {transition === "smoke" ? <SmokeWall frame={frame} /> : null}
+      {gold > 0 ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, rgba(255,240,210,${gold}) 0%, rgba(255,179,71,${0.95 * gold}) 35%, rgba(120,60,10,${0.9 * gold}) 100%)` }} /> : null}
+      {/* sound: heartbeat under the dark, the spy theme (Pixabay licence, from the user's pack), a shot per panel */}
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, 600, 655], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
+      {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
+      <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
+      <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
+      <Sequence from={590} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
       <AbsoluteFill style={{ opacity: 0.07, backgroundImage: `repeating-linear-gradient(${30 + ((frame * 37) % 60)}deg, #fff 0 1px, transparent 1px 3px)` }} />
-      {/* title */}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 300 : 150, textAlign: "center", color: PAPER, opacity: title, transform: `translateY(${(1 - title) * 16}px)` }}>
         <div style={{ fontFamily: mono, fontSize: portrait ? 26 : 20, letterSpacing: 8, color: ORANGE }}>AGENT 007</div>
         <div style={{ fontFamily: arabic, fontSize: portrait ? 120 : 104, fontWeight: 700, marginTop: 4 }}>الراصد</div>
         <div style={{ fontFamily: text, fontSize: portrait ? 34 : 28, opacity: 0.8, marginTop: 6, direction: "rtl" }}>يقرأ السوق… ويطلع لك بقرار واحد.</div>
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: portrait ? 80 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 20 : 16, color: PAPER, opacity: 0.55 * prog(frame, 30, 60) }}>
-        الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦
+      <div style={{ position: "absolute", left: 60, right: 60, bottom: portrait ? 80 : 40, textAlign: "center", direction: "rtl", fontFamily: text, fontSize: portrait ? 20 : 16, lineHeight: 1.5, color: PAPER, opacity: 0.55 * prog(frame, 30, 60) }}>
+        {frame < SWAP
+          ? "الراصد قيد التطوير — بيانات البطاقات حقيقية: Google Shopping و Google Ads · السعودية · ديسمبر ٢٠٢٦ · الإطلاق مشهد رمزي"
+          : "أسعار حقيقية · Google Shopping السعودية · ١٩ ديسمبر ٢٠٢٦ · ٥٠ منتج من كتالوج السيف · تطابق دقيق بالموديل فقط"}
       </div>
+    </AbsoluteFill>
+  );
+};
+
+export const RasidIntro: React.FC<{ transition?: RasidTransition }> = ({ transition = "smoke" }) => {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const portrait = height > width;
+  const inK = ease(prog(frame, 8, 44));
+  const push = prog(frame, OPEN - 20, OPEN + 34);
+  const logoScale = (0.92 + 0.08 * inK) * Math.pow(14, ease(push) * ease(push));
+  const logoOp = inK * (1 - prog(frame, OPEN + 10, OPEN + 34));
+  const hole = 100 * Math.pow(ease(prog(frame, OPEN - 10, OPEN + 34)), 1.6) * 1.6;
+  const shimmer = 0.5 + 0.5 * Math.sin(frame * 0.12);
+  return (
+    <AbsoluteFill style={{ background: "#020203" }}>
+      <Sequence from={OPEN - 20}>
+        <AbsoluteFill style={{ clipPath: frame < OPEN + 34 ? `circle(${hole}% at 50% 50%)` : undefined }}>
+          <RasidMain transition={transition} />
+        </AbsoluteFill>
+      </Sequence>
+      {logoOp > 0.002 ? (
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: logoOp }}>
+          <div style={{ position: "absolute", width: portrait ? 900 : 1100, height: portrait ? 900 : 1100, borderRadius: "50%", background: `radial-gradient(circle, rgba(255,179,71,${0.16 + 0.06 * shimmer}) 0%, rgba(255,179,71,0) 60%)`, transform: `scale(${logoScale})` }} />
+          <Img src={staticFile("brand/tawsam-h2-on-void.svg")} style={{ width: portrait ? 560 : 520, transform: `scale(${logoScale})`, filter: `drop-shadow(0 0 ${18 + 10 * shimmer}px rgba(255,179,71,0.55))` }} />
+        </AbsoluteFill>
+      ) : null}
+      <Sequence from={6} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.55} /></Sequence>
+      <Sequence from={OPEN - 18} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
     </AbsoluteFill>
   );
 };

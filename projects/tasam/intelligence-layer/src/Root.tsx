@@ -19,6 +19,8 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="RasidIntro" component={RasidIntro} width={1920} height={1080} fps={30} durationInFrames={RASID_DURATION} />
     <Composition id="RasidIntro-Mobile" component={RasidIntro} width={1080} height={1920} fps={30} durationInFrames={RASID_DURATION} />
+    <Composition id="RasidIntro-Dive" component={RasidIntro} width={1920} height={1080} fps={30} durationInFrames={RASID_DURATION} defaultProps={{ transition: "dive" as const }} />
+    <Composition id="RasidIntro-Dive-Mobile" component={RasidIntro} width={1080} height={1920} fps={30} durationInFrames={RASID_DURATION} defaultProps={{ transition: "dive" as const }} />
     <Composition id="TaSamIntelligence" component={IntelligenceFilm} width={1920} height={1080} fps={FPS} durationInFrames={DURATION} defaultProps={tasamConfig} />
     <Composition id="TaSamIntelligence-Dark" component={IntelligenceFilm} width={1920} height={1080} fps={FPS} durationInFrames={DURATION} defaultProps={tasamDarkConfig} />
     {/* full explainer: how TAWSAM works (46 s), light + dark */}
