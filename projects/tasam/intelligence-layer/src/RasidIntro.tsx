@@ -379,10 +379,11 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   // ---- the agent's performance
   const t = frame / 30;
   const st = agent.st as any; // rig state is untyped JS
-  const lit = Math.max(0, Math.min(CARDS.length - 1, Math.floor((frame - 40) / 14)));
   st.point = 0; st.pointAimK = 0; st.pointAt = null;
   st.lookAround = 0.7 * prog(frame, 60, 90) * (1 - prog(frame, 160, 180));
-  st.look = pos[lit].clone(); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 165, 180));
+  // glide the gaze from panel to panel (a hard switch every 14 frames made the head jump)
+  const gu = Math.max(0, Math.min(CARDS.length - 1, (frame - 40) / 14)), g0 = Math.floor(gu), g1 = Math.min(CARDS.length - 1, g0 + 1);
+  st.look = pos[g0].clone().lerp(pos[g1], ease(gu - g0)); st.lookK = 0.8 * prog(frame, 50, 70) * (1 - prog(frame, 165, 180));
   st.yaw = yawAt(frame);
   st.turning = Math.sin(Math.PI * prog(frame, 182, 206)) * 0.8 + Math.sin(Math.PI * prog(frame, 302, 328)) * 0.5;
   // quick draw on the spin, two-hand aim, panel to panel
@@ -592,11 +593,11 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
       {transition === "smoke" ? <SmokeWall frame={frame} /> : null}
       {gold > 0 ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, rgba(255,240,210,${gold}) 0%, rgba(255,179,71,${0.95 * gold}) 35%, rgba(120,60,10,${0.9 * gold}) 100%)` }} /> : null}
       {/* sound: heartbeat under the dark, the spy theme (Pixabay licence, from the user's pack), a shot per panel */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * (hbDelay > 0 ? interpolate(f, [0, hbDelay, hbDelay + 45], [0, 0, 1], { extrapolateRight: "clamp" }) : 1) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * (hbDelay > 0 ? interpolate(f, [0, hbDelay, hbDelay + 45], [0, 0, 1], { extrapolateRight: "clamp" }) : 1) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, MAIN - 50, MAIN - 4], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
       {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
       <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
-      <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build.wav")} volume={0.7} /></Sequence>
+      <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build-v2.wav")} volume={0.7} /></Sequence>
       <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
       <Sequence from={TITLE_AT} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
@@ -630,11 +631,10 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
         </AbsoluteFill>
       ) : null}
       {/* heartbeat ticks out before the logo closes; the room entry gets its own riser + impact */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller.mp3")} volume={(f) => 0.35 * interpolate(f, [0, 40, 390, 450], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.35 * interpolate(f, [0, 40, 420, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
-      <Sequence from={436} durationInFrames={72}><Audio src={staticFile("rased/sfx/room-riser.wav")} volume={0.45} /></Sequence>
-      <Sequence from={496} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.4} /></Sequence>
-      <Sequence from={508} durationInFrames={105}><Audio src={staticFile("rased/sfx/room-impact.wav")} volume={0.75} /></Sequence>
+      <Sequence from={436} durationInFrames={72}><Audio src={staticFile("rased/sfx/room-riser-v2.wav")} volume={0.5} /></Sequence>
+      <Sequence from={508} durationInFrames={135}><Audio src={staticFile("rased/sfx/room-hit.wav")} volume={0.9} /></Sequence>
     </AbsoluteFill>
   );
 };

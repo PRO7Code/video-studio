@@ -1,6 +1,6 @@
 """Synthesize the constellation-build sound for the Rasid scene (no samples, no AI).
-Timings mirror BUILD_* in src/RasidIntro.tsx: a soft bell as each panel's stars settle,
-a quiet sparkle as the floor ring closes, and a low pad that swells with the build and resolves."""
+Timings mirror BUILD_* in src/RasidIntro.tsx: a soft low bell as each panel's stars settle
+(slow attack, no clicks) and a low pad that swells with the build and resolves."""
 import sys, wave
 import numpy as np
 
@@ -27,13 +27,9 @@ def bell(f, dur, amp, attack=0.012):
 notes = [440.0, 493.9, 587.3, 659.3, 740.0, 880.0, 987.8]
 for i in range(PANELS):
     f = notes[i] * (0.5 if i == ME else 1)
-    add(bell(f, 2.2, 0.16 if i == ME else 0.11), (BUILD_PANEL0 + i * 14) / FPS, pan=np.sin(i * 1.9) * 0.6)
+    add(bell(f * 0.5, 2.6, 0.12 if i == ME else 0.08, attack=0.06), (BUILD_PANEL0 + i * 14) / FPS, pan=np.sin(i * 1.9) * 0.6)
 
-# floor ring: very soft glints (slow attack, so they shimmer rather than click)
-rng = np.random.default_rng(7)
-for k in range(BUILD_RING):
-    f = rng.choice([1318.5, 1480.0, 1760.0, 1975.5, 2349.3])
-    add(bell(f, 0.9, 0.022, attack=0.02), (BUILD_RING0 + k * BUILD_RING_STEP) / FPS, pan=np.sin(k / BUILD_RING * 2 * np.pi) * 0.8)
+# floor ring: no glints (they read as clicking); the pad carries it
 
 # pad: swells with the build, then resolves onto a full chord when the room is complete
 sw = np.clip((t - 0.2) / (DONE / FPS - 0.2), 0, 1) ** 1.6

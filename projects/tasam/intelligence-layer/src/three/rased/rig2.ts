@@ -234,7 +234,11 @@ export function buildAgent(gltf) {
     for (const k in act) {
       const a = act[k], d = a.getClip().duration;
       const ts = k === 'Walk' ? (st.speed > .05 ? st.speed / walkSpeed : .8) : 1;
-      a.time = k === 'Point' ? Math.min((st.pointFrom ?? .2) + (st.pointT || 0), d - .001) : (t * ts) % d;
+      // Idle/Look/etc. are not seamless loops: a plain wrap snaps the pose (visible stutter). Play them forward and
+      // back on a cosine so the pose never jumps and the speed never exceeds the clip's own. Walk is a clean cycle.
+      a.time = k === 'Point' ? Math.min((st.pointFrom ?? .2) + (st.pointT || 0), d - .001)
+        : k === 'Walk' ? (t * ts) % d
+        : Math.min(d - .001, d * .5 * (1 - Math.cos(2 * t / d)));
     }
     st.pointStart = false;
     st.t = t;
