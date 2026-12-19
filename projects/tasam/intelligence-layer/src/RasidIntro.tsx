@@ -40,6 +40,8 @@ const CARDS: Card[] = [
   { name: "المنيع", line1: "٤٥٠ ألف بحث شهريًا", line2: "موثّق · Google Ads" },
 ];
 const RING = 4.9;
+// constellation build timing (frames of the Rasid scene); mirrored in scripts/make-build-sfx.py
+const BUILD_PANEL0 = 34, BUILD_RING = 28, BUILD_RING0 = 44, BUILD_RING_STEP = 1.5;
 const PW = 2.4, PH = 1.58;
 const ME = CARDS.findIndex((c) => c.me);
 const TAU = Math.PI * 2;
@@ -329,6 +331,50 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
   const drift = dust.map((v, k) => (k % 3 === 1 ? (v + frame * 0.0035) % 4.2 : v + Math.sin(frame * 0.01 + k) * 0.02));
   dustGeo.setAttribute("position", new THREE.BufferAttribute(drift, 3));
 
+  // ---- constellation build: stars fly in, settle on each panel's corners and on the floor ring, and draw the room in lines
+  // (timings mirror scripts/make-build-sfx.py so the chimes land on the arrivals)
+  const build = useMemo(() => {
+    type Node = { from: THREE.Vector3; to: THREE.Vector3; t0: number; t1: number; f0: number; f1: number; amber: boolean };
+    const nodes: Node[] = [], segs: [number, number, number, number][] = [];
+    const rnd = (k: number) => { const x = Math.sin(k * 78.233 + 12.9898) * 43758.5453; return x - Math.floor(x); };
+    const far = (k: number) => { const th = rnd(k) * TAU, r = 7 + rnd(k + 7.3) * 5; return V3(Math.cos(th) * r, 0.5 + rnd(k + 13.1) * 5.5, Math.sin(th) * r); };
+    pos.forEach((p, i) => {
+      const ry = Math.atan2(p.x, p.z) + Math.PI, arrive = BUILD_PANEL0 + i * 14, f0 = 64 + i * 14, f1 = 86 + i * 14;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], c) => {
+        const local = V3(sx * PW / 2, sy * PH / 2, 0).applyAxisAngle(V3(0, 1, 0), ry);
+        nodes.push({ from: far(i * 10 + c), to: p.clone().add(local), t0: 6 + i * 4 + c * 2, t1: arrive + c, f0, f1, amber: i === ME });
+      });
+      for (let c = 0; c < 4; c++) segs.push([i * 4 + c, i * 4 + ((c + 1) % 4), f0, f1]);
+    });
+    const R0 = nodes.length;
+    for (let k = 0; k < BUILD_RING; k++) {
+      const a = (k / BUILD_RING) * TAU;
+      nodes.push({ from: far(200 + k), to: V3(Math.sin(a) * RING, 0.02, Math.cos(a) * RING), t0: 8 + (k % 7) * 3, t1: BUILD_RING0 + k * BUILD_RING_STEP, f0: 150, f1: 186, amber: false });
+    }
+    for (let k = 0; k < BUILD_RING; k++) segs.push([R0 + k, R0 + ((k + 1) % BUILD_RING), 150, 186]);
+    pos.forEach((p, i) => {
+      const a = Math.atan2(p.x, p.z), k = Math.round((((a / TAU) % 1) + 1) % 1 * BUILD_RING) % BUILD_RING;
+      segs.push([R0 + k, i * 4, 150, 186], [R0 + k, i * 4 + 1, 150, 186]);
+    });
+    return { nodes, segs };
+  }, [pos]);
+  const buildGeo = useMemo(() => new THREE.BufferGeometry(), []);
+  const buildOn = frame < 190;
+  const np = buildOn ? build.nodes.map((n) => { const u = ease(prog(frame, n.t0, n.t1)); const P = n.from.clone().lerp(n.to, u); P.y += Math.sin(Math.PI * u) * 0.5; return P; }) : [];
+  if (buildOn) {
+    const P = new Float32Array(build.segs.length * 6), C = new Float32Array(build.segs.length * 6);
+    const ice = new THREE.Color(ICE), amb = new THREE.Color(AMBER);
+    build.segs.forEach(([a, b, f0, f1], j) => {
+      const s0 = Math.max(build.nodes[a].t1, build.nodes[b].t1), draw = ease(prog(frame, s0, s0 + 10));
+      const alpha = draw * (1 - prog(frame, f0, f1)) * 0.95;
+      const A = np[a], B = np[a].clone().lerp(np[b], draw), col = build.nodes[a].amber && build.nodes[b].amber ? amb : ice;
+      P.set([A.x, A.y, A.z, B.x, B.y, B.z], j * 6);
+      C.set([col.r * alpha, col.g * alpha, col.b * alpha, col.r * alpha, col.g * alpha, col.b * alpha], j * 6);
+    });
+    buildGeo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    buildGeo.setAttribute("color", new THREE.BufferAttribute(C, 3));
+  }
+
   // ---- the agent's performance
   const t = frame / 30;
   const st = agent.st as any; // rig state is untyped JS
@@ -419,6 +465,25 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
           </sprite>
         );
       }) : null}
+      {/* constellation build of the room */}
+      {buildOn ? (
+        <group>
+          <lineSegments geometry={buildGeo}>
+            <lineBasicMaterial vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
+          </lineSegments>
+          {build.nodes.map((n, k) => {
+            const vis = prog(frame, n.t0 - 12, n.t0) * (1 - prog(frame, n.f0, n.f1));
+            if (vis <= 0.001) return null;
+            const flare = frame >= n.t1 ? Math.exp(-(frame - n.t1) / 4) : 0, moving = frame < n.t1 ? 1 : 0;
+            const sz = 0.07 + 0.05 * moving + 0.32 * flare;
+            return (
+              <sprite key={`n${k}`} position={np[k]} scale={[sz, sz, 1]}>
+                <spriteMaterial map={tex.halo} color={n.amber ? AMBER : flare > 0.3 ? "#ffffff" : ICE} transparent opacity={vis} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} toneMapped={false} />
+              </sprite>
+            );
+          })}
+        </group>
+      ) : null}
       {/* the ring of floating mirror-glass panels */}
       {pos.map((p, i) => {
         const me = i === ME;
@@ -510,6 +575,7 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
       <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, MAIN - 50, MAIN - 4], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
       {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
       <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
+      <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build.wav")} volume={0.7} /></Sequence>
       <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
       <Sequence from={TITLE_AT} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
@@ -535,7 +601,7 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
   return (
     <AbsoluteFill style={{ background: "#0B0C0F" }}>
       <Sequence from={OPEN - 24}>
-        <RasidMain transition={transition} brand={brand} hbDelay={50} />
+        <RasidMain transition={transition} brand={brand} hbDelay={118} />
       </Sequence>
       {frame < OPEN ? (
         <AbsoluteFill style={{ opacity: 1 - out, transform: `scale(${1 + 0.18 * out * out})` }}>
