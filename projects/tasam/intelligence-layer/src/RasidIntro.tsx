@@ -309,13 +309,14 @@ const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
   return { pos: V3(...camOrbit(phiD + 0.5, 1.45 + 1.2 * intro, 1.95 + 0.3 * intro)), tgt: look };
 };
 
-const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ tex, agent, tr }) => {
-  const frame = useCurrentFrame();
+const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "film" | "portrait" }> = ({ tex, agent, tr, mode = "film" }) => {
+  const pm = mode === "portrait";
+  const frame = pm ? PORTRAIT_F0 + useCurrentFrame() : useCurrentFrame();
   const { camera, size, gl } = useThree();
   const portrait = size.height > size.width;
   const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
   const mePos = pos[ME];
-  const cam = cameraAt(frame, tr, mePos);
+  const cam = pm ? { pos: V3(0, 1.62, 3.3), tgt: V3(0, 1.38, 0) } : cameraAt(frame, tr, mePos);
   applyCamera(camera as THREE.PerspectiveCamera, { pos: cam.pos.toArray() as [number, number, number], target: cam.tgt.toArray() as [number, number, number], fov: portrait ? 72 : 50 }, size.width / size.height);
 
   const env = useMemo(() => { const pm = new THREE.PMREMGenerator(gl); const e = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return e; }, [gl]);
@@ -359,7 +360,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
     return { nodes, segs };
   }, [pos]);
   const buildGeo = useMemo(() => new THREE.BufferGeometry(), []);
-  const buildOn = frame < 190;
+  const buildOn = frame < 190 && !pm;
   const np = buildOn ? build.nodes.map((n) => { const u = ease(prog(frame, n.t0, n.t1)); const P = n.from.clone().lerp(n.to, u); P.y += Math.sin(Math.PI * u) * 0.5; return P; }) : [];
   if (buildOn) {
     const P = new Float32Array(build.segs.length * 6), C = new Float32Array(build.segs.length * 6);
@@ -486,6 +487,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
       ) : null}
       {/* the ring of floating mirror-glass panels */}
       {pos.map((p, i) => {
+        if (pm) return null;
         const me = i === ME;
         const on = radarOn ? ease(prog(frame, SWAP + 4 + i * 5, SWAP + 26 + i * 5)) : ease(prog(frame, 40 + i * 14, 64 + i * 14));
         const hit = !radarOn && !me ? HIT[i] : undefined;
@@ -518,7 +520,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition }> = ({ t
         );
       })}
       {/* data beams: each hit panel sends its data to the client panel before it drops */}
-      {!radarOn ? curves.map((c, i) => {
+      {!radarOn && !pm ? curves.map((c, i) => {
         if (i === ME) return null;
         const h = HIT[i];
         const pulse = prog(frame, h + 2, h + 30);
@@ -549,6 +551,25 @@ const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
     return `radial-gradient(circle at ${50 + Math.cos(a) * R}% ${55 + Math.sin(a) * R * 0.7 - prog(frame, 418, 505) * 12}%, rgba(205,210,216,${0.55 * k}) 0%, rgba(150,156,164,${0.35 * k}) ${22 + 10 * k}%, rgba(0,0,0,0) ${45 + 30 * k}%)`;
   });
   return <AbsoluteFill style={{ background: blobs.join(","), filter: "blur(18px)", opacity: Math.min(1, k * 1.15) }} />;
+};
+
+/** branding shot for offers: fixed camera, no panels, the agent under his light looking around */
+const PORTRAIT_F0 = 64;
+export const PORTRAIT_DURATION = 100;
+export const RasidPortrait: React.FC = () => {
+  const tex = useGlassTextures(ALSAIF_BRAND);
+  const agent = useAgent();
+  const { width, height } = useVideoConfig();
+  return (
+    <AbsoluteFill style={{ background: "#040404" }}>
+      {agent && tex ? (
+        <ThreeCanvas width={width} height={height} dpr={1} shadows gl={{ antialias: true }}>
+          <Scene tex={tex} agent={agent} tr="smoke" mode="portrait" />
+        </ThreeCanvas>
+      ) : null}
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(0,0,0,0.9) 85%)" }} />
+    </AbsoluteFill>
+  );
 };
 
 const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDelay?: number }> = ({ transition, brand, hbDelay = 0 }) => {
