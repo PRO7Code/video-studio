@@ -292,9 +292,11 @@ const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
         pos = curve.getPoint(d); tgt = tgt.clone().lerp(mePos.clone().multiplyScalar(1.6), ease(prog(frame, 420, 440)));
       }
     } else {
-      // smoke: a slow push into the muzzle while the smoke swallows the frame
-      const d = ease(prog(frame, 425, SWAP));
-      pos = pos.clone().lerp(tgt.clone().add(V3(0, 0.12, 0)), 0.55 * d);
+      // dark: the camera sinks low in front of him, then cranes up over the hat into the dark
+      const d1 = ease(prog(frame, 372, 420)), d2 = ease(prog(frame, 420, SWAP));
+      const lowP = V3(...camOrbit(yaw + 0.55 + TAU, 1.85, 1.05)), lowT = V3(0, 1.55, 0).addScaledVector(f, 0.1);
+      const highP = V3(...camOrbit(yaw + 0.25 + TAU, 0.9, 3.7)), highT = V3(0, 1.1, 0).addScaledVector(f, 0.15);
+      pos = pos.clone().lerp(lowP, d1).lerp(highP, d2); tgt = tgt.clone().lerp(lowT, d1).lerp(highT, d2);
     }
     return { pos, tgt };
   }
@@ -321,7 +323,9 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   applyCamera(camera as THREE.PerspectiveCamera, { pos: cam.pos.toArray() as [number, number, number], target: cam.tgt.toArray() as [number, number, number], fov: portrait ? 72 : 50 }, size.width / size.height);
 
   const env = useMemo(() => { const pm = new THREE.PMREMGenerator(gl); const e = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return e; }, [gl]);
-  const lights = prog(frame, 6, 50);
+  // the room goes dark while he covers his face, and comes back for the radar
+  const dark = frame < SWAP ? ease(prog(frame, 412, 462)) : 1 - ease(prog(frame, SWAP, SWAP + 30));
+  const lights = prog(frame, 6, 50) * (1 - 0.88 * dark);
   const radarOn = frame >= SWAP;
   const curves = useMemo(() => pos.map((p) => new THREE.CatmullRomCurve3([p.clone().setY(p.y + PH / 2), new THREE.Vector3(p.x * 0.35, 3.6, p.z * 0.35), new THREE.Vector3(mePos.x * 0.35, 3.4, mePos.z * 0.35), mePos.clone().setY(mePos.y + PH / 2)])), [pos, mePos]);
   const dust = useMemo(() => {
@@ -397,13 +401,13 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   const last = [...SHOTS].reverse().find((s) => frame >= s);
   st.recoil = last !== undefined ? Math.exp(-(frame - last) / 2.5) : 0;
   if (frame >= 322) { st.look = mePos.clone(); st.lookK = prog(frame, 318, 334) * (1 - prog(frame, 366, 380)); }
-  // hat tip to the partner, then the smoke off the muzzle
-  st.hatTouch = Math.sin(Math.PI * prog(frame, 326, 366));
-  st.blow = ease(prog(frame, 362, 384)) * (1 - ease(prog(frame, 452, SWAP)));
-  st.blowLook = ease(prog(frame, 372, 392)) * (1 - ease(prog(frame, 440, 462)));
-  st.puff = Math.sin(Math.PI * prog(frame, 400, 410)) + 0.7 * Math.sin(Math.PI * prog(frame, 414, 422));
+  // hat tip to the partner, then he pulls the brim down over his face as the room goes dark (no gun raise)
+  st.hatTouch = Math.max(Math.sin(Math.PI * prog(frame, 326, 366)), ease(prog(frame, 376, 418)));
+  st.headDown = 0.7 * ease(prog(frame, 386, 432)); // slow and heavy
+  st.hatTilt = ease(prog(frame, 392, 432)); // the hand pulls the brim down over the face
+  st.blow = 0; st.blowLook = 0; st.puff = 0;
   if (radarOn) {
-    st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.hatTouch = 0; st.recoil = 0; st.turning = 0;
+    st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.hatTouch = 0; st.headDown = 0; st.hatTilt = 0; st.recoil = 0; st.turning = 0;
     st.yaw = ME_Y; st.lookAround = 0.6; st.lookK = 0;
   }
   if (pm) { st.lookAround = 0.8; st.lookK = 0; st.turning = 0; st.aimK = 0; st.gunHidden = true; }
@@ -458,7 +462,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
         );
       })() : null}
       {/* smoke curling off the muzzle while he blows it away */}
-      {!radarOn ? Array.from({ length: 18 }, (_, j) => {
+      {false ? Array.from({ length: 18 }, (_, j) => {
         const born = 380 + j * 3, age = frame - born, life = 46;
         if (age < 0 || age > life) return null;
         const a = age / life, sway = Math.sin(age * 0.18 + j) * 0.03 * a;
@@ -546,15 +550,12 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   );
 };
 
-/** smoke wall that swallows the frame and clears onto the radar (the "smoke" transition) */
+/** the "smoke" transition is now darkness: black swallows the frame and clears onto the radar */
 const SmokeWall: React.FC<{ frame: number }> = ({ frame }) => {
-  const k = interpolate(frame, [418, 458, SWAP, 505], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // now a fade to black: the room goes dark over him and opens again on the radar
+  const k = interpolate(frame, [436, 462, SWAP, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   if (k <= 0) return null;
-  const blobs = Array.from({ length: 9 }, (_, j) => {
-    const a = (j / 9) * TAU + frame * 0.004 * (j % 2 ? 1 : -1), R = 18 + (j % 3) * 9;
-    return `radial-gradient(circle at ${50 + Math.cos(a) * R}% ${55 + Math.sin(a) * R * 0.7 - prog(frame, 418, 505) * 12}%, rgba(205,210,216,${0.55 * k}) 0%, rgba(150,156,164,${0.35 * k}) ${22 + 10 * k}%, rgba(0,0,0,0) ${45 + 30 * k}%)`;
-  });
-  return <AbsoluteFill style={{ background: blobs.join(","), filter: "blur(18px)", opacity: Math.min(1, k * 1.15) }} />;
+  return <AbsoluteFill style={{ background: "#000", opacity: k }} />;
 };
 
 /** branding shot for offers: fixed camera, no panels, the agent under his light looking around */

@@ -93,7 +93,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
           <ClientOpen config={config} />
           <Finish light={config.brand.theme === "light"} background={c.background} />
           <ConceptNote config={config} />
-          <Sound config={config} extra={cues} bed="bed-long" />
+          <Sound config={config} extra={cues} bed="bed-long" mute={["tick", "scan", "data"]} />
         </AbsoluteFill>
       </CameraContext.Provider>
     </TimingContext.Provider>

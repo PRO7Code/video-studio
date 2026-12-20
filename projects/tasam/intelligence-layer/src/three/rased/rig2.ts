@@ -226,7 +226,7 @@ export function buildAgent(gltf) {
     flameLight.intensity = 2.2 * fl * (.8 + .2 * Math.sin(st.t * 51 + Math.sin(st.t * 13) * 3)); flameLight.position.copy(flame.position);
     hat.visible = hatOn;
     if (hatOn) { tB.Head.updateMatrixWorld(true); const hq = tB.Head.getWorldQuaternion(Q()), hp = tB.Head.getWorldPosition(V());
-      hat.quaternion.copy(hq).multiply(hatOff.q); hat.position.copy(hp).add(hatOff.local.clone().applyQuaternion(hq)); hat.rotateX(-.06); hat.updateMatrixWorld(true); }
+      hat.quaternion.copy(hq).multiply(hatOff.q); hat.position.copy(hp).add(hatOff.local.clone().applyQuaternion(hq)); hat.rotateX(-.06 + .12 * (st.hatTilt || 0)); hat.translateY(-.02 * (st.hatTilt || 0)); hat.updateMatrixWorld(true); }
   }
   /** frame-exact update for Remotion: set every clip time from the absolute time t (seconds), then evaluate.
    *  st.pointT = seconds since the pointing gesture began (drives the Point clip from 0.2 s). */

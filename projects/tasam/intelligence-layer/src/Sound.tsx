@@ -21,13 +21,13 @@ export const buildCues = (config: FilmConfig, T: Timing, extra: Cue[] = []): Cue
   return cues.filter((c) => c.at >= 0 && c.at < DURATION);
 };
 
-export const Sound: React.FC<{ config: FilmConfig; extra?: Cue[]; bed?: string }> = ({ config, extra, bed }) => {
+export const Sound: React.FC<{ config: FilmConfig; extra?: Cue[]; bed?: string; mute?: string[] }> = ({ config, extra, bed, mute = [] }) => {
   const T = useTiming();
   if (!config.sound) return null;
   const DURATION = T.duration;
   return (
     <>
-      {buildCues(config, T, extra).map((c) => (c.file === "bed" && bed ? { ...c, file: bed } : c)).map((c, i) => (
+      {buildCues(config, T, extra).filter((c) => !mute.includes(c.file)).map((c) => (c.file === "bed" && bed ? { ...c, file: bed } : c)).map((c, i) => (
         <Sequence key={i} from={c.at} durationInFrames={Math.min(c.frames, DURATION - c.at)} layout="none" name={`sfx:${c.file}`}>
           <Html5Audio src={staticFile(`sfx/${c.file}.wav`)} volume={c.volume} />
         </Sequence>
