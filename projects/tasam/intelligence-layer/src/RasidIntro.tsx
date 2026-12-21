@@ -407,8 +407,14 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   st.headDown = 0.7 * ease(prog(frame, 386, 432)); // slow and heavy
   st.hatTilt = ease(prog(frame, 392, 432)); // the hand pulls the brim down over the face
   st.blow = 0; st.blowLook = 0; st.puff = 0;
+  // after the last shot: the hand settles in front of the hip, the pistol spins twice and drops into the holster
+  st.spinK = ease(prog(frame, 304, 326)) * (1 - ease(prog(frame, 360, 370)));
+  st.spinE = 1 - Math.pow(1 - prog(frame, 326, 362), 2.2); // fast, then slowing to a stop muzzle-down
+  st.holster = ease(prog(frame, 358, 378)) * (1 - ease(prog(frame, 384, 404)));
+  if (frame >= 377) st.gunHidden = true;
+  st.camPos = cam.pos;
   if (radarOn) {
-    st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.hatTouch = 0; st.headDown = 0; st.hatTilt = 0; st.recoil = 0; st.turning = 0;
+    st.gunHidden = true; st.aimK = 0; st.blow = 0; st.blowLook = 0; st.puff = 0; st.spinK = 0; st.holster = 0; st.hatTouch = 0; st.headDown = 0; st.hatTilt = 0; st.recoil = 0; st.turning = 0;
     st.yaw = ME_Y; st.lookAround = 0.6; st.lookK = 0;
   }
   if (pm) { st.lookAround = 0.8; st.lookK = 0; st.turning = 0; st.aimK = 0; st.gunHidden = true; }
@@ -463,15 +469,14 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
         );
       })() : null}
       {/* smoke curling off the muzzle while he blows it away */}
-      {false ? Array.from({ length: 18 }, (_, j) => {
-        const born = 380 + j * 3, age = frame - born, life = 46;
+      {!radarOn ? Array.from({ length: 10 }, (_, j) => {
+        const born = 297 + j * 2, age = frame - born, life = 26;
         if (age < 0 || age > life) return null;
-        const a = age / life, sway = Math.sin(age * 0.18 + j) * 0.03 * a;
-        const blown = prog(frame, 400, 412) * 0.25 * a;
-        const p = muzzle.clone().add(V3(sway + Math.sin(ME_Y) * blown, 0.02 + age * 0.011, Math.cos(ME_Y) * -blown * 0.3));
+        const a = age / life, sway = Math.sin(age * 0.18 + j) * 0.02 * a;
+        const p = muzzle.clone().add(V3(sway, 0.02 + age * 0.008, 0));
         return (
           <sprite key={`s${j}`} position={p} scale={[0.05 + a * 0.32, 0.05 + a * 0.32, 1]}>
-            <spriteMaterial map={tex.smoke} color="#d9dde2" transparent opacity={0.55 * Math.sin(Math.PI * a)} depthWrite={false} fog={false} />
+            <spriteMaterial map={tex.smoke} color="#d9dde2" transparent opacity={0.4 * Math.sin(Math.PI * a) * (1 - prog(frame, 310, 322))} depthWrite={false} fog={false} />
           </sprite>
         );
       }) : null}

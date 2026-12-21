@@ -85,7 +85,7 @@ export function buildAgent(gltf) {
   const offL = V(0, 0, .08), offR = V(0, .04, .02);   // hand → held point offsets, refined each frame
 
   /* ---------- procedural layer ---------- */
-  const st = { pos: V(), yaw: 0, speed: 0, turning: 0, aimK: 0, aim: null, lookK: 0, look: null, recoil: 0, breathe: 1, headDown: 0, t: 0, lookAround: 0, point: 0, pointStart: false, blow: 0, hatTouch: 0, blowLook: 0, puff: 0, gunHidden: false, cigarOn: 0, cigarLift: 0, cigarMouth: 0, lightK: 0, flame: 0, ember: 0 };
+  const st = { pos: V(), yaw: 0, speed: 0, turning: 0, aimK: 0, aim: null, lookK: 0, look: null, recoil: 0, breathe: 1, headDown: 0, t: 0, lookAround: 0, point: 0, pointStart: false, blow: 0, hatTouch: 0, blowLook: 0, puff: 0, gunHidden: false, spinK: 0, spinE: 0, holster: 0, camPos: null, cigarOn: 0, cigarLift: 0, cigarMouth: 0, lightK: 0, flame: 0, ember: 0 };
   const tmpQ = Q(), tmpV = V(), tmpV2 = V();
   function aimBone(b, dirWorld, k) {   // rotate bone so its bone→child direction points along dirWorld (blended by k)
     const c = firstMappedChild(b, n => !!tB[n]); if (!c || k <= 0) return;
@@ -180,6 +180,14 @@ export function buildAgent(gltf) {
       const goal = hd.clone().addScaledVector(f0, .16).addScaledVector(r0, -.07).add(V(0, .07, 0));
       ik(tB.LeftArm, tB.LeftForeArm, tB.LeftHand, goal, V(0, -1, 0).addScaledVector(r0, -.6).normalize(), k);
     }
+    // gun spin + holster (right hand): the hand comes to the front of the hip, the pistol spins, then he drops it into the holster
+    if ((st.spinK || 0) > .001 || (st.holster || 0) > .001) {
+      const hips = tB.Hips.getWorldPosition(V());
+      const front = hips.clone().addScaledVector(f0, .3).addScaledVector(r0, .24).add(V(0, .1, 0));
+      const hip = hips.clone().addScaledVector(r0, .22).addScaledVector(f0, .02).add(V(0, -.1, 0));
+      const goal = front.lerp(hip, st.holster);
+      ik(tB.RightArm, tB.RightForeArm, tB.RightHand, goal, V(0, -1, 0).addScaledVector(r0, .6).addScaledVector(f0, -.4).normalize(), Math.max(st.spinK, st.holster));
+    }
     // Remotion addition: open-hand point at a world target (a partner, never a weapon), right arm only
     if (st.pointAt && (st.pointAimK || 0) > .001) {
       const k = st.pointAimK, sh = tB.RightArm.getWorldPosition(V());
@@ -203,7 +211,17 @@ export function buildAgent(gltf) {
     gun.position.copy(hp).lerp(mid, .7);
     const aimDir = st.aim ? V().copy(st.aim).sub(gun.position).normalize() : along;
     const dirG = along.clone().lerp(aimDir, st.aimK).lerp(V(0, 1, 0).addScaledVector(V(Math.sin(st.yaw), 0, Math.cos(st.yaw)), .12), st.blow * (1 - st.aimK)).normalize();
-    const m = new THREE.Matrix4().lookAt(V(), dirG.clone().negate(), up); gun.quaternion.setFromRotationMatrix(m);
+    let upG = up;
+    if ((st.spinK || 0) > .001 && st.camPos) {
+      // spin in the plane facing the camera, so the muzzle never sweeps toward the viewer; it ends pointing down for the holster
+      const ax = V().copy(st.camPos).sub(gun.position).normalize();
+      const u = V(0, -1, 0).addScaledVector(ax, ax.y).normalize(), v = ax.clone().cross(u);
+      const phi0 = Math.atan2(dirG.dot(v), dirG.dot(u)), th = phi0 + st.spinE * (2 * Math.PI * 2 - phi0);
+      const dS = u.clone().multiplyScalar(Math.cos(th)).addScaledVector(v, Math.sin(th));
+      dirG.lerp(dS, st.spinK).normalize(); upG = ax;
+    }
+    const m = new THREE.Matrix4().lookAt(V(), dirG.clone().negate(), upG); gun.quaternion.setFromRotationMatrix(m);
+    if (st.holster > .6) gun.position.add(V(0, -.12 * (st.holster - .6) / .4, 0));
     gun.updateMatrixWorld(true);
     // fedora follows the head
     gun.visible = st.point < .35 && (st.pointAimK || 0) < .35 && !st.gunHidden;   // holstered while pointing
