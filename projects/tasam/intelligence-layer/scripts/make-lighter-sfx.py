@@ -1,4 +1,4 @@
-"""Synthesize an old metal flip-lid lighter (no samples, no AI): lid flips open (metal ping), flint wheel strike
+"""Synthesize an old metal flip-lid lighter (no samples, no AI): lid flips open (two-part metal clink), flint wheel strike
 (rough scrape + sparks), and the flame catches (soft whoosh + a hiss that fades out). Nothing after: the end stays silent.
 Timeline (seconds): open 0.00, strike 0.23, flame 0.27. Usage: python3 make-lighter-sfx.py <out.wav>"""
 import sys, wave
@@ -23,13 +23,27 @@ def ping(f0s, dec, lvl, dur=0.4):
     tick = lp(rng.standard_normal(len(tt)), 6000) * np.exp(-tt / .002)
     return lvl * (s / len(f0s) + .6 * tick) * np.clip(tt / .0004, 0, 1)
 
-# lid flips open: bright metal ping plus the hinge
-at(0.00, ping([2650, 3980, 5710, 7420], .06, .9))
-at(0.035, ping([1800, 2900], .03, .35, .15))
+# lid flips open: the classic two-part metal "ch-ching": the lid knocks the case, then hits its hinge stop and rings.
+# Modal synthesis: a short noise excitation through many inharmonic brass/steel modes, plus a dull body knock.
+def metal(t0, modes, lvl, knock=0.0, dur=0.35):
+    tt = np.arange(int(dur * SR)) / SR
+    ex = lp(rng.standard_normal(len(tt)), 9000) * np.exp(-tt / .0012)
+    s = np.zeros_like(tt)
+    for f, a, d in modes:
+        f = f * (1 + .004 * rng.standard_normal())
+        s += a * np.sin(2 * np.pi * f * tt + rng.random() * 6.28) * np.exp(-tt / d) * (1 - np.exp(-tt / .0003))
+    th = np.sin(2 * np.pi * 520 * tt) * np.exp(-tt / .012) * knock
+    at(t0, lvl * (s / max(1, len(modes)) * 2.2 + .9 * ex + th))
+LID = [(1240, .5, .05), (2460, .8, .09), (3390, 1., .12), (4720, .9, .1), (5980, .7, .07), (7310, .5, .05), (8650, .35, .04), (10200, .2, .03)]
+metal(0.000, LID, .55, knock=.9)                     # lid knocks the case
+metal(0.022, [(f * 1.07, a, d * 1.4) for f, a, d in LID], .9, knock=.25)   # hinge stop: the bright ring
 # flint wheel: a 70 ms rough scrape (ratchet) then a few sparks
-n = int(.07 * SR); tt = np.arange(n) / SR
-scr = hp(lp(rng.standard_normal(n), 7000), 1800) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 140 * tt))) * np.sin(np.pi * tt / .07) ** .5
-at(0.23, .8 * scr)
+# flint wheel: a fast ratchet of tiny metal clicks with grit under the thumb
+for k in range(16):
+    m = int(.004 * SR); g = hp(lp(rng.standard_normal(m), 8000), 2200) * np.exp(-np.arange(m) / SR / .0009)
+    at(0.23 + k * .0055 * (1 + k * .04), .45 * g * (1 - k / 22))
+n = int(.11 * SR); tt = np.arange(n) / SR
+at(0.23, .25 * hp(lp(rng.standard_normal(n), 6000), 1500) * np.sin(np.pi * tt / .11))
 for k in range(5):
     m = int(.006 * SR); at(0.25 + .012 * k + rng.random() * .006, .35 * hp(rng.standard_normal(m), 3000) * np.exp(-np.arange(m) / SR / .0015))
 # flame catches: soft low whoosh, then a quiet hiss under the light
