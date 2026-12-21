@@ -57,6 +57,7 @@ const yawAt = (f: number) => {
   for (let k = 1; k < TGT.length; k++) y += (TY[k] - TY[k - 1]) * ease(prog(f, SHOTS[k - 1] + 4, SHOTS[k] - 2));
   return y + (ME_Y - TY[TY.length - 1]) * ease(prog(f, 302, 328));
 };
+const AMBER_HIT = 306; // the amber point blooms in tawsam-open.mp4 (frames 304-312)
 const SWAP = 470; // the radar scene starts here (behind the smoke or the gold flash)
 const RADAR_T0 = SWAP + 60, RADAR_MOVE = 16, RADAR_HOLD = 50; // radar stops: ~1.7 s on each panel
 const TITLE_AT = RADAR_T0 + 7 * (RADAR_MOVE + RADAR_HOLD) + 4;
@@ -624,19 +625,24 @@ export const RasidIntro: React.FC<{ transition?: RasidTransition; client?: "alsa
   const { height, width } = useVideoConfig();
   const portrait = height > width;
   const out = prog(frame, OPEN - 24, OPEN);
+  // amber-point entrance: the screen shakes with the toll and settles
+  const shake = frame >= AMBER_HIT ? Math.exp(-(frame - AMBER_HIT) / 7) : 0;
+  const shakeX = 16 * shake * Math.sin((frame - AMBER_HIT) * 2.3), shakeY = 11 * shake * Math.cos((frame - AMBER_HIT) * 3.1);
   return (
     <AbsoluteFill style={{ background: "#0B0C0F" }}>
       <Sequence from={OPEN - 24}>
         <RasidMain transition={transition} brand={brand} hbDelay={118} />
       </Sequence>
       {frame < OPEN ? (
-        <AbsoluteFill style={{ opacity: 1 - out, transform: `scale(${1 + 0.18 * out * out})` }}>
+        <AbsoluteFill style={{ opacity: 1 - out, transform: `translate(${shakeX}px, ${shakeY}px) scale(${1 + 0.18 * out * out + 0.03 * shake})` }}>
           <OffthreadVideo src={staticFile("rased/tawsam-open.mp4")} muted style={{ width: "100%", height: "100%", objectFit: portrait ? "cover" : "fill" }} />
         </AbsoluteFill>
       ) : null}
       {/* heartbeat ticks out before the logo closes; the room entry gets its own riser + impact */}
-      <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.35 * interpolate(f, [0, 40, 420, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
-      <Sequence from={305} durationInFrames={30}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
+      <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.35 * interpolate(f, [0, 40, 420, 500], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) * interpolate(f, [AMBER_HIT - 8, AMBER_HIT, AMBER_HIT + 90], [1, 0.3, 0.6], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+      {/* the light gathers into the amber point: a pulling riser, then one heavy entrance toll (scripts/make-amber-sfx.py) */}
+      <Sequence from={AMBER_HIT - 78} durationInFrames={78}><Audio src={staticFile("rased/sfx/amber-riser.wav")} volume={0.45} /></Sequence>
+      <Sequence from={AMBER_HIT} durationInFrames={180}><Audio src={staticFile("rased/sfx/amber-toll.wav")} volume={0.95} /></Sequence>
       <Sequence from={436} durationInFrames={72}><Audio src={staticFile("rased/sfx/room-riser-v2.wav")} volume={0.5} /></Sequence>
       <Sequence from={508} durationInFrames={135}><Audio src={staticFile("rased/sfx/room-hit.wav")} volume={0.9} /></Sequence>
     </AbsoluteFill>
