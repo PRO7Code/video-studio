@@ -26,7 +26,7 @@ export const RasidFull: React.FC = () => {
       </Sequence>
       <Sequence durationInFrames={RASID_DURATION}>
         <AbsoluteFill style={{ opacity: interpolate(frame, [at, at + XF], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-          <RasidIntro transition="smoke" client="alsaif" />
+          <RasidIntro transition="smoke" client="alsaif" ending="light" />
         </AbsoluteFill>
       </Sequence>
     </AbsoluteFill>
