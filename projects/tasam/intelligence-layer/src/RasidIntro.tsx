@@ -406,7 +406,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   st.recoil = last !== undefined ? Math.exp(-(frame - last) / 2.5) : 0;
   if (frame >= 322) { st.look = mePos.clone(); st.lookK = prog(frame, 318, 334) * (1 - prog(frame, 366, 380)); }
   // ---- the ending after the last shot (variants for the client to choose from)
-  st.blow = 0; st.blowLook = 0; st.puff = 0; st.spinK = 0; st.spinE = 0; st.holster = 0; st.cigarOn = 0; st.cigarLift = 0; st.cigarMouth = 0; st.ember = 0; st.pocketK = 0; st.lightK = 0; st.flame = 0; st.flameBoost = 1;
+  st.blow = 0; st.blowLook = 0; st.puff = 0; st.spinK = 0; st.spinE = 0; st.holster = 0; st.cigarOn = 0; st.cigarLift = 0; st.cigarMouth = 0; st.ember = 0; st.pocketK = 0; st.lowerL = 0; st.lowerR = 0; st.lightK = 0; st.flame = 0; st.flameBoost = 1;
   st.hatTouch = Math.sin(Math.PI * prog(frame, 326, 366)); st.headDown = 0; st.hatTilt = 0;
   const spinAt = (s0: number) => { // hand to the front of the hip, two spins, muzzle down, into the holster
     st.spinK = ease(prog(frame, s0 - 22, s0)) * (1 - ease(prog(frame, s0 + 34, s0 + 44)));
@@ -441,11 +441,13 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
     // the pistol goes back in the holster, a hat tip, a cigar from the inside pocket to the lips, and the lighter lights his face in the dark
     st.holster = ease(prog(frame, 302, 326)) * (1 - ease(prog(frame, 334, 356)));
     if (frame >= 324) st.gunHidden = true;
-    st.pocketK = ease(prog(frame, 364, 380)) * (1 - ease(prog(frame, 384, 396)));
-    st.cigarOn = frame >= 378 ? 1 : 0;
-    st.cigarLift = ease(prog(frame, 384, 398)) * (1 - ease(prog(frame, 404, 420)));
+    st.pocketK = ease(prog(frame, 362, 378)) * (1 - ease(prog(frame, 380, 392)));
+    st.cigarOn = frame >= 376 ? 1 : 0;
+    st.cigarLift = ease(prog(frame, 380, 396)) * (1 - ease(prog(frame, 404, 418)));
+    st.lowerL = ease(prog(frame, 404, 418)) * (1 - ease(prog(frame, 446, 470)));
     st.cigarMouth = ease(prog(frame, 394, 404));
-    st.lightK = ease(prog(frame, 398, 416)) * (1 - ease(prog(frame, 444, 460)));
+    st.lightK = ease(prog(frame, 398, 416)) * (1 - ease(prog(frame, 444, 464)));
+    st.lowerR = ease(prog(frame, 444, 464)); // the lighter comes down slowly to rest by the hip, still in the hand
     st.flame = ease(prog(frame, 412, 416)) * (1 - ease(prog(frame, 440, 446)));
     st.flameBoost = 3;
     st.ember = ease(prog(frame, 418, 432)) * (0.75 + 0.25 * Math.sin(frame * 0.4));
