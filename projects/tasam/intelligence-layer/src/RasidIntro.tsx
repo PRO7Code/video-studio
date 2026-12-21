@@ -25,7 +25,7 @@ const OPEN = 528; // cut as the camera enters the logo bar, before the old Tawsa
 export const RASID_DURATION = OPEN + MAIN;
 export type RasidTransition = "smoke" | "dive";
 /** how the shootout ends: spin + holster, blow the muzzle smoke, blow then spin, or a cigar drag and exhale */
-export type RasidEnding = "spin" | "blow" | "spinblow" | "cigar";
+export type RasidEnding = "spin" | "blow" | "spinblow" | "cigar" | "light";
 const ORANGE = "#FF8A1F", PAPER = "#E9E6DF", ICE = "#7FD4FF", AMBER = "#FFB347";
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const prog = (f: number, a: number, b: number) => clamp((f - a) / (b - a));
@@ -268,7 +268,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const camOrbit = (phi: number, r: number, h: number): [number, number, number] => [Math.sin(phi) * r, h, Math.cos(phi) * r];
 
 /** camera for a frame: orbit → over the right shoulder for the shootout → front three-quarter for the smoke → transition → radar orbit */
-const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
+const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3, ending: RasidEnding = "spin") => {
   const yaw = yawAt(frame), f = V3(Math.sin(yaw), 0, Math.cos(yaw));
   const phiA = -0.35 + ease(prog(frame, 0, 200)) * TAU;
   let pos = V3(...camOrbit(phiA, 2.5 + 3.6 * (1 - ease(prog(frame, 0, 80))), 1.45 + 0.6 * (1 - ease(prog(frame, 0, 80))) + 0.3 * Math.sin(prog(frame, 0, 200) * Math.PI)));
@@ -296,8 +296,9 @@ const cameraAt = (frame: number, tr: RasidTransition, mePos: THREE.Vector3) => {
       }
     } else {
       // dark: the camera sinks low in front of him, then cranes up over the hat into the dark
-      const d1 = ease(prog(frame, 372, 420)), d2 = ease(prog(frame, 420, SWAP));
-      const lowP = V3(...camOrbit(yaw + 0.55 + TAU, 1.85, 1.05)), lowT = V3(0, 1.55, 0).addScaledVector(f, 0.1);
+      const lit = ending === "light"; // hold low and close on the face while the flame lights it, crane up after
+      const d1 = ease(prog(frame, lit ? 378 : 372, lit ? 414 : 420)), d2 = ease(prog(frame, lit ? 446 : 420, SWAP));
+      const lowP = V3(...camOrbit(yaw + 0.55 + TAU, lit ? 1.25 : 1.85, lit ? 1.3 : 1.05)), lowT = V3(0, 1.55, 0).addScaledVector(f, 0.1);
       const highP = V3(...camOrbit(yaw + 0.25 + TAU, 0.9, 3.7)), highT = V3(0, 1.1, 0).addScaledVector(f, 0.15);
       pos = pos.clone().lerp(lowP, d1).lerp(highP, d2); tgt = tgt.clone().lerp(lowT, d1).lerp(highT, d2);
     }
@@ -322,12 +323,12 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   const portrait = size.height > size.width;
   const pos = useMemo(() => CARDS.map((_, i) => cardPos(i)), []);
   const mePos = pos[ME];
-  const cam = pm ? { pos: V3(0, 1.62, 3.3), tgt: V3(0, 1.38, 0) } : cameraAt(frame, tr, mePos);
+  const cam = pm ? { pos: V3(0, 1.62, 3.3), tgt: V3(0, 1.38, 0) } : cameraAt(frame, tr, mePos, ending);
   applyCamera(camera as THREE.PerspectiveCamera, { pos: cam.pos.toArray() as [number, number, number], target: cam.tgt.toArray() as [number, number, number], fov: portrait ? 72 : 50 }, size.width / size.height);
 
   const env = useMemo(() => { const pm = new THREE.PMREMGenerator(gl); const e = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return e; }, [gl]);
   // the room goes dark while he covers his face, and comes back for the radar
-  const dark = frame < SWAP ? ease(prog(frame, ending === "cigar" ? 436 : 412, 462)) : 1 - ease(prog(frame, SWAP, SWAP + 30));
+  const dark = frame < SWAP ? ease(prog(frame, ending === "cigar" ? 436 : ending === "light" ? 400 : 412, ending === "light" ? 430 : 462)) : 1 - ease(prog(frame, SWAP, SWAP + 30));
   const lights = prog(frame, 6, 50) * (1 - 0.88 * dark);
   const radarOn = frame >= SWAP;
   const curves = useMemo(() => pos.map((p) => new THREE.CatmullRomCurve3([p.clone().setY(p.y + PH / 2), new THREE.Vector3(p.x * 0.35, 3.6, p.z * 0.35), new THREE.Vector3(mePos.x * 0.35, 3.4, mePos.z * 0.35), mePos.clone().setY(mePos.y + PH / 2)])), [pos, mePos]);
@@ -405,7 +406,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
   st.recoil = last !== undefined ? Math.exp(-(frame - last) / 2.5) : 0;
   if (frame >= 322) { st.look = mePos.clone(); st.lookK = prog(frame, 318, 334) * (1 - prog(frame, 366, 380)); }
   // ---- the ending after the last shot (variants for the client to choose from)
-  st.blow = 0; st.blowLook = 0; st.puff = 0; st.spinK = 0; st.spinE = 0; st.holster = 0; st.cigarOn = 0; st.cigarLift = 0; st.cigarMouth = 0; st.ember = 0;
+  st.blow = 0; st.blowLook = 0; st.puff = 0; st.spinK = 0; st.spinE = 0; st.holster = 0; st.cigarOn = 0; st.cigarLift = 0; st.cigarMouth = 0; st.ember = 0; st.pocketK = 0; st.lightK = 0; st.flame = 0; st.flameBoost = 1;
   st.hatTouch = Math.sin(Math.PI * prog(frame, 326, 366)); st.headDown = 0; st.hatTilt = 0;
   const spinAt = (s0: number) => { // hand to the front of the hip, two spins, muzzle down, into the holster
     st.spinK = ease(prog(frame, s0 - 22, s0)) * (1 - ease(prog(frame, s0 + 34, s0 + 44)));
@@ -436,6 +437,19 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
     blowAt(318, 360);
     spinAt(388);
     st.headDown = 0.4 * ease(prog(frame, 434, 462));
+  } else if (ending === "light") {
+    // the pistol goes back in the holster, a hat tip, a cigar from the inside pocket to the lips, and the lighter lights his face in the dark
+    st.holster = ease(prog(frame, 302, 326)) * (1 - ease(prog(frame, 334, 356)));
+    if (frame >= 324) st.gunHidden = true;
+    st.pocketK = ease(prog(frame, 364, 380)) * (1 - ease(prog(frame, 384, 396)));
+    st.cigarOn = frame >= 378 ? 1 : 0;
+    st.cigarLift = ease(prog(frame, 384, 398)) * (1 - ease(prog(frame, 404, 420)));
+    st.cigarMouth = ease(prog(frame, 394, 404));
+    st.lightK = ease(prog(frame, 398, 416)) * (1 - ease(prog(frame, 444, 460)));
+    st.flame = ease(prog(frame, 412, 416)) * (1 - ease(prog(frame, 440, 446)));
+    st.flameBoost = 3;
+    st.ember = ease(prog(frame, 418, 432)) * (0.75 + 0.25 * Math.sin(frame * 0.4));
+    st.headDown = 0.25 * Math.sin(Math.PI * prog(frame, 404, 446)); // dips into the flame
   } else {
     // cigar between the fingers of the left hand all along: spin + holster, a drag (the ember glows), then he exhales the smoke
     st.cigarOn = 1;
@@ -507,6 +521,7 @@ const Scene: React.FC<{ tex: Tex; agent: AgentRig; tr: RasidTransition; mode?: "
           ending === "blow" ? [{ from: 297, to: 410, life: 40, src: "muzzle", blowAt: 382 }]
           : ending === "spinblow" ? [{ from: 297, to: 368, life: 36, src: "muzzle", blowAt: 348 }]
           : ending === "cigar" ? [{ from: 297, to: 314, life: 26, src: "muzzle" }, { from: 300, to: 470, life: 44, src: "tip" }, { from: 420, to: 446, life: 40, src: "mouth" }]
+          : ending === "light" ? [{ from: 297, to: 312, life: 26, src: "muzzle" }, { from: 420, to: 470, life: 40, src: "tip" }, { from: 446, to: 464, life: 34, src: "mouth" }]
           : [{ from: 297, to: 314, life: 26, src: "muzzle" }];
         const out: React.ReactNode[] = [];
         plan.forEach((pl, pi) => {
@@ -644,7 +659,7 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
           </ThreeCanvas>
         ) : null}
       </AbsoluteFill>
-      {transition === "smoke" ? <SmokeWall frame={frame} late={ending === "cigar"} /> : null}
+      {transition === "smoke" ? <SmokeWall frame={frame} late={ending === "cigar" || ending === "light"} /> : null}
       {gold > 0 ? <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 50%, rgba(255,240,210,${gold}) 0%, rgba(255,179,71,${0.95 * gold}) 35%, rgba(120,60,10,${0.9 * gold}) 100%)` }} /> : null}
       {/* sound: heartbeat under the dark, the spy theme (Pixabay licence, from the user's pack), a shot per panel */}
       <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * (hbDelay > 0 ? interpolate(f, [0, hbDelay, hbDelay + 45], [0, 0, 1], { extrapolateRight: "clamp" }) : 1) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
@@ -653,6 +668,8 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
       <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
       {/* breath: the puffs on the gun smoke, or the long cigar exhale (scripts/make-breath-sfx.py) */}
       {(ending === "blow" ? [382, 396] : ending === "spinblow" ? [348, 362] : []).map((at) => <Sequence key={`b${at}`} from={at - 2} durationInFrames={18}><Audio src={staticFile("rased/sfx/breath-puff.wav")} volume={0.55} /></Sequence>)}
+      {ending === "light" ? <Sequence from={410} durationInFrames={18}><Audio src={staticFile("rased/sfx/breath-puff.wav")} volume={0.3} /></Sequence> : null}
+      {ending === "light" ? <Sequence from={446} durationInFrames={50}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.45} /></Sequence> : null}
       {ending === "cigar" ? <Sequence from={418} durationInFrames={60}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.5} /></Sequence> : null}
       <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build-v2.wav")} volume={0.7} /></Sequence>
       <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>

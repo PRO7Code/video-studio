@@ -85,7 +85,7 @@ export function buildAgent(gltf) {
   const offL = V(0, 0, .08), offR = V(0, .04, .02);   // hand → held point offsets, refined each frame
 
   /* ---------- procedural layer ---------- */
-  const st = { pos: V(), yaw: 0, speed: 0, turning: 0, aimK: 0, aim: null, lookK: 0, look: null, recoil: 0, breathe: 1, headDown: 0, t: 0, lookAround: 0, point: 0, pointStart: false, blow: 0, hatTouch: 0, blowLook: 0, puff: 0, gunHidden: false, spinK: 0, spinE: 0, holster: 0, camPos: null, cigarOn: 0, cigarLift: 0, cigarMouth: 0, lightK: 0, flame: 0, ember: 0 };
+  const st = { pos: V(), yaw: 0, speed: 0, turning: 0, aimK: 0, aim: null, lookK: 0, look: null, recoil: 0, breathe: 1, headDown: 0, t: 0, lookAround: 0, point: 0, pointStart: false, blow: 0, hatTouch: 0, blowLook: 0, puff: 0, gunHidden: false, spinK: 0, spinE: 0, holster: 0, pocketK: 0, flameBoost: 1, camPos: null, cigarOn: 0, cigarLift: 0, cigarMouth: 0, lightK: 0, flame: 0, ember: 0 };
   const tmpQ = Q(), tmpV = V(), tmpV2 = V();
   function aimBone(b, dirWorld, k) {   // rotate bone so its bone→child direction points along dirWorld (blended by k)
     const c = firstMappedChild(b, n => !!tB[n]); if (!c || k <= 0) return;
@@ -109,7 +109,7 @@ export function buildAgent(gltf) {
     act.Walk.setEffectiveWeight(wWalk); act.Idle.setEffectiveWeight(wIdle); if (act.Look) act.Look.setEffectiveWeight(wLook); if (act.Point) act.Point.setEffectiveWeight(wPoint);
     act.Walk.timeScale = st.speed > .05 ? st.speed / walkSpeed : .8;
     mixer.update(dt);
-    curl('Right', 1 - Math.max(st.point, st.pointAimK || 0)); curl('Left', Math.max(st.aimK, st.cigarOn * (1 - st.cigarMouth) * .5, (st.hatTouch || 0) * .55));   // a loose pinch on the brim, never an open pointing hand
+    curl('Right', 1 - Math.max(st.point, st.pointAimK || 0)); curl('Left', Math.max(st.aimK, st.cigarOn * .5, (st.hatTouch || 0) * .55));   // a loose pinch on the brim, never an open pointing hand
     root.position.copy(st.pos); root.rotation.y = st.yaw; root.updateMatrixWorld(true);
 
     const up = V(0, 1, 0);
@@ -170,6 +170,11 @@ export function buildAgent(gltf) {
       rotWorld(tB.Neck, down, (.16 + .1 * pf) * k); rotWorld(tB.Head, down, (.08 + .16 * pf) * k);   // chin down to the muzzle, a push on the breath
       rotWorld(tB.Head, f0, -.1 * k);                                           // a slight cock of the head toward the pistol
     }
+    // left hand into the jacket's inside pocket (takes the cigar out)
+    if ((st.pocketK || 0) > .001) {
+      const ch = tB.Spine2.getWorldPosition(V()).addScaledVector(f0, .13).addScaledVector(r0, .05).add(V(0, -.04, 0));
+      ik(tB.LeftArm, tB.LeftForeArm, tB.LeftHand, ch, V(0, -1, 0).addScaledVector(r0, -.8).normalize(), st.pocketK);
+    }
     // cigar: left hand brings it to the lips; right hand brings the lighter under the tip
     const mouthW = () => { const hq = tB.Head.getWorldQuaternion(Q()); return tB.Head.getWorldPosition(V()).add(mouthOff.p.clone().applyQuaternion(hq)); };
     // hand -> cigar mouth-end offset from the current pose (two passes, so every frame is exact on its own)
@@ -180,7 +185,13 @@ export function buildAgent(gltf) {
       const lips = mouthW().addScaledVector(mouthOff.d.clone().applyQuaternion(tB.Head.getWorldQuaternion(Q())), .015);
       ik(tB.LeftArm, tB.LeftForeArm, tB.LeftHand, lips.sub(offL), V(0, -1, 0).addScaledVector(r0, -.7).normalize(), st.cigarLift);
     }
-    if (st.lightK > .001) { const tip = tipO.getWorldPosition(V()); ik(tB.RightArm, tB.RightForeArm, tB.RightHand, tip.add(V(0, -.03, 0)).addScaledVector(f0, .005).sub(offR), V(0, -1, 0).addScaledVector(r0, .7).normalize(), st.lightK); }
+    if (st.lightK > .001) for (let pass = 0; pass < 2; pass++) {
+      // lighter offset from the current right-hand pose, so the flame lands under the tip on every frame
+      const rh = tB.RightHand.getWorldPosition(V()), rm = (tB.RightHandMiddle1 || tB.RightHand).getWorldPosition(V());
+      lighter.position.copy(rh).lerp(rm, .75); lighter.quaternion.identity(); lighter.rotation.y = st.yaw; lighter.updateMatrixWorld(true);
+      offR.copy(flameTop.getWorldPosition(V())).sub(rh);
+      const tip = st.cigarMouth > .99 ? mouthW().addScaledVector(mouthOff.d.clone().applyQuaternion(tB.Head.getWorldQuaternion(Q())), .135) : tipO.getWorldPosition(V()); ik(tB.RightArm, tB.RightForeArm, tB.RightHand, tip.add(V(0, -.03, 0)).addScaledVector(f0, .005).sub(offR), V(0, -1, 0).addScaledVector(r0, .7).normalize(), st.lightK);
+    }
     // a touch on the hat brim with the left hand
     if (st.hatTouch > .001) {
       const k = st.hatTouch, hd = tB.Head.getWorldPosition(V());
@@ -248,7 +259,7 @@ export function buildAgent(gltf) {
       offR.copy(flameTop.getWorldPosition(V())).sub(rh); }
     const fl = st.flame * (.85 + .15 * Math.sin(st.t * 37) * Math.sin(st.t * 23));
     flame.visible = fl > .01; if (flame.visible) { flame.position.copy(flameTop.getWorldPosition(V())).add(V(0, .012, 0)); flame.scale.set(.016 * fl, .032 * fl, 1); flame.material.opacity = fl; }
-    flameLight.intensity = 2.2 * fl * (.8 + .2 * Math.sin(st.t * 51 + Math.sin(st.t * 13) * 3)); flameLight.position.copy(flame.position);
+    flameLight.distance = (st.flameBoost || 1) > 1 ? 1.8 : .75; flameLight.intensity = 2.2 * (st.flameBoost || 1) * fl * (.8 + .2 * Math.sin(st.t * 51 + Math.sin(st.t * 13) * 3)); flameLight.position.copy(flame.position);
     hat.visible = hatOn;
     if (hatOn) { tB.Head.updateMatrixWorld(true); const hq = tB.Head.getWorldQuaternion(Q()), hp = tB.Head.getWorldPosition(V());
       hat.quaternion.copy(hq).multiply(hatOff.q); hat.position.copy(hp).add(hatOff.local.clone().applyQuaternion(hq)); hat.rotateX(-.06 + .12 * (st.hatTilt || 0)); hat.translateY(-.02 * (st.hatTilt || 0)); hat.updateMatrixWorld(true); }
