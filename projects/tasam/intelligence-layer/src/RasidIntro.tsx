@@ -667,14 +667,12 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
       <Audio src={staticFile("rased/music/heartbeat-dark-thriller-lp.wav")} volume={(f) => 0.55 * interpolate(f, [0, 20, 120, 170], [0, 1, 1, 0.25], { extrapolateRight: "clamp" }) * (hbDelay > 0 ? interpolate(f, [0, hbDelay, hbDelay + 45], [0, 0, 1], { extrapolateRight: "clamp" }) : 1) * interpolate(f, [200, 240], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       <Sequence from={45}><Audio src={staticFile("rased/music/spy-music-atlasaudio.mp3")} volume={(f) => 0.5 * interpolate(f + 45, [45, 105, 205, 215, 300, 340, MAIN - 50, MAIN - 4], [0, 1, 1, 0.45, 0.45, 1, 1, 0], { extrapolateRight: "clamp" })} /></Sequence>
       {SHOTS.map((s) => <Sequence key={s} from={s} durationInFrames={40}><Audio src={staticFile("rased/sfx/gunshot.mp3")} volume={0.75} /></Sequence>)}
-      <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence>
+      {ending !== "light" || transition === "dive" ? <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence> : null}
       {/* breath: the puffs on the gun smoke, or the long cigar exhale (scripts/make-breath-sfx.py) */}
       {(ending === "blow" ? [382, 396] : ending === "spinblow" ? [348, 362] : []).map((at) => <Sequence key={`b${at}`} from={at - 2} durationInFrames={18}><Audio src={staticFile("rased/sfx/breath-puff.wav")} volume={0.55} /></Sequence>)}
-      {ending === "light" ? <Sequence from={410} durationInFrames={18}><Audio src={staticFile("rased/sfx/breath-puff.wav")} volume={0.3} /></Sequence> : null}
-      {ending === "light" ? <Sequence from={446} durationInFrames={50}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.45} /></Sequence> : null}
-      {ending === "cigar" ? <Sequence from={418} durationInFrames={60}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.5} /></Sequence> : null}
+      {ending === "light" ? <Sequence from={404} durationInFrames={54}><Audio src={staticFile("rased/sfx/lighter.wav")} volume={0.6} /></Sequence> : null /* old metal lighter: lid open, wheel strike, flame (412), no sound after; scripts/make-lighter-sfx.py */}
+            {ending === "cigar" ? <Sequence from={418} durationInFrames={60}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.5} /></Sequence> : null}
       <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build-v2.wav")} volume={0.7} /></Sequence>
-      <Sequence from={SWAP} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.5} /></Sequence>
       <Sequence from={TITLE_AT} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%)" }} />
       <AbsoluteFill style={{ opacity: 0.07, backgroundImage: `repeating-linear-gradient(${30 + ((frame * 37) % 60)}deg, #fff 0 1px, transparent 1px 3px)` }} />
