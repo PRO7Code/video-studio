@@ -109,7 +109,7 @@ export function buildAgent(gltf) {
     act.Walk.setEffectiveWeight(wWalk); act.Idle.setEffectiveWeight(wIdle); if (act.Look) act.Look.setEffectiveWeight(wLook); if (act.Point) act.Point.setEffectiveWeight(wPoint);
     act.Walk.timeScale = st.speed > .05 ? st.speed / walkSpeed : .8;
     mixer.update(dt);
-    curl('Right', 1 - Math.max(st.point, st.pointAimK || 0)); curl('Left', Math.max(st.aimK, st.cigarOn * (1 - st.cigarMouth) * .5));
+    curl('Right', 1 - Math.max(st.point, st.pointAimK || 0)); curl('Left', Math.max(st.aimK, st.cigarOn * (1 - st.cigarMouth) * .5, (st.hatTouch || 0) * .55));   // a loose pinch on the brim, never an open pointing hand
     root.position.copy(st.pos); root.rotation.y = st.yaw; root.updateMatrixWorld(true);
 
     const up = V(0, 1, 0);
@@ -172,7 +172,14 @@ export function buildAgent(gltf) {
     }
     // cigar: left hand brings it to the lips; right hand brings the lighter under the tip
     const mouthW = () => { const hq = tB.Head.getWorldQuaternion(Q()); return tB.Head.getWorldPosition(V()).add(mouthOff.p.clone().applyQuaternion(hq)); };
-    if (st.cigarLift > .001) ik(tB.LeftArm, tB.LeftForeArm, tB.LeftHand, mouthW().addScaledVector(mouthOff.d.clone().applyQuaternion(tB.Head.getWorldQuaternion(Q())), .05).sub(offL), V(0, -1, 0).addScaledVector(r0, -.7).normalize(), st.cigarLift);
+    // hand -> cigar mouth-end offset from the current pose (two passes, so every frame is exact on its own)
+    const cigOff = () => { const lh = tB.LeftHand.getWorldPosition(V()), i2 = (tB.LeftHandIndex2 || tB.LeftHand).getWorldPosition(V()), m2 = (tB.LeftHandMiddle2 || tB.LeftHand).getWorldPosition(V()), p1 = (tB.LeftHandPinky1 || tB.LeftHand).getWorldPosition(V()), x1 = (tB.LeftHandIndex1 || tB.LeftHand).getWorldPosition(V());
+      offL.copy(i2.lerp(m2, .5)).addScaledVector(x1.sub(p1).normalize(), .05).sub(lh); };
+    if (st.cigarLift > .001) for (let pass = 0; pass < 2; pass++) {
+      cigOff();
+      const lips = mouthW().addScaledVector(mouthOff.d.clone().applyQuaternion(tB.Head.getWorldQuaternion(Q())), .015);
+      ik(tB.LeftArm, tB.LeftForeArm, tB.LeftHand, lips.sub(offL), V(0, -1, 0).addScaledVector(r0, -.7).normalize(), st.cigarLift);
+    }
     if (st.lightK > .001) { const tip = tipO.getWorldPosition(V()); ik(tB.RightArm, tB.RightForeArm, tB.RightHand, tip.add(V(0, -.03, 0)).addScaledVector(f0, .005).sub(offR), V(0, -1, 0).addScaledVector(r0, .7).normalize(), st.lightK); }
     // a touch on the hat brim with the left hand
     if (st.hatTouch > .001) {
@@ -210,7 +217,7 @@ export function buildAgent(gltf) {
     const along = mid.clone().sub(hp).normalize();
     gun.position.copy(hp).lerp(mid, .7);
     const aimDir = st.aim ? V().copy(st.aim).sub(gun.position).normalize() : along;
-    const dirG = along.clone().lerp(aimDir, st.aimK).lerp(V(0, 1, 0).addScaledVector(V(Math.sin(st.yaw), 0, Math.cos(st.yaw)), .12), st.blow * (1 - st.aimK)).normalize();
+    const dirG = along.clone().lerp(aimDir, st.aimK).lerp(V(0, 1, 0).addScaledVector(f0, .12).addScaledVector(r0, .22), st.blow * (1 - st.aimK)).normalize();
     let upG = up;
     if ((st.spinK || 0) > .001 && st.camPos) {
       // spin in the plane facing the camera, so the muzzle never sweeps toward the viewer; it ends pointing down for the holster
@@ -230,10 +237,10 @@ export function buildAgent(gltf) {
     if (cigar.visible) { tB.Head.updateMatrixWorld(true); const hq = tB.Head.getWorldQuaternion(Q());
       const pM = tB.Head.getWorldPosition(V()).add(mouthOff.p.clone().applyQuaternion(hq)), dM = mouthOff.d.clone().applyQuaternion(hq);
       const lh = tB.LeftHand.getWorldPosition(V()), i2 = (tB.LeftHandIndex2 || tB.LeftHand).getWorldPosition(V()), m2 = (tB.LeftHandMiddle2 || tB.LeftHand).getWorldPosition(V()), p1 = (tB.LeftHandPinky1 || tB.LeftHand).getWorldPosition(V()), x1 = (tB.LeftHandIndex1 || tB.LeftHand).getWorldPosition(V());
-      const dH = x1.clone().sub(p1).normalize(), grip = i2.clone().lerp(m2, .5), pH = grip.clone().addScaledVector(dH, -.05);
-      offL.copy(grip).sub(lh);
+      const dH = x1.clone().sub(p1).normalize(), grip = i2.clone().lerp(m2, .5), pH = grip.clone().addScaledVector(dH, .05);   // mouth end out past the index finger
+      offL.copy(pH).sub(lh);
       const k = st.cigarMouth * st.cigarMouth * (3 - 2 * st.cigarMouth);
-      cigar.position.copy(pH).lerp(pM, k); cigar.quaternion.setFromUnitVectors(V(0, 0, 1), dH.clone().lerp(dM, k).normalize());
+      cigar.position.copy(pH).lerp(pM, k); cigar.quaternion.setFromUnitVectors(V(0, 0, 1), dH.clone().negate().lerp(dM, k).normalize());   // lit end away from the face
       const e = st.ember, on = Math.min(1, e * 8); emberM.color.setRGB(.16 + .84 * on * (.6 + .4 * e), .1 + on * (.08 + .3 * e), .07 * (1 - on) + .04 * on); glow.visible = on > .02; glow.material.opacity = on * (.25 + .75 * e); glow.scale.setScalar(.03 + .05 * e); cigar.updateMatrixWorld(true); }
     // lighter in the right fist, with a live flame
     lighter.visible = st.lightK > .02;
