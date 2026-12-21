@@ -670,7 +670,7 @@ const RasidMain: React.FC<{ transition: RasidTransition; brand: RasidBrand; hbDe
       {ending !== "light" || transition === "dive" ? <Sequence from={transition === "dive" ? 430 : 418} durationInFrames={40}><Audio src={staticFile("rased/sfx/whoosh.mp3")} volume={0.6} /></Sequence> : null}
       {/* breath: the puffs on the gun smoke, or the long cigar exhale (scripts/make-breath-sfx.py) */}
       {(ending === "blow" ? [382, 396] : ending === "spinblow" ? [348, 362] : []).map((at) => <Sequence key={`b${at}`} from={at - 2} durationInFrames={18}><Audio src={staticFile("rased/sfx/breath-puff.wav")} volume={0.55} /></Sequence>)}
-      {ending === "light" ? <Sequence from={404} durationInFrames={54}><Audio src={staticFile("rased/sfx/lighter.wav")} volume={0.6} /></Sequence> : null /* old metal lighter: lid open, wheel strike, flame (412), no sound after; scripts/make-lighter-sfx.py */}
+      {ending === "light" ? <Sequence from={399} durationInFrames={50}><Audio src={staticFile("rased/sfx/lighter-real.wav")} volume={0.8} /></Sequence> : null /* real metal lighter (Freesound #330995, CC0, Rudmer_Rotteveel): lid open ~401, wheel strike on the flame (412), lid close cut out */}
             {ending === "cigar" ? <Sequence from={418} durationInFrames={60}><Audio src={staticFile("rased/sfx/breath-exhale.wav")} volume={0.5} /></Sequence> : null}
       <Sequence from={2} durationInFrames={240}><Audio src={staticFile("rased/sfx/room-build-v2.wav")} volume={0.7} /></Sequence>
       <Sequence from={TITLE_AT} durationInFrames={20}><Audio src={staticFile("rased/sfx/thump.mp3")} volume={0.6} /></Sequence>
