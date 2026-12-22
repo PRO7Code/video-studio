@@ -25,6 +25,9 @@ import { Cue, Sound } from "./Sound";
 
 export type ExplainerProps = FilmConfig & { story: Story };
 
+/** the piano chimes are replaced by the radar-sonar pulse (user pick, scripts/make-sonar-sfx.py) */
+const SONAR: Record<string, string> = Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`chime${i}`, `sonar${i}`]));
+
 /** extra sound cues for the explainer chapters (timeline events, graph build, pattern found) */
 const storyCues = (story: Story): Cue[] => [
   ...story.events.map((_, i) => ({ at: E.timelineIn + i * E.eventStagger + 2, file: `chime${(i % 6) + 1}`, volume: 0.14, frames: 66 })),
@@ -91,7 +94,7 @@ export const ExplainerFilm: React.FC<ExplainerProps> = (props) => {
           <ClientOpen config={config} />
           <Finish light={config.brand.theme === "light"} background={c.background} />
           <ConceptNote config={config} />
-          <Sound config={config} extra={cues} bed="bed-long" mute={["tick", "scan", "data"]} />
+          <Sound config={config} extra={cues} bed="bed-long" mute={["tick", "scan", "data"]} swap={SONAR} />
         </AbsoluteFill>
       </CameraContext.Provider>
     </TimingContext.Provider>
